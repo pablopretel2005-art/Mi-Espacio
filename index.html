@@ -15,7 +15,8 @@
 <style>
 :root{
   /* Mi espacio: negro puro, tarjetas #191919, iconos blancos tipo Lucide.
-     Layout: pila de pantallas tipo iOS (inicio > carpeta > nota), cuadrícula fija de 2 columnas. */
+     Layout: pila de pantallas tipo iOS (inicio > carpeta > nota), cuadrícula de 2 columnas
+     en el móvil y de 3 o 4 en pantalla ancha (ver «pantallas anchas» al final). */
   --bg:#000000;
   --card:#191919;
   --card-hi:#242424;
@@ -796,6 +797,33 @@ html.locked :is(#app,#layer,#grp,#toast,#login){visibility:hidden}
 /* ---------- deslizar desde el borde para volver ---------- */
 .screen.swiping{transition:none!important}
 
+/* ---------- pantallas anchas: portátil y ordenador ----------
+   En el móvil no cambia nada: por debajo de 1000px todo sigue igual que antes.
+   A partir de ahí la columna central se ensancha y la cuadrícula pasa de 2 a 3
+   columnas, y a 4 desde 1400px. El widget de calendario ocupa 2 columnas para
+   no quedarse estirado, la vista de rayas se queda estrecha porque es una lista
+   y la nota abierta también, para que el texto se lea bien. */
+@media (min-width:1000px){
+  :root{
+    --pl:max(22px, env(safe-area-inset-left,0px), calc((100% - 940px) / 2));
+    --pr:max(22px, env(safe-area-inset-right,0px), calc((100% - 940px) / 2));
+  }
+  #sNote{
+    --pl:max(22px, calc((100% - 700px) / 2));
+    --pr:max(22px, calc((100% - 700px) / 2));
+  }
+  .scroll .grid:not(.rows){grid-template-columns:repeat(3,minmax(0,1fr))}
+  .scroll .grid:not(.rows) .cell.wide{grid-column:span 2}
+  .scroll:has(.grid.rows) > *{max-width:720px;margin-inline:auto}
+}
+@media (min-width:1400px){
+  :root{
+    --pl:max(22px, env(safe-area-inset-left,0px), calc((100% - 1220px) / 2));
+    --pr:max(22px, env(safe-area-inset-right,0px), calc((100% - 1220px) / 2));
+  }
+  .scroll .grid:not(.rows){grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+
 @media (prefers-reduced-motion: reduce){
   *,*::before,*::after{transition-duration:.01ms!important;animation:none!important}
 }
@@ -1001,7 +1029,7 @@ const ls = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   ok(){ try { localStorage.setItem('miespacio.t', '1'); localStorage.removeItem('miespacio.t'); return true; } catch (e) { return false; } }
 };
-const APP_VER = '17 nov 2026 (4)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
+const APP_VER = '25 nov 2026';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
 const K_CACHE = 'miespacio.cache.v1';   // copia de lo sincronizado, solo para abrir rápido
 const K_LOCAL = 'miespacio.local.v1';   // almacén principal en modo local
 
