@@ -751,9 +751,14 @@ details.siri code,.foot code{font-family:ui-monospace,SFMono-Regular,Menlo,monos
 .cs-icono :is(.grid,.ghost) .tile.tint:active,.cs-icono :is(.grid,.ghost) .tile.tint.pressing{background:var(--n202020)}
 .cs-icono .grid.rows .tile.tint{background:var(--n111111)}
 .cs-icono :is(.grid,.ghost) .tile.tint .meta.cnt{background:var(--n2c2c2e);color:var(--nffffff)}
+/* Borde: tarjeta neutra, solo el borde y el símbolo con su color (12 dic) */
+.cs-borde :is(.grid,.ghost) .tile.tint{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--c)}
+.cs-borde :is(.grid,.ghost) .tile.tint:active,.cs-borde :is(.grid,.ghost) .tile.tint.pressing{background:var(--card-hi)}
+.cs-borde :is(.grid,.ghost) .tile.tint .meta.cnt{background:var(--n2c2c2e);color:var(--nffffff)}
+@media (hover:hover) and (pointer:fine){.cs-borde .tile.tint:hover{background:var(--card-hi)!important}}
 /* selector en Configuración */
 .seg.three{grid-template-columns:repeat(3,1fr)}
-.cstyles{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin-bottom:18px}
+.cstyles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:18px}
 .cstyles button{display:flex;flex-direction:column;align-items:center;gap:7px;padding:10px 2px 9px;border-radius:14px;background:var(--field);color:var(--muted);font-size:12.5px;font-weight:500;transition:background-color .2s,color .2s}
 .cstyles button[aria-pressed="true"]{background:var(--n3a3a3c);color:var(--nffffff)}
 .csp{--c:#B7A8F7;width:44px;height:44px;border-radius:12px;display:grid;place-items:center;color:var(--c)}
@@ -763,6 +768,7 @@ details.siri code,.foot code{font-family:ui-monospace,SFMono-Regular,Menlo,monos
 .csp.oscuro{background:rgb(38,35,49)}
 .csp.brillo{background:radial-gradient(circle at 100% 0%,rgba(183,168,247,.5),rgba(0,0,0,0) 70%),#121212}
 .csp.icono{background:#161616}
+.csp.borde{background:#161616;box-shadow:inset 0 0 0 1.5px var(--c)}
 
 /* ---------- por ver y por leer · gastos compartidos ---------- */
 .seg.mtabs{grid-template-columns:repeat(3,1fr);margin:2px 0 12px}
@@ -918,7 +924,7 @@ html.light .sheet{box-shadow:0 18px 60px rgba(0,0,0,.16),0 2px 10px rgba(0,0,0,.
 /* Ordenador: al pasar el ratón, lo que se puede pulsar se ilumina un poco (en el móvil no, porque el toque dispara el hover). */
 @media (hover:hover) and (pointer:fine){
   .tile:not(.tint):hover,.note:hover,.snip:hover,.todo:hover,.mv:hover,.ulink:hover,.prof:hover{background:var(--card-hi)}
-  .tile.tint:hover{background:linear-gradient(150deg,var(--c1) 0%,var(--c2) 62%,rgba(0,0,0,0) 100%),var(--n202020)}
+  :root:not(.cs-solido):not(.cs-oscuro):not(.cs-brillo):not(.cs-icono):not(.cs-borde) .tile.tint:hover{background:linear-gradient(150deg,var(--c1) 0%,var(--c2) 62%,rgba(0,0,0,0) 100%),var(--n202020)}
   .round:hover{background:var(--n333333)}
   .iconbtn:hover{background:var(--n1a1a1a)}
   .act:hover,button.row:hover{background:var(--n1d1d1d)}
@@ -1162,7 +1168,7 @@ const ls = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   ok(){ try { localStorage.setItem('miespacio.t', '1'); localStorage.removeItem('miespacio.t'); return true; } catch (e) { return false; } }
 };
-const APP_VER = '12 dic 2026 (5)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
+const APP_VER = '12 dic 2026 (6)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
 const K_CACHE = 'miespacio.cache.v1';   // copia de lo sincronizado, solo para abrir rápido
 const K_LOCAL = 'miespacio.local.v1';   // almacén principal en modo local
 
@@ -1900,7 +1906,7 @@ if (mqLight) { const onMq = () => { if (Theme.get() === 'auto') Theme.refresh();
 /* ================= estilo de color de las tarjetas ================= */
 // También se guarda en cada dispositivo. 'tinte' es el de siempre.
 const K_CESTILO = 'miespacio.estilocolor.v1';
-const CSTYLES = [['tinte', 'Tinte'], ['solido', 'Sólido'], ['oscuro', 'Oscuro'], ['brillo', 'Resplandor'], ['icono', 'Símbolo']];
+const CSTYLES = [['tinte', 'Tinte'], ['solido', 'Sólido'], ['oscuro', 'Oscuro'], ['brillo', 'Resplandor'], ['icono', 'Símbolo'], ['borde', 'Borde']];
 const CStyle = {
   get(){ const v = ls.get(K_CESTILO); return CSTYLES.some(x => x[0] === v) ? v : 'tinte'; },
   apply(){ const v = this.get(), el = document.documentElement; CSTYLES.forEach(([k]) => el.classList.toggle('cs-' + k, k === v && k !== 'tinte')); },
