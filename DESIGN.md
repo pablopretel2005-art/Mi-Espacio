@@ -10,7 +10,7 @@ Elegido por Pablo el 12 dic 2026 (paso 3 de la mejora de diseño). Respétalo en
 
 ## Letra
 - La del sistema (`-apple-system`, SF Pro en iPhone y Mac, la de Windows en el PC). Nada de Google Fonts: rompen el modo sin conexión.
-- Títulos grandes en negrita con letra un poco apretada (`letter-spacing` negativo); texto normal de 15 a 17 px.
+- Títulos en negrita con letra un poco apretada (`letter-spacing` negativo); el del inicio a 22 px; texto normal de 15 a 17 px.
 
 ## Colores de texto
 - Texto `--text`, secundario `--muted` (`#8e8e93` en oscuro). Texto de ayuda `--faint`: mínimo 4,5:1 de contraste sobre el fondo y sobre las tarjetas.
@@ -29,6 +29,9 @@ Elegido por Pablo el 12 dic 2026 (paso 3 de la mejora de diseño). Respétalo en
 - Cápsula translúcida centrada abajo, flotando sobre el contenido (desenfoque + sombra suave), en el móvil y en el ordenador.
 - Orden: Inicio · carpetas fijadas (hasta 3, se fijan desde el menú de la tarjeta) · Añadir (círculo relleno) · Buscar · Ajustes. Icono con texto debajo.
 - Se esconde mientras escribes una nota y al reorganizar.
+- Queda a 20 px del borde de abajo, como en la app Familia.
+- Título del inicio «Mi espacio» a 22 px en negrita, sin icono delante.
+- Al deslizar, el contenido se corta bajo el título con esquinas redondeadas (26 px) alineadas con las tarjetas.
 - Arriba: en modo claro la barra de estado es blanca con la hora en negro; en oscuro, negra.
 
 ## Tono de los textos
