@@ -26,7 +26,7 @@
   --line:#2a2a2a;
   --text:#ffffff;
   --muted:#8e8e93;
-  --faint:#77777c;
+  --faint:#86868b;
   --danger:#ff453a;
   --ok:#30d158;
   --warn:#ffd60a;
@@ -45,7 +45,7 @@
 }
 /* ---------- modo claro (Configuración → Aspecto) ---------- */
 html.light{
-  --bg:#ffffff;--card:#f1f1f3;--card-hi:#e6e6ea;--raised:#e9e9ed;--sheet:#fafafb;--field:#eeeef1;--line:#dcdce0;--text:#0b0b0c;--muted:#636368;--faint:#77777c;--danger:#d92d20;--ok:#1a8f3e;--warn:#a87400;
+  --bg:#ffffff;--card:#f1f1f3;--card-hi:#e6e6ea;--raised:#e9e9ed;--sheet:#fafafb;--field:#eeeef1;--line:#dcdce0;--text:#0b0b0c;--muted:#636368;--faint:#6b6b70;--danger:#d92d20;--ok:#1a8f3e;--warn:#a87400;
   --wrgb:0,0,0;--scrim:rgba(235,235,240,.62);--panel:rgba(255,255,255,.82);color-scheme:light;
   --n000000:#ffffff;--n101010:#f6f6f6;--n111111:#f5f5f5;--n121212:#f5f5f5;--n141414:#f4f4f4;--n151515:#f3f3f3;--n161616:#f3f3f3;--n1a1a1a:#f0f0f0;--n1b1b1b:#f0f0f0;--n1c1c1c:#efefef;--n1c1c1e:#efefef;--n1d1d1d:#efefef;--n1e1e1e:#eeeeee;--n1f1f1f:#eeeeee;--n202020:#ededed;--n222222:#ececec;--n232323:#ebebeb;--n242424:#ebebeb;--n262626:#eaeaea;--n2a2a2a:#e7e7e7;--n2c2c2e:#e6e6e6;--n333333:#e2e2e2;--n39393d:#dedede;--n3a3a3c:#dedede;--n4a4a4e:#d5d5d5;--n545458:#cfcfcf;--n5c5c61:#cbcbcb;--n636366:#c7c7c7;--n6b6b70:#7c7c7c;--n8e8e93:#5f5f5f;--nc7c7cc:#2e2e2e;--nd1d1d6:#262626;--ne5e5ea:#151515;--nf2f2f2:#0b0b0b;--nffffff:#000000;--t48484c:#a5a5a5;--t4a4a4e:#a5a5a5;--t55555a:#a5a5a5;
 }
@@ -117,7 +117,7 @@ svg.i{width:24px;height:24px;flex:none;display:block}
 
 /* barra inferior */
 .bottom{flex:none;padding:0 var(--pr) calc(var(--sb) + 10px) var(--pl)}
-.bottom .bar{display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--line);padding-top:10px;min-height:58px}
+.bottom .bar{display:flex;align-items:center;justify-content:flex-end;gap:12px;border-top:1px solid var(--line);padding-top:10px;min-height:58px}
 .bottom .lbl{color:var(--muted);font-size:15.5px;letter-spacing:-.008em}
 .bottom .acts{display:flex;gap:4px;margin-right:-8px}
 .iconbtn{width:44px;height:44px;display:grid;place-items:center;border-radius:13px;color:var(--nffffff);flex:none;transition:transform .2s var(--ease),background-color .2s}
@@ -824,8 +824,78 @@ html.locked :is(#app,#layer,#grp,#toast,#login){visibility:hidden}
   .scroll .grid:not(.rows){grid-template-columns:repeat(4,minmax(0,1fr))}
 }
 
+/* ---------- botón ··· visible (notas, tareas y gastos): lo mismo que mantener pulsado ---------- */
+.more{position:absolute;z-index:1;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;color:var(--muted);transition:background-color .15s,color .15s}
+.more svg{width:20px;height:20px}
+.more:active{background:var(--card-hi);color:var(--text)}
+@media (hover:hover){.more:hover{background:var(--card-hi);color:var(--text)}}
+.editing .more,.ghost .more{display:none}
+.more.mn{top:3px;right:3px}
+.note .t{padding-right:26px}
+.more.mt,.more.mm{top:50%;right:4px;transform:translateY(-50%)}
+.list > .cell .more.mt{top:calc(50% - 4px)}
+.todo{padding-right:50px}
+.mv{padding-right:50px}
+.editing .todo{padding-right:15px}
+
+/* ---------- ordenador: la nota se abre al lado de la carpeta ---------- */
+@media (min-width:1000px){
+  html.split #sFolder.under{transform:none;opacity:1;right:auto;width:clamp(360px,36%,460px);border-right:1px solid var(--line)}
+  html.split #sNote{left:clamp(360px,36%,460px);--pl:max(28px, calc((100% - 700px) / 2));--pr:max(28px, calc((100% - 700px) / 2))}
+  html.split #sNote.off{transform:translateX(110%)}
+  html.split #sFolder .scroll .grid:not(.rows){grid-template-columns:repeat(2,minmax(0,1fr))}
+  html.split #sFolder .cell.current .note{box-shadow:inset 0 0 0 2px var(--text)}
+}
+
+/* ---------- interacción (paso 5) ---------- */
+/* Ordenador: al pasar el ratón, lo que se puede pulsar se ilumina un poco (en el móvil no, porque el toque dispara el hover). */
+@media (hover:hover) and (pointer:fine){
+  .tile:not(.tint):hover,.note:hover,.snip:hover,.todo:hover,.mv:hover,.ulink:hover,.prof:hover{background:var(--card-hi)}
+  .tile.tint:hover{background:linear-gradient(150deg,var(--c1) 0%,var(--c2) 62%,rgba(0,0,0,0) 100%),var(--n202020)}
+  .round:hover{background:var(--n333333)}
+  .iconbtn:hover{background:var(--n1a1a1a)}
+  .act:hover,button.row:hover{background:var(--n1d1d1d)}
+  .back:hover{opacity:.7}
+  .note,.snip{transition:transform .22s var(--ease),background-color .15s}
+}
+/* El ··· también se hunde al pulsarlo */
+.more{transition:background-color .15s,color .15s,transform .16s var(--ease)}
+.more.mn:active{transform:scale(.88)}
+.more.mt:active,.more.mm:active{transform:translateY(-50%) scale(.88)}
+/* Las hojas de abajo salen más rápido de lo que entran: cerrar se siente inmediato */
+.sheet:not(.show){transition-duration:.32s}
+/* Ordenador: al cambiar de nota con la carpeta al lado, la nueva aparece suave */
+.nswap{animation:swapin .18s var(--ease)}
+
+/* ---------- pulido final (paso 6) ---------- */
+/* F9: zonas de toque de al menos 44 px (o casi, en los botones de grupo) */
+.ap-h{margin:-6px -6px 3px 0}
+.ap-h button{width:44px;height:44px;border-radius:12px}
+.seg.ap-seg button{height:40px}
+.u-sec button{height:44px;margin:-6px -4px -6px 0;padding:0 8px}
+.toast .tact{margin:-11px -14px -11px 4px;padding:12px 14px 12px 12px}
+/* F12: títulos completos en el widget del calendario y en los exámenes (hasta 2 líneas) */
+.cw-ev b,.xrow .xt b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip}
+/* F13: en el horario, los nombres de clase se parten por sílabas y sin guion extraño al final */
+.sc-b b{-webkit-hyphens:auto;hyphens:auto;overflow-wrap:normal;word-break:normal}
+/* F14: las sugerencias de concepto se desvanecen a la derecha: se ve que hay más deslizando */
+.sug{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);padding-right:44px}
+/* Selección de texto y cursor con el color de la app */
+::selection{background:rgba(var(--wrgb),.28)}
+textarea,input{caret-color:var(--text)}
+
+/* Reducir movimiento (ajuste del iPhone u ordenador): fuera los desplazamientos, pero se mantienen los fundidos,
+   que avisan de que algo ha pasado. */
 @media (prefers-reduced-motion: reduce){
-  *,*::before,*::after{transition-duration:.01ms!important;animation:none!important}
+  *,*::before,*::after{animation:none!important;scroll-behavior:auto!important}
+  .screen{transition:opacity .2s ease!important}
+  .screen.off,.screen.under{transform:none!important}
+  .screen.off{opacity:0}
+  .sheet{transform:none!important;opacity:0;transition:opacity .2s ease!important}
+  .sheet.show{opacity:1}
+  .toast,.toast.show{transform:translate(-50%,0)!important;transition:opacity .2s ease!important}
+  .dialog,.dialog.show{transform:translate(-50%,-50%)!important}
+  .tile,.note,.snip,.todo,.mv,.round,.iconbtn,.more,.habit,.ulink,.prof{transition-property:background-color,opacity,color!important}
 }
 </style>
 </head>
@@ -835,7 +905,6 @@ html.locked :is(#app,#layer,#grp,#toast,#login){visibility:hidden}
     <header class="top">
       <div>
         <h1>Mi espacio</h1>
-        <p class="sub">Tu pequeño ecosistema</p>
       </div>
       <div class="topacts"><button class="round ghostbtn" id="hView" type="button" aria-label="Cambiar a vista de rayas"></button><button class="round" id="hAdd" type="button" aria-label="Añadir" data-ic="plus"></button></div>
       <button class="pill" id="hDone" type="button" hidden>Listo</button>
@@ -847,10 +916,8 @@ html.locked :is(#app,#layer,#grp,#toast,#login){visibility:hidden}
     </div>
     <footer class="bottom">
       <div class="bar">
-        <span class="lbl">Tu espacio personal</span>
         <div class="acts">
           <button class="iconbtn" id="hSearch" type="button" aria-label="Buscar en todo" data-ic="search"></button>
-          <button class="iconbtn" id="hFolder" type="button" aria-label="Crear carpeta" data-ic="folder-plus"></button>
           <button class="iconbtn" id="hSettings" type="button" aria-label="Configuración" data-ic="settings-2"></button>
         </div>
       </div>
@@ -1029,7 +1096,7 @@ const ls = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   ok(){ try { localStorage.setItem('miespacio.t', '1'); localStorage.removeItem('miespacio.t'); return true; } catch (e) { return false; } }
 };
-const APP_VER = '25 nov 2026';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
+const APP_VER = '12 dic 2026';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
 const K_CACHE = 'miespacio.cache.v1';   // copia de lo sincronizado, solo para abrir rápido
 const K_LOCAL = 'miespacio.local.v1';   // almacén principal en modo local
 
@@ -1822,7 +1889,7 @@ function noteHTML(e){
   const t = e.title.trim();
   const shown = t || firstLine(e.body);
   const preview = t ? e.body.trim() : e.body.trim().split('\n').slice(1).join('\n').trim();
-  return `<div class="cell" data-id="${esc(e.id)}"><div class="wig"><div class="note${shown ? '' : ' untitled'}" role="button" tabindex="0"><span class="t">${esc(shown || 'Nota sin título')}</span>${preview ? `<span class="p">${esc(preview.slice(0, 400))}</span>` : ''}<span class="d">${esc(fmtDate(e.updated))}</span></div></div></div>`;
+  return `<div class="cell" data-id="${esc(e.id)}"><div class="wig"><div class="note${shown ? '' : ' untitled'}" role="button" tabindex="0"><span class="t">${esc(shown || 'Nota sin título')}</span>${preview ? `<span class="p">${esc(preview.slice(0, 400))}</span>` : ''}<span class="d">${esc(fmtDate(e.updated))}</span></div><button class="more mn" type="button" data-more aria-label="Más opciones">${svg('ellipsis')}</button></div></div>`;
 }
 function snipHTML(e){
   const t = e.title.trim() || firstLine(e.body) || 'Sin título';
@@ -1848,12 +1915,12 @@ function gridHTML(it){
     let arr = list.sort((a, b) => b.updated - a.updated);
     const q = norm(S.query.trim());
     if (q) arr = arr.filter(e => norm(e.title).includes(q) || norm(e.body).includes(q));
-    if (arr.length) { html = arr.map(noteHTML).join(''); if (!q) hint = 'Mantén pulsada una nota para copiarla, duplicarla o eliminarla'; }
+    if (arr.length) { html = arr.map(noteHTML).join(''); if (!q) hint = 'Toca ··· en una nota para copiarla, duplicarla o eliminarla'; }
     else if (q) html = emptyHTML('search', 'Sin resultados', `Ninguna nota contiene «${esc(S.query.trim())}».`);
     else html = emptyHTML('notepad-pen', 'Aún no hay notas', 'Crea la primera con el botón +.', 'Nueva nota', 'newNote');
   } else if (it.kind === 'list') {
     const arr = list.sort(snipSort);
-    if (arr.length) { html = arr.map(todoHTML).join(''); hint = ed ? 'Arrastra para mover · Pulsa Listo al terminar' : 'Toca para tachar · Mantén pulsado para editar'; }
+    if (arr.length) { html = arr.map(todoHTML).join(''); hint = ed ? 'Arrastra para mover · Pulsa Listo al terminar' : 'Toca para tachar · Toca ··· para editar'; }
     else html = emptyHTML('list-checks', 'Lista vacía', 'Escribe arriba y pulsa Intro para añadir. Al tocar el círculo se tacha y, al momento, desaparece.');
   } else if (it.kind === 'copy') {
     const arr = list.sort(snipSort);
@@ -1893,7 +1960,7 @@ function renderFolder(){
   $('#fUni').hidden = !isUni;
   $('#fAdd').setAttribute('aria-label', ({ notes: 'Nueva nota', copy: 'Nuevo texto', list: 'Añadir a la lista', money: 'Nuevo gasto', media: 'Apuntar algo', split: 'Nuevo gasto compartido', habits: 'Nuevo hábito' })[it.kind] || 'Añadir');
   const g = gridHTML(it);
-  if (g.html !== lastFolder) { grid.innerHTML = g.html; lastFolder = g.html; }
+  if (g.html !== lastFolder) { grid.innerHTML = g.html; lastFolder = g.html; if (Editor.id) Split.sync(); }
   $('#fHint').textContent = g.hint;
   $('#fHint').hidden = !g.hint;
   if (isMoney) renderMoney(it);
@@ -1904,6 +1971,7 @@ function renderFolder(){
 
 /* ================= navegación ================= */
 function setScreen(el, state){
+  hideOldToast();
   el.classList.toggle('off', state === 'off');
   el.classList.toggle('under', state === 'under');
   el.inert = state !== 'on';
@@ -1917,7 +1985,7 @@ function openFolder(id){
   if (S.editing) S.editing = null;
   S.moneyMonth = curYM();
   $('#fNew').value = ''; $('#fNewGo').hidden = true;
-  lastFolder = ''; lastMoney = '';
+  lastFolder = null; lastMoney = '';
   renderFolder(); renderHome();
   $('#fScroll').scrollTop = 0;
   setScreen($('#sHome'), 'under');
@@ -1950,6 +2018,8 @@ function revealTile(id){
 const Editor = {
   id: null, folder: null, dirty: false, timer: null, ro: false,
   open(id){
+    const switching = !!Editor.id;
+    if (Editor.id) { if (Editor.id === id) return; Editor.leave(); }
     const fid = S.folder, it = S.home.items[fid];
     const e = id ? S.entries.get(id) : null;
     Editor.id = e ? e.id : newId(); Editor.folder = fid; Editor.dirty = false;
@@ -1959,8 +2029,10 @@ const Editor = {
     $('#nBackLbl').textContent = it ? it.name : 'Atrás';
     Editor.refreshReadonly();
     $('#nScroll').scrollTop = 0;
+    if (switching) { const sc = $('#nScroll'); sc.classList.remove('nswap'); void sc.offsetWidth; sc.classList.add('nswap'); }
     setScreen($('#sFolder'), 'under');
     setScreen($('#sNote'), 'on');
+    Split.on();
     requestAnimationFrame(() => { autosize(t); autosize(b); });
   },
   refreshReadonly(){
@@ -2013,6 +2085,26 @@ function newNote(){
   Editor.open(null);
   try { $('#nTitle').focus({ preventScroll: true }); } catch (e) {}
 }
+// Pantalla ancha: carpeta a la izquierda (se puede usar) y nota a la derecha.
+const Split = {
+  mq: window.matchMedia('(min-width:1000px)'),
+  on(){ document.documentElement.classList.add('split'); this.sync(); },
+  off(){ document.documentElement.classList.remove('split'); this.sync(); },
+  sync(){
+    const sf = $('#sFolder'), act = document.documentElement.classList.contains('split') && this.mq.matches && sf.classList.contains('under');
+    if (act) sf.inert = false; else if (sf.classList.contains('under')) sf.inert = true;
+    $$('#fGrid .cell.current').forEach(c => c.classList.remove('current'));
+    if (act && Editor.id) { const c = cellFor(Editor.id); if (c) c.classList.add('current'); }
+  },
+};
+Split.mq.addEventListener('change', () => Split.sync());
+// Al pasar de una nota a otra sin cerrar: guarda la actual y descarta si quedó vacía.
+Editor.leave = function(){
+  Editor.commit();
+  const e = S.entries.get(Editor.id);
+  if (e && !e.title.trim() && !e.body.trim() && writableNow()) { S.entries.delete(e.id); removeEntryDoc(e.id); }
+  Editor.id = null; Editor.dirty = false;
+};
 function closeNote(silent){
   Editor.commit();
   const e = S.entries.get(Editor.id);
@@ -2024,6 +2116,7 @@ function closeNote(silent){
   if (document.activeElement) document.activeElement.blur();
   setScreen($('#sNote'), 'off');
   setScreen($('#sFolder'), S.folder ? 'on' : 'off');
+  Split.off();
   scheduleRender();
 }
 
@@ -2091,6 +2184,7 @@ function makeSheet(html, kind = ''){
   const el = document.createElement('div'); el.className = 'sheet ' + kind;
   el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true');
   el.innerHTML = html;
+  hideOldToast();
   $('#layer').append(bd, el);
   const obj = {
     el, closed: false, onclose: null,
@@ -2156,14 +2250,16 @@ function confirmDialog({ title, message, ok = 'Eliminar', danger = true }){
   });
 }
 
-let toastT = null, toastAct = null;
+let toastT = null, toastAct = null, toastAt = 0;
+// Al cambiar de pantalla, el aviso anterior se esconde para que no tape nada (el «Deshacer» sigue su curso).
+function hideOldToast(){ if (Date.now() - toastAt > 500) $('#toast').classList.remove('show'); }
 function toast(msg, icon, action){
   const t = $('#toast');
   if (toastAct && toastAct.expire && !(action && action.key === toastAct.key)) toastAct.expire();
   toastAct = action || null;
   t.innerHTML = (icon ? svg(icon) : '') + `<span>${esc(msg)}</span>` + (action ? `<button class="tact" type="button">${esc(action.label)}</button>` : '');
   t.classList.toggle('act', !!action);
-  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show');
+  t.classList.remove('show'); void t.offsetWidth; t.classList.add('show'); toastAt = Date.now();
   clearTimeout(toastT);
   toastT = setTimeout(() => {
     t.classList.remove('show');
@@ -2638,7 +2734,7 @@ const cellFor = id => $(`#fGrid .cell[data-id="${CSS.escape(id)}"]`);
 function todoHTML(e){
   const cls = (Fume.on.has(e.id) ? ' fume' : '') + (Fume.gone.has(e.id) ? ' gone' : '');
   const t = e.title.trim() || firstLine(e.body) || 'Sin texto';
-  return `<div class="cell${cls}" data-id="${esc(e.id)}"><div class="wig"><div class="todo${e.done ? ' done' : ''}" role="checkbox" aria-checked="${!!e.done}" tabindex="0"><span class="chk">${svg('check')}</span><span class="tt"><span>${esc(t)}</span></span></div><button class="badge" type="button" aria-label="Eliminar ${esc(t)}">${svg('minus')}</button></div></div>`;
+  return `<div class="cell${cls}" data-id="${esc(e.id)}"><div class="wig"><div class="todo${e.done ? ' done' : ''}" role="checkbox" aria-checked="${!!e.done}" tabindex="0"><span class="chk">${svg('check')}</span><span class="tt"><span>${esc(t)}</span></span></div><button class="more mt" type="button" data-more aria-label="Más opciones">${svg('ellipsis')}</button><button class="badge" type="button" aria-label="Eliminar ${esc(t)}">${svg('minus')}</button></div></div>`;
 }
 // Tras tocar el DOM a mano (para que se vean las animaciones), la caché refleja el estado y render() no lo pisa.
 function syncListCache(){ const it = S.home.items[S.folder]; if (it && it.kind === 'list') lastFolder = gridHTML(it).html; }
@@ -2971,7 +3067,7 @@ function mvHTML(e, soon, tpl){
   const sub = tpl ? `${svg('repeat')}<span>Día ${+e.day.slice(8)} de cada mes</span>`
     : e.src ? `${svg('repeat')}<span>Fijo mensual${soon ? ' · pendiente' : ''}</span>`
     : `<span>${esc(c.n)}${soon ? ' · pendiente' : ''}</span>`;
-  return `<div class="cell" data-id="${esc(e.id)}"><div class="mv${soon ? ' soon' : ''}" role="button" tabindex="0"><span class="cic">${svg(c.i)}</span><span class="mvt"><b>${esc(t)}</b><small>${sub}</small></span><span class="mva${e.inc ? ' inc' : ''}">${e.inc ? '+' : ''}${esc(money(e.amt))}</span></div></div>`;
+  return `<div class="cell" data-id="${esc(e.id)}"><div class="mv${soon ? ' soon' : ''}" role="button" tabindex="0"><span class="cic">${svg(c.i)}</span><span class="mvt"><b>${esc(t)}</b><small>${sub}</small></span><span class="mva${e.inc ? ' inc' : ''}">${e.inc ? '+' : ''}${esc(money(e.amt))}</span></div><button class="more mm" type="button" data-more aria-label="Más opciones">${svg('ellipsis')}</button></div>`;
 }
 
 function moneyHTML(it, ym, W){
@@ -3059,7 +3155,7 @@ function moneyHTML(it, ym, W){
   // gráfica
   const days = S.chart === 'days';
   h += `<div class="msec"><h3>Evolución</h3></div><div class="chart"><div class="seg" role="group" aria-label="Tipo de gráfica"><button type="button" data-act="cm" aria-pressed="${!days}">Por meses</button><button type="button" data-act="cd" aria-pressed="${days}">Día a día</button></div>${days ? daysChart(it, ym, W) : monthsChart(it, ym, W)}</div>`;
-  h += `<p class="hint">Mantén pulsado un movimiento para editarlo, repetirlo o borrarlo</p>`;
+  h += `<p class="hint">Toca un movimiento para editarlo; con ··· puedes repetirlo o borrarlo</p>`;
   return h;
 }
 
@@ -3407,6 +3503,7 @@ function bindMoney(){
       return;
     }
     const cell = e.target.closest('.cell[data-id]');
+    if (cell && e.target.closest('[data-more]')) { moneyActions(cell.dataset.id); return; }
     if (cell) openMoneyForm({ id: cell.dataset.id });
   });
   longPress(box, '.mv', id => moneyActions(id), () => false, true);
@@ -5224,7 +5321,6 @@ function bind(){
   $('#hAdd').addEventListener('click', () => { if (canWrite()) createMenu(); });
   $('#hView').addEventListener('click', () => View.toggle());
   $('#hDone').addEventListener('click', stopEditing);
-  $('#hFolder').addEventListener('click', () => { if (canWrite()) openGroupForm(); });
   $('#hSettings').addEventListener('click', openSettings);
   $('#hSearch').addEventListener('click', openSearch);
   document.addEventListener('keydown', e => { if ((e.metaKey || e.ctrlKey) && !e.altKey && e.key.toLowerCase() === 'k' && !stack.length && !$('.dialog') && !$('#login')) { e.preventDefault(); openSearch(); } });
@@ -5270,7 +5366,7 @@ function bind(){
   setInterval(() => { if (Object.values(S.home.items).some(i => i.kind === 'cal')) { lastHome = ''; scheduleRender(); } }, 60000);
 
   // carpeta
-  $('#fBack').addEventListener('click', closeFolder);
+  $('#fBack').addEventListener('click', () => { if (Editor.id) closeNote(true); closeFolder(); });   // en el ordenador la nota puede estar abierta al lado
   $('#fDone').addEventListener('click', stopEditing);
   $('#fAdd').addEventListener('click', () => {
     const it = S.home.items[S.folder]; if (!it) return;
@@ -5294,6 +5390,7 @@ function bind(){
     const cell = e.target.closest('.cell'); if (!cell) return;
     const id = cell.dataset.id;
     if (e.target.closest('.badge')) { askDeleteEntry(id); return; }
+    if (e.target.closest('[data-more]')) { if (S.editing !== S.folder) entryActions(id); return; }
     if (S.editing === S.folder) return;
     const it = S.home.items[S.folder]; if (!it) return;
     if (it.kind === 'notes' || it.kind === 'uni') Editor.open(id);
