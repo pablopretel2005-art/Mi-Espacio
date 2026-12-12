@@ -34,5 +34,10 @@ Elegido por Pablo el 12 dic 2026 (paso 3 de la mejora de diseño). Respétalo en
 - Al deslizar, el contenido se corta bajo el título con esquinas redondeadas (26 px) alineadas con las tarjetas.
 - Arriba: en modo claro la barra de estado es blanca con la hora en negro; en oscuro, negra.
 
+## Menús (hojas)
+- Tarjeta flotante translúcida (difuminado por detrás), separada 10 px de los bordes, esquinas de 32 px; botones de dentro de 18 a 22 px.
+- El fondo no se oscurece. Se cierra tocando fuera o con Cancelar (pegado abajo dentro de la tarjeta).
+- Entra en 0,3 s y sale en 0,2 s, con un desplazamiento corto.
+
 ## Tono de los textos
 - Español, frases cortas, sin palabras técnicas. Nada de textos de relleno (se quitaron «Tu pequeño ecosistema» y «Tu espacio personal»).
