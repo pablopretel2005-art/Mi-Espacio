@@ -752,7 +752,7 @@ details.siri code,.foot code{font-family:ui-monospace,SFMono-Regular,Menlo,monos
 .cs-icono .grid.rows .tile.tint{background:var(--n111111)}
 .cs-icono :is(.grid,.ghost) .tile.tint .meta.cnt{background:var(--n2c2c2e);color:var(--nffffff)}
 /* Borde: tarjeta neutra, solo el borde y el símbolo con su color (12 dic) */
-.cs-borde :is(.grid,.ghost) .tile.tint{background:var(--card);box-shadow:inset 0 0 0 1.5px var(--c)}
+.cs-borde :is(.grid,.ghost) .tile.tint{background:var(--card);box-shadow:inset 0 0 0 1px var(--c)}
 .cs-borde :is(.grid,.ghost) .tile.tint:active,.cs-borde :is(.grid,.ghost) .tile.tint.pressing{background:var(--card-hi)}
 .cs-borde :is(.grid,.ghost) .tile.tint .meta.cnt{background:var(--n2c2c2e);color:var(--nffffff)}
 @media (hover:hover) and (pointer:fine){.cs-borde .tile.tint:hover{background:var(--card-hi)!important}}
@@ -768,7 +768,7 @@ details.siri code,.foot code{font-family:ui-monospace,SFMono-Regular,Menlo,monos
 .csp.oscuro{background:rgb(38,35,49)}
 .csp.brillo{background:radial-gradient(circle at 100% 0%,rgba(183,168,247,.5),rgba(0,0,0,0) 70%),#121212}
 .csp.icono{background:#161616}
-.csp.borde{background:#161616;box-shadow:inset 0 0 0 1.5px var(--c)}
+.csp.borde{background:#161616;box-shadow:inset 0 0 0 1px var(--c)}
 
 /* ---------- por ver y por leer · gastos compartidos ---------- */
 .seg.mtabs{grid-template-columns:repeat(3,1fr);margin:2px 0 12px}
@@ -1168,7 +1168,7 @@ const ls = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   ok(){ try { localStorage.setItem('miespacio.t', '1'); localStorage.removeItem('miespacio.t'); return true; } catch (e) { return false; } }
 };
-const APP_VER = '12 dic 2026 (6)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
+const APP_VER = '12 dic 2026 (7)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
 const K_CACHE = 'miespacio.cache.v1';   // copia de lo sincronizado, solo para abrir rápido
 const K_LOCAL = 'miespacio.local.v1';   // almacén principal en modo local
 
