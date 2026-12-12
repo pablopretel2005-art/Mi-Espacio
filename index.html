@@ -13,6 +13,8 @@
 try { var t = JSON.parse(localStorage.getItem('miespacio.tema.v1') || 'null');
   if (t === 'claro' || (t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) {
     document.querySelector('meta[name="apple-mobile-web-app-status-bar-style"]').setAttribute('content', 'default');
+    // sin «viewport-fit=cover»: con la barra blanca, el iPhone recortaba la app por abajo (como en Familia, que no lo usa)
+    document.querySelector('meta[name="viewport"]').setAttribute('content', 'width=device-width, initial-scale=1');
     document.documentElement.classList.add('sbdef');
   } } catch (e) {}
 </script>
@@ -860,7 +862,7 @@ html.locked :is(#app,#layer,#grp,#toast,#login){visibility:hidden}
 /* Cápsula translúcida que flota sobre el contenido: Inicio, carpetas fijadas (hasta 3), Añadir, Buscar y Ajustes. */
 #sHome .bottom,#hAdd{display:none}
 #hScroll,#fScroll{padding-bottom:calc(var(--sb) + 104px)}
-.dock{position:fixed;left:50%;bottom:calc(var(--sb) + 8px);z-index:80;display:flex;gap:2px;width:min(calc(100% - 24px),560px);padding:5px;border-radius:999px;background:var(--panel);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);box-shadow:0 10px 34px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(var(--wrgb),.14);transform:translateX(-50%);transition:transform .34s var(--ease),opacity .22s ease}
+.dock{position:fixed;left:50%;bottom:max(20px,calc(var(--sb) - 14px));z-index:80;display:flex;gap:2px;width:min(calc(100% - 24px),560px);padding:5px;border-radius:999px;background:var(--panel);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);box-shadow:0 10px 34px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(var(--wrgb),.14);transform:translateX(-50%);transition:transform .34s var(--ease),opacity .22s ease}
 .dock.off{transform:translate(-50%,calc(100% + var(--sb) + 20px));opacity:0;pointer-events:none}
 .dock button{flex:1 1 0;min-width:0;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:999px;color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:-.005em;transition:transform .16s var(--ease),background-color .2s,color .2s}
 .dock button svg{width:23px;height:23px;flex:none}
@@ -873,6 +875,13 @@ html.locked :is(#app,#layer,#grp,#toast,#login){visibility:hidden}
 .dock .add{color:var(--text)}
 @media (hover:hover) and (pointer:fine){.dock button:not(.on):hover{background:rgba(var(--wrgb),.06);color:var(--text)}}
 html.locked .dock{visibility:hidden}
+
+/* ---------- título y borde al deslizar (12 dic, noche) ---------- */
+/* «Mi espacio» al mismo tamaño que «Familia» */
+#sHome .top{align-items:center;min-height:60px;padding-top:calc(var(--st) + 10px)}
+#sHome .top h1{font-size:22px;line-height:1.2;letter-spacing:-.02em}
+/* lo que pasa por debajo del título se corta con esquinas redondeadas, alineadas con las tarjetas */
+#hScroll{clip-path:inset(0 calc(var(--pr) - 1px) -200px calc(var(--pl) - 1px) round 26px 26px 0 0)}
 
 /* ---------- interacción (paso 5) ---------- */
 /* Ordenador: al pasar el ratón, lo que se puede pulsar se ilumina un poco (en el móvil no, porque el toque dispara el hover). */
@@ -1124,7 +1133,7 @@ const ls = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   ok(){ try { localStorage.setItem('miespacio.t', '1'); localStorage.removeItem('miespacio.t'); return true; } catch (e) { return false; } }
 };
-const APP_VER = '12 dic 2026 (2)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
+const APP_VER = '12 dic 2026 (3)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
 const K_CACHE = 'miespacio.cache.v1';   // copia de lo sincronizado, solo para abrir rápido
 const K_LOCAL = 'miespacio.local.v1';   // almacén principal en modo local
 
