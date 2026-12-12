@@ -908,9 +908,8 @@ html.light .sheet{box-shadow:0 18px 60px rgba(0,0,0,.16),0 2px 10px rgba(0,0,0,.
 .sheet .acts-list{padding:8px 10px 10px}
 
 /* Al deslizar dentro de un menú, lo de arriba se desvanece en vez de cortarse de golpe (solo cuando ya has bajado) */
-.sheet .fbody::before,.sheet .acts-list::before{content:"";position:sticky;z-index:3;display:block;height:34px;margin:-6px -20px -28px;top:-6px;background:linear-gradient(to bottom,var(--sheet) 0%,var(--sheet) 22%,rgba(0,0,0,0) 100%);pointer-events:none;opacity:0;transition:opacity .2s ease}
-.sheet .acts-list::before{margin:-8px -12px -26px;top:-8px}
-.sheet .fbody.scrolled::before,.sheet .acts-list.scrolled::before{opacity:1}
+.sfade{position:absolute;left:0;right:0;z-index:5;height:48px;background:linear-gradient(to bottom,var(--sheet) 0%,var(--sheet) 20%,rgba(0,0,0,0) 100%);pointer-events:none;opacity:0;transition:opacity .2s ease}
+.sfade.on{opacity:1}
 
 /* ---------- Dirigir ---------- */
 .dirc{display:flex;align-items:center;gap:13px;width:100%;min-height:68px;padding:12px 52px 12px 14px;border-radius:20px;background:var(--card);text-align:left;cursor:pointer;transition:transform .22s var(--ease),background-color .15s}
@@ -1173,7 +1172,7 @@ const ls = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   ok(){ try { localStorage.setItem('miespacio.t', '1'); localStorage.removeItem('miespacio.t'); return true; } catch (e) { return false; } }
 };
-const APP_VER = '13 dic 2026 (2)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
+const APP_VER = '13 dic 2026 (3)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
 const K_CACHE = 'miespacio.cache.v1';   // copia de lo sincronizado, solo para abrir rápido
 const K_LOCAL = 'miespacio.local.v1';   // almacén principal en modo local
 
@@ -1953,9 +1952,14 @@ function togglePin(id){
   S.home.dock = d; saveHome(); renderDock();
 }
 // marca los menús que ya se han deslizado, para el desvanecido de arriba
+// Es una capa aparte, colocada justo encima de la lista (no dentro), porque el iPhone no pintaba bien el degradado dentro de una lista que se desliza.
 document.addEventListener('scroll', e => {
-  const t = e.target; if (!t.classList || !t.closest || !t.closest('.sheet')) return;
-  if (t.classList.contains('fbody') || t.classList.contains('acts-list')) t.classList.toggle('scrolled', t.scrollTop > 2);
+  const t = e.target; if (!t.classList || !(t.classList.contains('fbody') || t.classList.contains('acts-list'))) return;
+  const sh = t.closest('.sheet'); if (!sh) return;
+  let f = t.__fade;
+  if (!f) { f = t.__fade = document.createElement('div'); f.className = 'sfade'; sh.appendChild(f); }
+  f.style.top = t.offsetTop + 'px';
+  f.classList.toggle('on', t.scrollTop > 2);
 }, true);
 function bindDock(){
   $('#dock').addEventListener('click', e => {
