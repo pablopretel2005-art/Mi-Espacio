@@ -41,3 +41,10 @@ Elegido por Pablo el 12 dic 2026 (paso 3 de la mejora de diseño). Respétalo en
 
 ## Tono de los textos
 - Español, frases cortas, sin palabras técnicas. Nada de textos de relleno (se quitaron «Tu pequeño ecosistema» y «Tu espacio personal»).
+
+## 17 dic 2026 (2)
+- Botón central de la barra: «Apuntar» (captura rápida → Bandeja, Recordatorio o Notas; detecta fechas y horas escritas).
+- Bandeja: sección de notas con id `bandeja`; con ··· se pasa cada cosa a recordatorios o a otra sección.
+- Recordatorios con día (`day`) y hora (`hs`); lo pendiente de días anteriores sale como «De ayer».
+- Notas fijadas arriba (`rep=1`, borde suave e icono de chincheta) y enlaces `[[Título]]` con «La mencionan».
+- Micrófono en Apuntar y en las notas (si el navegador no deja, se usa el del teclado).
