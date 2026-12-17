@@ -26,7 +26,7 @@ Elegido por Pablo el 12 dic 2026 (paso 3 de la mejora de diseño). Respétalo en
 - En pantalla ancha, al abrir una nota desde una carpeta, la carpeta queda a la izquierda y la nota a la derecha.
 
 ## Barra flotante (12 dic)
-- Cápsula translúcida centrada abajo, flotando sobre el contenido (desenfoque + sombra suave), en el móvil y en el ordenador.
+- Cápsula muy transparente (17 dic) centrada abajo, flotando sobre el contenido (desenfoque + sombra suave), en el móvil y en el ordenador.
 - Orden: Inicio · carpetas fijadas (hasta 3, se fijan desde el menú de la tarjeta) · Añadir (círculo relleno) · Buscar · Ajustes. Icono con texto debajo.
 - Se esconde mientras escribes una nota y al reorganizar.
 - Queda a 20 px del borde de abajo, como en la app Familia.
