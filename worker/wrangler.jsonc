@@ -1,7 +1,0 @@
-{
-  // Worker intermediario de tiempos de TUSSAM para Mi espacio
-  "name": "mi-espacio-tussam",
-  "main": "src/index.js",
-  "compatibility_date": "2026-12-01",
-  "workers_dev": true
-}
