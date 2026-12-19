@@ -8,6 +8,8 @@ App personal de notas, textos para copiar, listas, finanzas, hábitos, Universid
 | `Codigo.gs` | El servidor. Va pegado dentro de la hoja de Google (Apps Script). GitHub Pages no lo usa: aquí está como copia de referencia. |
 | `sw.js` | Permite abrir la app sin conexión. Guarda solo la app, nunca tus datos. |
 | `manifest.webmanifest`, `icon-180.png`, `icon-512.png` | Nombre e icono al añadirla a la pantalla de inicio. |
+| `worker/` | Intermediario de tiempos de TUSSAM (Cloudflare Worker). |
+| `CAMBIOS.md` | Historial de cambios: qué se ha hecho y qué falta. |
 
 ## Cómo está montado
 
