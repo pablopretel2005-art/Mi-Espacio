@@ -6,6 +6,13 @@ Cómo apuntar un cambio: fecha, qué se ha hecho, en qué archivos y qué queda 
 
 ---
 
+## 2026-12-19 · Prueba del Worker: TUSSAM lo bloquea
+
+- Pablo conectó el Worker en Cloudflare: `https://mi-espacio-tussam.typicalspanish.workers.dev` (repo Mi-Espacio, carpeta raíz `/worker`, despliegue automático desde `main`).
+- `/?parada=2&crudo=1` devuelve **HTTP 403 · text/html**: es la página «Attention Required! | Cloudflare» de TUSSAM. Bloquean las peticiones que salen de Cloudflare Workers.
+- No se intenta saltar el bloqueo (ni disfrazarse de navegador ni cambiar de IP).
+- Opciones que quedan: probar el Apps Script (sale desde servidores de Google), un atajo de la app Atajos que pida los tiempos desde el propio iPhone, pedir acceso oficial a TUSSAM, o el horario GTFS del NAP etiquetado como «horario previsto».
+
 ## 2026-12-19 · Intermediario de tiempos de TUSSAM (Worker de Cloudflare)
 
 **Qué se ha hecho**
