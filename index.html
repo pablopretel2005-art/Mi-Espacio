@@ -19,6 +19,11 @@ try { var t = JSON.parse(localStorage.getItem('miespacio.tema.v1') || 'null');
   } } catch (e) {}
 </script>
 <meta name="apple-mobile-web-app-title" content="Mi espacio">
+<meta name="description" content="Notas, recordatorios, hábitos y gastos de Pablo en un solo sitio.">
+<meta property="og:title" content="Mi espacio">
+<meta property="og:description" content="Notas, recordatorios, hábitos y gastos en un solo sitio.">
+<meta property="og:image" content="https://pablopretel2005-art.github.io/mi-espacio/icon-512.png">
+<meta name="twitter:card" content="summary">
 <link rel="apple-touch-icon" id="appleIcon" href="icon-180.png">
 <link rel="icon" type="image/png" id="favIcon" href="icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
@@ -160,7 +165,7 @@ svg.i{width:24px;height:24px;flex:none;display:block}
 .ht p{margin:3px 0 0;color:var(--muted);font-size:15px}
 .searchwrap{padding:0 var(--pr) 4px var(--pl);flex:none}
 .search{display:flex;align-items:center;gap:8px;height:42px;padding:0 6px 0 12px;border-radius:12px;background:var(--n151515);color:var(--muted)}
-.search:focus-within{box-shadow:0 0 0 1.5px var(--n3a3a3c)}
+.search:focus-within{box-shadow:0 0 0 2px rgba(var(--wrgb),.42)}
 .search svg{width:18px;height:18px}
 .search input{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:0;font-size:17px;color:var(--nffffff);-webkit-appearance:none;appearance:none}
 .search input::placeholder{color:var(--n6b6b70)}
@@ -224,12 +229,12 @@ textarea::placeholder,input::placeholder{color:var(--t55555a)}
 .field{display:block;margin:0 0 16px}
 .field > span{display:block;margin:0 4px 7px;color:var(--muted);font-size:13.5px;font-weight:500}
 .inp{display:block;width:100%;height:50px;padding:0 15px;border-radius:14px;border:0;outline:0;background:var(--field);font-size:17px;color:var(--nffffff);-webkit-appearance:none;appearance:none}
-.inp:focus{box-shadow:0 0 0 1.5px var(--n4a4a4e)}
+.inp:focus{box-shadow:0 0 0 2px rgba(var(--wrgb),.42)}
 textarea.inp{height:auto;min-height:190px;padding:14px 15px;line-height:1.45;resize:none}
 .seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;border-radius:14px;background:var(--field)}
 .seg button{height:42px;border-radius:11px;font-size:15.5px;font-weight:500;color:var(--muted);transition:background-color .2s,color .2s}
 .seg button[aria-pressed="true"]{background:var(--n3a3a3c);color:var(--nffffff)}
-.seg-note{margin:8px 4px 0;color:var(--faint);font-size:13px;line-height:1.4}
+.seg-note{margin:8px 4px 0;color:var(--faint);font-size:14px;line-height:1.4}
 .icons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}
 .icopt{aspect-ratio:1;display:grid;place-items:center;border-radius:14px;background:var(--field);color:var(--nffffff);transition:transform .15s var(--ease),background-color .15s,color .15s}
 .icopt svg{width:24px;height:24px;stroke-width:1.8}
@@ -272,7 +277,7 @@ button.row:active{background:var(--n232323)}
 
 /* listas */
 .addrow{display:flex;align-items:center;gap:12px;height:54px;margin:2px 0 12px;padding:0 5px 0 15px;border-radius:18px;background:var(--n151515);color:var(--muted)}
-.addrow:focus-within{box-shadow:0 0 0 1.5px var(--n3a3a3c)}
+.addrow:focus-within{box-shadow:0 0 0 2px rgba(var(--wrgb),.42)}
 .addrow .pc{width:26px;height:26px;border-radius:50%;border:2px dashed var(--n4a4a4e);display:grid;place-items:center;flex:none}
 .addrow .pc svg{width:14px;height:14px;stroke-width:3}
 .addrow input{flex:1;min-width:0;height:100%;background:transparent;border:0;outline:0;font-size:17px;color:var(--nffffff);-webkit-appearance:none;appearance:none}
@@ -337,8 +342,9 @@ button.row:active{background:var(--n232323)}
 .mrow.sm{display:block;margin-top:5px;font-size:13.5px}
 .mst{display:flex;align-items:center;gap:5px;text-align:right}
 .mst svg{width:16px;height:16px;stroke-width:2.3}
-.mstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:16px;padding-top:14px;border-top:1px solid var(--line)}
-.ms span{display:block;color:var(--muted);font-size:12.5px}
+.mstats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:22px}
+.ms{display:flex;flex-direction:column;justify-content:space-between}
+.ms span{display:block;color:var(--muted);font-size:13.5px;line-height:1.25}
 .ms b{display:block;margin-top:3px;font-size:16px;font-weight:600;letter-spacing:-.01em;overflow-wrap:anywhere}
 .ms b.pos{color:var(--ok)}
 .ms b.neg{color:var(--danger)}
@@ -377,7 +383,7 @@ button.row:active{background:var(--n232323)}
 .chart{background:var(--card);border-radius:20px;padding:14px 14px 12px}
 .chart .seg{margin-bottom:12px;background:var(--n232323)}
 .chart svg{display:block;width:100%;height:auto;touch-action:pan-y;-webkit-user-select:none;user-select:none}
-.chart svg text{font-family:var(--font);font-size:11px;fill:var(--muted)}
+.chart svg text{font-family:var(--font);font-size:12px;fill:var(--muted)}
 .chart .gl{stroke:var(--n2c2c2e);stroke-width:1}
 .chart .bud{stroke:var(--warn);stroke-width:1.5;stroke-dasharray:4 4;fill:none}
 .chart .bon{fill:var(--nffffff)}
@@ -556,7 +562,7 @@ input[type="date"].inp::-webkit-calendar-picker-indicator{filter:invert(1);opaci
 .xrow{display:grid;grid-template-columns:46px minmax(0,1fr) auto;align-items:center;column-gap:13px;padding:11px 15px 11px 11px;border-radius:18px;background:var(--card);text-align:left;width:100%}
 .xd{display:flex;flex-direction:column;align-items:center;justify-content:center;width:46px;height:46px;border-radius:13px;background:var(--n242424);line-height:1}
 .xd b{font-size:19px;font-weight:700;font-variant-numeric:tabular-nums}
-.xd small{margin-top:3px;font-size:11px;font-weight:600;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
+.xd small{margin-top:3px;font-size:11.5px;font-weight:600;text-transform:uppercase;color:var(--muted);letter-spacing:.04em}
 .xrow .xt b{display:block;font-size:16px;font-weight:600;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xrow .xt small{display:block;margin-top:2px;color:var(--muted);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .xrow .xc{color:var(--nd1d1d6);font-size:13.5px;font-weight:600;white-space:nowrap;font-variant-numeric:tabular-nums}
@@ -626,7 +632,7 @@ input[type="date"].inp::-webkit-calendar-picker-indicator{filter:invert(1);opaci
 .sc-head{margin-bottom:8px}
 .sc-body{position:relative;border-top:1px solid var(--n262626)}
 .sc-gut{position:relative}
-.sc-gut i{position:absolute;right:0;transform:translateY(-50%);font-style:normal;font-size:10.5px;color:var(--faint);font-variant-numeric:tabular-nums}
+.sc-gut i{position:absolute;right:0;transform:translateY(-50%);font-style:normal;font-size:12px;color:var(--muted);font-variant-numeric:tabular-nums}
 .sc-gut i:first-child{transform:none;margin-top:2px}
 .sc-line{position:absolute;left:30px;right:0;height:1px;background:var(--n242424)}
 .sc-col{position:relative;min-width:0}
@@ -663,7 +669,7 @@ input[type="time"].inp::-webkit-calendar-picker-indicator{filter:invert(1);opaci
 .hb-t small svg{width:14px;height:14px;stroke-width:2.2;color:var(--c);flex:none}
 .hb-week{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
 .hb-d{display:flex;flex-direction:column;align-items:center;gap:4px;padding:2px 0;border-radius:10px}
-.hb-d small{font-size:11px;font-weight:600;color:var(--faint)}
+.hb-d small{font-size:12px;font-weight:600;color:var(--muted)}
 .hb-d.today small{color:var(--nffffff)}
 .hb-d i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:rgba(var(--wrgb),.06);color:var(--n000000)}
 .hb-d i svg{width:14px;height:14px;stroke-width:3.2;opacity:0}
@@ -870,7 +876,7 @@ html.locked :is(#app,#layer,#grp,#toast,#login){visibility:hidden}
 #hScroll,#fScroll{padding-bottom:calc(var(--sb) + 104px)}
 .dock{position:fixed;left:50%;bottom:max(20px,calc(var(--sb) - 14px));z-index:80;display:flex;gap:2px;width:min(calc(100% - 24px),560px);padding:5px;border-radius:999px;background:var(--panel);-webkit-backdrop-filter:blur(24px) saturate(1.7);backdrop-filter:blur(24px) saturate(1.7);box-shadow:0 10px 34px rgba(0,0,0,.28),0 1px 3px rgba(0,0,0,.12),inset 0 0 0 .5px rgba(var(--wrgb),.14);transform:translateX(-50%);transition:transform .34s var(--ease),opacity .22s ease}
 .dock.off{transform:translate(-50%,calc(100% + var(--sb) + 20px));opacity:0;pointer-events:none}
-.dock button{flex:1 1 0;min-width:0;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:999px;color:var(--muted);font-size:10.5px;font-weight:600;letter-spacing:-.005em;transition:transform .16s var(--ease),background-color .2s,color .2s}
+.dock button{flex:1 1 0;min-width:0;height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-radius:999px;color:var(--muted);font-size:11.5px;font-weight:600;letter-spacing:-.005em;transition:transform .16s var(--ease),background-color .2s,color .2s}
 .dock button svg{width:23px;height:23px;flex:none}
 .dock button span{max-width:100%;padding:0 3px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .dock button.on{background:rgba(var(--wrgb),.1);color:var(--text)}
@@ -981,7 +987,7 @@ html.light .dock{background:rgba(255,255,255,.38);box-shadow:0 10px 30px rgba(0,
 
 /* ---------- apuntar rápido, bandeja, recordatorios con día, fijar y enlazar (17 dic) ---------- */
 .cap-ta{display:block;width:100%;min-height:120px;padding:14px 15px;border-radius:16px;border:0;outline:0;background:var(--field);font-size:17px;line-height:1.4;color:var(--nffffff);resize:none;-webkit-appearance:none;appearance:none}
-.cap-ta:focus{box-shadow:0 0 0 1.5px var(--n4a4a4e)}
+.cap-ta:focus{box-shadow:0 0 0 2px rgba(var(--wrgb),.42)}
 .cap-row{display:flex;align-items:center;gap:8px;margin:10px 0 4px}
 .cap-when{flex:1;min-width:0;color:var(--muted);font-size:14px;line-height:1.35}
 .cap-when b{color:var(--text);font-weight:600}
@@ -989,9 +995,10 @@ html.light .dock{background:rgba(255,255,255,.38);box-shadow:0 10px 30px rgba(0,
 .micbtn svg{width:22px;height:22px}
 .micbtn.on{background:var(--danger);color:#fff;animation:micp 1.2s ease-in-out infinite}
 @keyframes micp{50%{box-shadow:0 0 0 8px rgba(255,69,58,.18)}}
-.dest{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0 4px}
-.dest button{display:flex;align-items:center;gap:6px;height:40px;padding:0 14px;border-radius:999px;background:var(--field);color:var(--muted);font-size:15px;font-weight:600}
-.dest button svg{width:17px;height:17px}
+.dest{display:flex;gap:6px;margin:14px 0 4px}
+.dest button{flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;height:60px;padding:0 6px;border-radius:18px;background:var(--field);color:var(--muted);font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.dest button>svg{flex:none}
+.dest button svg{width:19px;height:19px}
 .dest button[aria-pressed="true"]{background:var(--nffffff);color:var(--n000000)}
 .cap-more{margin-top:18px}
 .when{display:block;margin-top:2px;color:var(--muted);font-size:13.5px;font-variant-numeric:tabular-nums}
@@ -1238,7 +1245,7 @@ const ls = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   ok(){ try { localStorage.setItem('miespacio.t', '1'); localStorage.removeItem('miespacio.t'); return true; } catch (e) { return false; } }
 };
-const APP_VER = '17 dic 2026 (2)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
+const APP_VER = '19 dic 2026';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
 const PRUEBA = false;   // true solo en la copia de prueba: datos inventados, sin servidor
 const K_CACHE = 'miespacio.cache.v1';   // copia de lo sincronizado, solo para abrir rápido
 const K_LOCAL = 'miespacio.local.v1';   // almacén principal en modo local
@@ -3109,7 +3116,7 @@ function renderDayChip(){
   const lbl = d ? dayName(d) : 'Hoy';
   $('#fNewDay').innerHTML = `${svg('calendar')}<span>${esc(lbl)}</span>`;
   $('#fNewDay').setAttribute('aria-label', `Para qué día: ${lbl}`);
-  $('#fNew').placeholder = d ? `Añadir para ${whenText(d)}` : 'Añadir (ej. «llamar al banco el viernes a las 10»)';
+  $('#fNew').placeholder = d ? `Añadir para ${whenText(d)}` : 'Añadir recordatorio';
 }
 function pickDay(cur, title, done){
   const t = new Date(), opts = [['', 'Hoy'], [ymd(addDays(t, 1)), 'Mañana'], [ymd(addDays(t, 2)), dayName(ymd(addDays(t, 2)))]];

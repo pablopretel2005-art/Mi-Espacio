@@ -48,3 +48,10 @@ Elegido por Pablo el 12 dic 2026 (paso 3 de la mejora de diseño). Respétalo en
 - Recordatorios con día (`day`) y hora (`hs`); lo pendiente de días anteriores sale como «De ayer».
 - Notas fijadas arriba (`rep=1`, borde suave e icono de chincheta) y enlaces `[[Título]]` con «La mencionan».
 - Micrófono en Apuntar y en las notas (si el navegador no deja, se usa el del teclado).
+
+## 19 dic 2026 (revisión diseño 2)
+- Texto de la barra de abajo a 11,5 px. Ningún texto que se lea por debajo de 12 px salvo el mapa de hábitos y los bloques del horario.
+- Apuntar: Bandeja / Recordatorio / Notas en una sola fila, icono encima, 60 px de alto.
+- Cifras de Finanzas sin raya encima, separadas con espacio y alineadas abajo.
+- Foco de los cuadros de texto: anillo de 2 px `rgba(var(--wrgb),.42)`.
+- Metadatos de vista previa (description, og:title, og:description, og:image con icon-512.png).
