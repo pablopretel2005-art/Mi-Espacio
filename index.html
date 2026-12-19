@@ -22,7 +22,7 @@ try { var t = JSON.parse(localStorage.getItem('miespacio.tema.v1') || 'null');
 <meta name="description" content="Notas, recordatorios, hábitos y gastos de Pablo en un solo sitio.">
 <meta property="og:title" content="Mi espacio">
 <meta property="og:description" content="Notas, recordatorios, hábitos y gastos en un solo sitio.">
-<meta property="og:image" content="https://pablopretel2005-art.github.io/mi-espacio/icon-512.png">
+<meta property="og:image" content="https://pablopretel2005-art.github.io/Mi-Espacio/icon-512.png">
 <meta name="twitter:card" content="summary">
 <link rel="apple-touch-icon" id="appleIcon" href="icon-180.png">
 <link rel="icon" type="image/png" id="favIcon" href="icon-180.png">
@@ -1245,7 +1245,7 @@ const ls = {
   set(k, v){ try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch (e) { return false; } },
   ok(){ try { localStorage.setItem('miespacio.t', '1'); localStorage.removeItem('miespacio.t'); return true; } catch (e) { return false; } }
 };
-const APP_VER = '19 dic 2026';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
+const APP_VER = '19 dic 2026 (2)';           // se enseña en Configuración para saber qué versión tiene cada dispositivo
 const PRUEBA = false;   // true solo en la copia de prueba: datos inventados, sin servidor
 const K_CACHE = 'miespacio.cache.v1';   // copia de lo sincronizado, solo para abrir rápido
 const K_LOCAL = 'miespacio.local.v1';   // almacén principal en modo local
@@ -5680,35 +5680,64 @@ function inboxTo(id, where){
 // Dictado con el reconocimiento de voz del navegador (español). Si el iPhone no lo deja (pasa en algunas
 // versiones con la app en la pantalla de inicio), se avisa de que uses el micrófono del teclado, que siempre va.
 const Voice = {
-  rec: null, ta: null, btn: null, after: null,
+  rec: null, ta: null, btn: null, after: null, wd: 0,
   ok(){ return !!(window.SpeechRecognition || window.webkitSpeechRecognition); },
   toggle(ta, btn, after){ if (this.rec) { this.stop(); return; } this.start(ta, btn, after); },
+  // Une los trozos que da el navegador. El iPhone a veces repite la frase entera en cada trozo nuevo
+  // («hola», «hola qué tal»): si un trozo ya contiene lo anterior, lo sustituye en vez de añadirlo.
+  join(results){
+    let out = '';
+    for (let i = 0; i < results.length; i++) {
+      const t = String(results[i][0] && results[i][0].transcript || '').trim(); if (!t) continue;
+      const o = norm(out), n = norm(t);
+      if (!out || n.startsWith(o)) out = t;
+      else if (!o.endsWith(n)) out += ' ' + t;
+    }
+    return out;
+  },
   start(ta, btn, after){
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    if (!SR) { toast('Para dictar, toca el micrófono del teclado', 'mic'); try { ta.focus(); } catch (e) {} return; }
-    let rec; try { rec = new SR(); } catch (e) { toast('Para dictar, toca el micrófono del teclado', 'mic'); return; }
-    rec.lang = 'es-ES'; rec.continuous = true; rec.interimResults = true;
+    const kb = () => { toast('Para dictar, toca el micrófono del teclado', 'mic'); try { ta.focus(); } catch (e) {} };
+    if (!SR) { kb(); return; }
+    let rec; try { rec = new SR(); } catch (e) { kb(); return; }
+    rec.lang = 'es-ES'; rec.continuous = true; rec.interimResults = true; rec.maxAlternatives = 1;
     const base = ta.value, sel = ta.selectionStart == null ? base.length : ta.selectionStart;
     const before = base.slice(0, sel), after2 = base.slice(sel);
     const sep = before && !/\s$/.test(before) ? ' ' : '';
-    let finalTxt = '';
+    let heard = false;
+    const mine = () => this.rec === rec;
+    rec.onstart = rec.onaudiostart = () => { heard = true; };
     rec.onresult = ev => {
-      let interim = '';
-      for (let i = ev.resultIndex; i < ev.results.length; i++) { const r = ev.results[i]; if (r.isFinal) finalTxt += r[0].transcript; else interim += r[0].transcript; }
-      let said = (finalTxt + interim).trim();
+      if (this.rec && !mine()) return;
+      heard = true;
+      let said = this.join(ev.results);
       if (said && !before.trim()) said = said.charAt(0).toUpperCase() + said.slice(1);
       ta.value = before + (said ? sep + said : '') + after2;
+      const c = (before + (said ? sep + said : '')).length;
+      try { ta.setSelectionRange(c, c); } catch (e) {}
       ta.dispatchEvent(new Event('input', { bubbles: true }));
       if (after) after();
     };
-    rec.onerror = ev => { const e = ev && ev.error; if (e === 'not-allowed' || e === 'service-not-allowed') toast('No hay permiso para el micrófono aquí: usa el del teclado', 'mic'); else if (e !== 'aborted' && e !== 'no-speech') toast('No se pudo dictar: usa el micrófono del teclado', 'mic'); this.clear(); };
-    rec.onend = () => this.clear();
+    rec.onerror = ev => {
+      if (!mine()) return;
+      const e = ev && ev.error;
+      if (e === 'not-allowed' || e === 'service-not-allowed') toast('No hay permiso para el micrófono aquí: usa el del teclado', 'mic');
+      else if (e === 'no-speech') toast('No te he oído. Toca el micrófono y habla', 'mic');
+      else if (e === 'network') toast('El dictado necesita internet: usa el micrófono del teclado', 'mic');
+      else if (e !== 'aborted') toast('No se pudo dictar: usa el micrófono del teclado', 'mic');
+      this.clear();
+    };
+    rec.onend = () => { if (mine()) this.clear(); };
     this.rec = rec; this.ta = ta; this.btn = btn; this.after = after;
-    btn.classList.add('on'); btn.setAttribute('aria-label', 'Parar de dictar');
-    try { rec.start(); } catch (e) { this.clear(); toast('Para dictar, toca el micrófono del teclado', 'mic'); }
+    btn.classList.add('on'); btn.setAttribute('aria-label', 'Parar de dictar'); btn.setAttribute('aria-pressed', 'true');
+    try { rec.start(); } catch (e) { this.clear(); kb(); return; }
+    // Si el iPhone no arranca el micrófono y tampoco da error (pasa con la app en la pantalla de inicio),
+    // no se queda el botón en rojo para siempre.
+    clearTimeout(this.wd);
+    this.wd = setTimeout(() => { if (mine() && !heard) { try { rec.abort(); } catch (e) {} this.clear(); kb(); } }, 4000);
   },
-  stop(){ if (this.rec) { try { this.rec.stop(); } catch (e) {} } this.clear(); },
-  clear(){ if (this.btn) { this.btn.classList.remove('on'); this.btn.setAttribute('aria-label', 'Dictar'); } this.rec = null; },
+  stop(){ const r = this.rec; this.clear(); if (r) { try { r.stop(); } catch (e) {} } },
+  clear(){ clearTimeout(this.wd); if (this.btn) { this.btn.classList.remove('on'); this.btn.setAttribute('aria-label', 'Dictar'); this.btn.setAttribute('aria-pressed', 'false'); } this.rec = null; },
 };
 
 /* ================= notas enlazadas ================= */

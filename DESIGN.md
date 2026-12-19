@@ -55,3 +55,4 @@ Elegido por Pablo el 12 dic 2026 (paso 3 de la mejora de diseño). Respétalo en
 - Cifras de Finanzas sin raya encima, separadas con espacio y alineadas abajo.
 - Foco de los cuadros de texto: anillo de 2 px `rgba(var(--wrgb),.42)`.
 - Metadatos de vista previa (description, og:title, og:description, og:image con icon-512.png).
+- Dictado (19 dic 2026 (2)): el texto se rehace con todos los trozos cada vez (el iPhone repetía frases: «comprar pancomprar pan…»); si el micrófono no arranca en 4 s, el botón se apaga y avisa de usar el del teclado.
