@@ -2,8 +2,8 @@
  * Guarda una copia de la propia app (la página y el icono) en el dispositivo.
  * Se abre siempre al momento con la copia guardada; la versión nueva se descarga por detrás y la app avisa para actualizar.
  * Aquí no se guarda ningún dato tuyo: las notas viajan aparte, entre la app y tu hoja de Google. */
-const CACHE = 'miespacio-app-v2';
-const BASICO = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'icon-180-claro.png', 'icon-512-claro.png'];
+const CACHE = 'miespacio-app-v3';
+const BASICO = ['./', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png', 'icon-192.png'];
 
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(CACHE).then(c => c.addAll(BASICO)).then(() => self.skipWaiting()));
