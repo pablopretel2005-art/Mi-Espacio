@@ -833,7 +833,7 @@ function crear(){
   ${uniHere ? `<button type="button" class="rw qp" data-cr="clase"><img src="${im('iconos/birrete')}" alt=""><span class="qg"><span class="qt15" style="display:block">${sj ? 'Clase de ' + esc(sj) : 'Asignatura o clase'}</span><span class="qs13" style="display:block">Días, horas y aula</span></span>${ic('right')}</button>` : ''}
   ${ofKind('list').length ? `<button type="button" class="rw qp" data-cr="rec"><img src="${im('iconos/campana')}" alt=""><span class="qg"><span class="qt15" style="display:block">Recordatorio</span><span class="qs13" style="display:block">Con día y hora</span></span>${ic('right')}</button>` : ''}
   ${ofKind('money').length ? `<button type="button" class="rw qp" data-cr="gasto"><img src="${im('iconos/cartera')}" alt=""><span class="qg"><span class="qt15" style="display:block">Gasto</span><span class="qs13" style="display:block">Importe y categoría</span></span>${ic('right')}</button>` : ''}
-  <button type="button" class="nw qp" data-cr="seccion">${ic('plus')}Nueva sección del Inicio · notas, lista, textos…</button>`, 'qsheet qcr');
+  <button type="button" class="nw qp" data-cr="seccion">${ic('plus')}Nueva sección del Inicio · notas, por ver, gastos…</button>`, 'qsheet qcr');
   crearOn = true; drawNav(); drawSide();
   el.addEventListener('click', ev => {
     const b = ev.target.closest('[data-cr]'); if (!b) return; vib(); const k = b.dataset.cr;
@@ -847,7 +847,8 @@ function crear(){
     else if (k === 'seccion') nuevaCarpeta('inicio', '');
   });
 }
-const KINDS_NEW = [['notes', 'Notas', 'notepad-pen'], ['list', 'Lista', 'list-checks'], ['copy', 'Textos', 'copy'], ['habits', 'Hábitos', 'flame'], ['money', 'Finanzas', 'wallet']];
+// tipo, nombre, icono, para qué sirve, nombre si se deja vacío
+const KINDS_NEW = [['notes', 'Notas', 'notepad-pen', 'Notas y carpetas para lo que quieras.'], ['list', 'Lista', 'list-checks', 'Cosas por hacer, con día y hora si hace falta.'], ['media', 'Por ver', 'film', 'Películas, series, libros o cursos que quieres ver o leer.', 'Por ver'], ['split', 'Compartir gastos', 'users', 'Un piso, un viaje o una cena: quién paga y quién debe a quién.', 'Gastos compartidos'], ['money', 'Finanzas', 'wallet', 'Tus gastos, ingresos y presupuesto del mes.'], ['habits', 'Hábitos', 'flame', 'Rutinas que marcas cada día.'], ['copy', 'Textos', 'copy', 'Textos que copias con un toque.']];
 function nuevaCarpeta(f, parent = '', subj = ''){
   if (!canWrite()) { toast('Ahora no se puede guardar', 'cloud-off'); return; }
   const dests = items().filter(x => x.kind === 'notes' && x.id !== 'bandeja');
@@ -856,23 +857,34 @@ function nuevaCarpeta(f, parent = '', subj = ''){
   const uu = ofKind('uni')[0], pe = parent && S.entries.get(parent);
   const locs = [...(pe ? [{ f, p: parent, s: subj, n: pe.title || 'Carpeta', i: carpeta(colSub(pe)) }] : []), { f: 'inicio', p: '', s: '', n: 'Inicio · sección nueva', i: im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa') }, ...dests.map(x => ({ f: x.id, p: '', s: '', n: x.name, i: secImg(x) })), ...(uu ? [{ f: uu.id, p: '', s: '', n: uu.name, i: secImg(uu) }] : []), ...(uu ? uniSubjects().map(s => ({ f: uu.id, p: '', s: s.name, n: s.name, i: carpeta(s.col) })) : [])];
   const destH = () => locs.map((x, i) => `<button type="button" class="qchip qp ${x.f === f && x.p === parent && sk(x.s) === sk(subj) ? 'on' : ''}" data-dest="${i}"><img src="${x.i}" alt="">${esc(x.n)}</button>`).join('');
-  const el = sheet(`<div class="qgrab"></div><div class="qshh"><button type="button" data-x="1">Cancelar</button><b id="qncT">${f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'}</b><button type="button" class="qgo" data-ok="1">Crear</button></div>
+  const el = sheet(`<div class="qgrab"></div><div class="qshh qfij"><button type="button" data-x="1">Cancelar</button><b id="qncT">${f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'}</b><button type="button" class="qgo" data-ok="1">Crear</button></div>
   <div style="display:grid;place-items:center;padding:6px 0 10px"><img id="qncI" src="${carpeta(col)}" alt="" style="width:150px;height:118px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18));transition:transform .4s var(--qs)"></div>
   <input class="qfield" id="qncN" placeholder="Nombre" maxlength="80" autocomplete="off">
+  <div id="qncK" ${f === 'inicio' ? '' : 'hidden'}><div class="qlbl" style="margin-top:14px"><span>Tipo</span></div><div class="qaz">${KINDS_NEW.map(([k, l, i]) => `<button type="button" class="qp" aria-pressed="${k === kind}" data-kind="${k}">${svg(i)}<span>${l}</span></button>`).join('')}</div><p class="qfn1" id="qncD" style="margin:10px 0 0"></p><div id="qncP" hidden><div class="qlbl" style="margin-top:14px"><span>Con quién</span></div>${genteH('qncG')}</div></div>
   <div class="qlbl" style="margin-top:14px"><span>Dentro de</span></div><div class="qdests">${destH()}</div>
-  <div id="qncK" ${f === 'inicio' ? '' : 'hidden'}><div class="qlbl" style="margin-top:14px"><span>Tipo</span></div><div class="qseg">${KINDS_NEW.map(([k, l], i) => `<button type="button" class="${i ? '' : 'on'}" data-kind="${k}">${l}</button>`).join('')}</div></div>
   <div class="qlbl" style="margin-top:14px"><span>Color</span></div><div class="qcols">${FOLD_KEYS.map(c => `<button type="button" class="qp ${c === col ? 'on' : ''}" data-col="${c}"><img src="${carpeta(c)}" alt=""></button>`).join('')}</div>`);
+  let personas = []; const G = gente(el, 'qncG', { lee: () => personas, pon: l => { personas = l; } });
+  // la imagen es la que tendrá: carpeta si va dentro de otra, o el icono de la sección
+  const nueva = () => { const k = KINDS_NEW.find(x => x[0] === kind); return { kind, icon: kind === 'notes' ? 'folder' : k[2], color: col }; };
+  const pintaT = () => {
+    const ini = f === 'inicio', k = KINDS_NEW.find(x => x[0] === kind);
+    el.querySelector('#qncI').src = ini ? secImg(nueva()) : carpeta(col);
+    el.querySelectorAll('[data-col] img').forEach(x => { const c = x.parentNode.dataset.col; x.src = ini ? secImg({ ...nueva(), color: c }) : carpeta(c); });
+    el.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.kind === kind)));
+    el.querySelector('#qncD').textContent = k[3]; el.querySelector('#qncP').hidden = kind !== 'split'; el.querySelector('#qncN').placeholder = (ini && k[4]) || 'Nombre';
+  };
+  pintaT();
   el.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.col) { col = d.col; const I = el.querySelector('#qncI'); I.src = carpeta(col); I.style.transform = 'scale(1.08)'; setTimeout(() => { I.style.transform = ''; }, 200); el.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === b)); vib(); }
-    if (d.dest) { const L = locs[+d.dest]; f = L.f; parent = L.p; subj = L.s; el.querySelectorAll('[data-dest]').forEach(x => x.classList.toggle('on', x === b)); el.querySelector('#qncK').hidden = f !== 'inicio'; el.querySelector('#qncT').textContent = f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'; vib(); }
-    if (d.kind) { kind = d.kind; el.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x === b)); }
+    if (d.col) { col = d.col; const I = el.querySelector('#qncI'); pintaT(); I.style.transform = 'scale(1.08)'; setTimeout(() => { I.style.transform = ''; }, 200); el.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === b)); vib(); }
+    if (d.dest) { const L = locs[+d.dest]; f = L.f; parent = L.p; subj = L.s; el.querySelectorAll('[data-dest]').forEach(x => x.classList.toggle('on', x === b)); el.querySelector('#qncK').hidden = f !== 'inicio'; el.querySelector('#qncT').textContent = f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'; pintaT(); vib(); }
+    if (d.kind) { kind = d.kind; pintaT(); vib(); }
     if (d.x) closeSheet();
     if (d.ok) {
-      const n = el.querySelector('#qncN').value.trim(); if (!n) { el.querySelector('#qncN').focus(); return; }
+      const n = el.querySelector('#qncN').value.trim() || (f === 'inicio' && KINDS_NEW.find(x => x[0] === kind)[4]) || ''; if (!n) { el.querySelector('#qncN').focus(); return; }
       if (f === 'inicio') {
-        const id = newId(), k = KINDS_NEW.find(x => x[0] === kind);
-        const o = cleanItem(id, { kind, name: n, desc: '', icon: kind === 'notes' ? 'folder' : k[2], color: col });
+        if (kind === 'split' && !G.mete()) return;   // el nombre que se quedó escrito también cuenta
+        const id = newId(), o = cleanItem(id, { ...nueva(), name: n, desc: '', people: personas });
         if (kind === 'money') o.budget = 0;
         S.home.items[id] = o; S.home.order.push(id); saveHome(); scheduleRender();
         closeSheet(); vib([14, 60, 24]); toast('Sección creada', 'check'); setTimeout(() => open(id), 200); return;
@@ -1100,6 +1112,7 @@ function grpOut(id){
   const at = S.home.order.indexOf(g.id); S.home.order.splice(at + 1, 0, id);
   saveHome(); scheduleRender(); vib([22]); toast('Fuera del grupo', 'check');
 }
+/* FORMULARIOS */
 /* ---------- toques ---------- */
 root.addEventListener('click', ev => {
   const b = ev.target.closest('[data-more],[data-mail],[data-ex],[data-subj],button,[data-wday],rect[data-ym]'); if (!b || !root.contains(b) || (sh && sh.contains(b)) || oldBox.contains(b)) return;

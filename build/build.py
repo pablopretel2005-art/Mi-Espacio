@@ -1,9 +1,9 @@
 # Construye nuevo/index.html: el index.html de siempre (el motor) + la capa nueva (build/v3.css y build/v3.js)
 import re, sys
 src = open('index.html').read()
-css = open('build/v3.css').read().replace('IMGROOT', '..')
+css = (open('build/v3.css').read() + open('build/formularios.css').read()).replace('IMGROOT', '..')
 import datetime
-js = open('build/v3.js').read().replace('IMGROOT', '..').replace('VERSIONTAG', datetime.datetime.utcnow().strftime('%d-%m %H:%M'))
+js = open('build/v3.js').read().replace('/* FORMULARIOS */', open('build/formularios.js').read()).replace('IMGROOT', '..').replace('VERSIONTAG', datetime.datetime.utcnow().strftime('%d-%m %H:%M'))
 s = src
 def rep(a, b, n=1):
     global s
