@@ -1,0 +1,86 @@
+/* Lector de PDF de Mi espacio. Usa los colores de build/v3.css (--q…); aquí solo hay un valor de reserva. */
+.lec{position:absolute;inset:0;z-index:50;overflow:hidden;overflow:clip;color:var(--qtext,#f5f5f7);background:var(--qpage,#070707);font-family:var(--font,"Inter",system-ui,sans-serif);letter-spacing:-.15px;-webkit-font-smoothing:antialiased;transform:translateY(100%);opacity:0;transition:transform .42s cubic-bezier(.22,1,.36,1),opacity .22s;outline:none}
+.lec.on{transform:none;opacity:1}
+.lec button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+.lec button:focus-visible,.lec input:focus-visible,.lec a:focus-visible{outline:2px solid var(--qtext,#fff);outline-offset:2px}
+.lec svg.li{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;display:block;flex:none}
+.lec [hidden]{display:none!important}
+/* hojas */
+.lec-scr{position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;touch-action:pan-x pan-y;-webkit-overflow-scrolling:touch;overflow-anchor:none;scrollbar-width:thin;scrollbar-color:var(--qfaint,#6e6e73) transparent;outline:none}
+.lec-doc{position:relative;transform-origin:0 0;margin:0}
+.lec-pg{position:absolute;background:#fff;border-radius:6px;overflow:hidden;contain:strict;box-shadow:0 10px 28px -14px rgba(0,0,0,.7);--scale-round-x:.01px;--scale-round-y:.01px}
+.lec-pg>canvas{position:absolute;left:0;top:0;width:100%;height:100%;display:block;pointer-events:none}
+.lec-pg>.lec-num{position:absolute;inset:0;display:grid;place-items:center;font-size:15px;color:#a1a1a6}
+.lec.noche .lec-pg{background:#161617}
+.lec.noche .lec-pg>canvas,.lec.noche .lec-th canvas{filter:invert(.91) hue-rotate(180deg)}
+.lec-lk{position:absolute;border-radius:3px;z-index:3}
+@media(hover:hover){.lec-lk:hover{background:rgba(90,150,255,.16)}}
+.lec-hit{position:absolute;background:rgba(255,205,40,.5);border-radius:2px;mix-blend-mode:multiply;pointer-events:none;z-index:1}
+.lec.noche .lec-hit{mix-blend-mode:normal;background:rgba(255,205,40,.32)}
+.lec-hit.sel{background:rgba(255,145,30,.75)}
+/* texto que se puede seleccionar (de pdf.js) */
+.lec .textLayer{color-scheme:only light;position:absolute;inset:0;overflow:clip;line-height:1;letter-spacing:normal;word-spacing:normal;-webkit-text-size-adjust:none;text-size-adjust:none;transform-origin:0 0;z-index:2;--min-font-size:1;--text-scale-factor:calc(var(--total-scale-factor)*var(--min-font-size));--min-font-size-inv:calc(1/var(--min-font-size))}
+.lec .textLayer :is(span,br){color:transparent;position:absolute;white-space:pre;cursor:text;transform-origin:0 0;-webkit-user-select:text;user-select:text}
+.lec .textLayer>:not(.markedContent),.lec .textLayer .markedContent span:not(.markedContent){--font-height:0;font-size:calc(var(--text-scale-factor)*var(--font-height));--scale-x:1;--rotate:0deg;transform:rotate(var(--rotate)) scaleX(var(--scale-x)) scale(var(--min-font-size-inv))}
+.lec .textLayer .markedContent{display:contents}
+.lec .textLayer ::selection{background:rgba(70,130,255,.32);color:transparent}
+.lec .textLayer br::selection{background:transparent}
+.lec .textLayer[data-main-rotation="90"]{transform:rotate(90deg) translateY(-100%)}
+.lec .textLayer[data-main-rotation="180"]{transform:rotate(180deg) translate(-100%,-100%)}
+.lec .textLayer[data-main-rotation="270"]{transform:rotate(270deg) translateX(-100%)}
+/* barras: fondo casi opaco y sin desenfoque, que es lo que más gasta al deslizar */
+.lec{--lbar:rgba(28,28,31,.95);--lbarb:rgba(255,255,255,.1)}
+html.light .lec{--lbar:rgba(255,255,255,.96);--lbarb:rgba(0,0,0,.07)}
+.lec-top,.lec-find{position:absolute;left:12px;right:12px;top:calc(var(--lec-top,0px) + 14px);display:flex;align-items:center;gap:8px;z-index:5;transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .2s}
+.lec .lec-rb,.lec-tt,.lec-bot,.lec-find form{background:var(--lbar);box-shadow:inset 0 0 0 1px var(--lbarb),0 8px 22px -8px rgba(0,0,0,.45)}
+.lec-rb{width:46px;height:46px;border-radius:99px;display:grid!important;place-items:center;flex:none;transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.lec-rb:active,.lec-bot button:active{transform:scale(.93)}
+.lec-tt{flex:0 1 auto;min-width:0;border-radius:99px;height:46px;padding:0 18px;display:flex;flex-direction:column;justify-content:center;line-height:1.2}
+.lec-tt b{font-size:14.5px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lec-tt span{font-size:12px;color:var(--qsub,#98989d);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.lec-sp{flex:1}
+.lec .lec-save{height:46px;padding:0 17px 0 14px;border-radius:99px;background:var(--qsel,#f5f5f7);color:var(--qselt,#0b0b0c);font-size:14.5px;font-weight:500;display:flex;align-items:center;gap:7px;flex:none;box-shadow:0 8px 22px -8px rgba(0,0,0,.45);transition:transform .3s cubic-bezier(.34,1.56,.64,1)}
+.lec-save:active{transform:scale(.95)}
+.lec-save .li{width:18px;height:18px}
+.lec-bot{position:absolute;left:50%;bottom:calc(var(--lec-bot,0px) + 16px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:5px;border-radius:99px;z-index:5;transition:transform .32s cubic-bezier(.22,1,.36,1),opacity .2s;white-space:nowrap}
+.lec-bot button{min-width:46px;height:46px;border-radius:99px;display:grid;place-items:center;transition:transform .3s cubic-bezier(.34,1.56,.64,1),background-color .2s}
+.lec-bot button[aria-pressed=true]{background:var(--qsel,#f5f5f7);color:var(--qselt,#0b0b0c)}
+.lec .lec-bot .lec-n{padding:0 14px;font-size:14.5px;font-weight:500;font-variant-numeric:tabular-nums;display:flex;align-items:center;gap:5px}
+.lec-n span{color:var(--qsub,#98989d);font-weight:400}
+.lec .lec-bot .lec-z{font-size:13px;font-variant-numeric:tabular-nums;min-width:56px}
+@media(hover:hover){.lec-bot button:not([aria-pressed=true]):hover,.lec-find form button:hover{background:var(--qtrack,rgba(255,255,255,.1))}}
+@media(max-width:699px){.lec-soloanch{display:none!important}}
+.lec.solo .lec-top{transform:translateY(-90px);opacity:0;pointer-events:none}
+.lec.solo .lec-bot{transform:translate(-50%,100px);opacity:0;pointer-events:none}
+.lec.busca .lec-top{opacity:0;pointer-events:none;transform:translateY(-12px)}
+.lec-find{opacity:0;pointer-events:none;transform:translateY(-12px)}
+.lec.busca .lec-find{opacity:1;pointer-events:auto;transform:none}
+.lec-find form{flex:1;display:flex;align-items:center;height:46px;border-radius:99px;padding:0 4px 0 16px;gap:4px;min-width:0;max-width:560px}
+.lec-find input{flex:1;min-width:0;border:0;background:none;outline:none!important;font:inherit;font-size:16px;color:inherit;height:44px;padding:0 6px}
+.lec-find input::placeholder{color:var(--qsub,#98989d)}
+.lec-find .lec-c{font-size:12.5px;color:var(--qsub,#98989d);font-variant-numeric:tabular-nums;white-space:nowrap}
+.lec-find form button{width:40px;height:44px;border-radius:99px;display:grid;place-items:center}
+/* hoja de páginas */
+.lec-velo{position:absolute;inset:0;background:rgba(0,0,0,.35);opacity:0;pointer-events:none;transition:opacity .25s;z-index:8}
+.lec-sheet{position:absolute;left:8px;right:8px;bottom:calc(var(--lec-bot,0px) + 8px);height:min(70%,620px);max-width:720px;margin:0 auto;border-radius:34px;background:var(--qsheet,rgba(28,28,31,.97));box-shadow:0 -10px 40px rgba(0,0,0,.3),inset 0 0 0 1px var(--lbarb);z-index:9;transform:translateY(110%);visibility:hidden;transition:transform .42s cubic-bezier(.22,1,.36,1),visibility 0s .42s;display:flex;flex-direction:column;overflow:hidden}
+.lec.pags .lec-velo{opacity:1;pointer-events:auto}
+.lec.pags .lec-sheet{transform:none;visibility:visible;transition:transform .42s cubic-bezier(.22,1,.36,1),visibility 0s}
+.lec-sh{display:flex;align-items:center;gap:14px;padding:16px 14px 12px 22px}
+.lec-sh b{font-size:17px;font-weight:500;white-space:nowrap;font-variant-numeric:tabular-nums}
+.lec-sh input{flex:1;min-width:0;height:44px;margin:0;accent-color:var(--qtext,#f5f5f7);touch-action:none}
+.lec .lec-sh .lec-rb{box-shadow:none;background:var(--qtrack,rgba(255,255,255,.1))}
+.lec-gr{flex:1;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;position:relative}
+.lec-gi{position:relative}
+.lec .lec-th{position:absolute;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;color:var(--qsub,#98989d);font-variant-numeric:tabular-nums}
+.lec-th i{display:block;width:100%;border-radius:8px;overflow:hidden;background:#fff;position:relative;flex:none}
+.lec.noche .lec-th i{background:#161617}
+.lec-th canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.lec-th.on{color:var(--qtext,#fff)!important;font-weight:500}
+.lec-th.on i{box-shadow:0 0 0 3px var(--qtext,#fff)}
+/* carga, contraseña y avisos */
+.lec-msg{position:absolute;inset:0;display:grid;place-items:center;z-index:4;padding:90px 28px;text-align:center}
+.lec-msg div{max-width:320px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:14.5px;line-height:1.45;color:var(--qsub,#98989d)}
+.lec-msg b{font-size:19px;font-weight:500;letter-spacing:-.4px;color:var(--qtext,#fff)}
+.lec-msg input{width:100%;height:48px;border-radius:99px;border:0;background:var(--qrow,rgba(52,52,56,.82));color:inherit;font:inherit;font-size:16px;padding:0 20px;margin-top:6px}
+.lec-msg button{height:46px;padding:0 24px;border-radius:99px;background:var(--qsel,#f5f5f7);color:var(--qselt,#0b0b0c);font-weight:500;margin-top:4px}
+@media(prefers-reduced-motion:reduce){.lec,.lec *{transition-duration:.01ms!important}}

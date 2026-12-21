@@ -4,6 +4,11 @@ src = open('index.html').read()
 css = (open('build/v3.css').read() + open('build/formularios.css').read()).replace('IMGROOT', '..')
 import datetime
 js = open('build/v3.js').read().replace('/* FORMULARIOS */', open('build/formularios.js').read()).replace('IMGROOT', '..').replace('VERSIONTAG', datetime.datetime.utcnow().strftime('%d-%m %H:%M'))
+# el lector de PDF se carga aparte, solo al usarlo; la marca cambia con cada versión para que no se quede una copia vieja
+import hashlib
+lv = hashlib.sha1(open('lector/lector.js', 'rb').read() + open('lector/lector.css', 'rb').read()).hexdigest()[:8]
+assert '/*ARCHIVOS*/' in js
+js = js.replace('/*ARCHIVOS*/', open('build/archivos.js').read().replace('IMGROOT', '..').replace('LECTORV', lv))
 s = src
 def rep(a, b, n=1):
     global s

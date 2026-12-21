@@ -806,14 +806,14 @@ function examHero(subj = ''){
 const apCard = (n, d) => `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/libreta')}" alt="">Dónde están los apuntes</span></div>${d.aps.length ? d.aps.map(e => (d.aps.length > 1 ? `<div class="qs13" style="padding:4px 8px">${esc(e.title)}</div>` : '') + apSeg(e)).join('') : apSeg(null, n)}</div>`;
 function asigM(it, n){
   const d = subjData(n), one = d.exs.length < 2;
-  return `<div class="qstack">${examHero(n)}${one ? '' : examList(6, subjGet(n).name)}<div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Notas y carpetas</b></div></div><div style="margin-top:12px">${carpetasNotas(it.id, '', n).h}</div><div class="qstack" style="margin-top:14px">${clasesCard(n, d)}${apCard(n, d)}${profsCard(it, d.profs, n)}</div>`;
+  return `<div class="qstack">${examHero(n)}${one ? '' : examList(6, subjGet(n).name)}<div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Notas y carpetas</b></div></div><div style="margin-top:12px">${carpetasNotas(it.id, '', n).h}</div><div class="qstack" style="margin-top:14px">${archCard(n)}${clasesCard(n, d)}${apCard(n, d)}${profsCard(it, d.profs, n)}</div>`;
 }
 function asigD(it, n){
   const d = subjData(n), s = subjGet(n), c = carpetasNotas(it.id, '', n), x = d.exs[0];
   const chips = [['doc', d.notas.length + (d.notas.length === 1 ? ' nota' : ' notas')], ...(x ? [['cal', exTipo(x.ev) + ' ' + exCuando(x.ev).toLowerCase()]] : [])];
   return `${backBar()}<div class="qdsec">${dHead(it, n, it.name, chips, `<button type="button" class="qbtn qp" data-act="newnote" data-f="${esc(it.id)}" data-c="" data-s="${esc(n)}" style="height:44px">${ic('plus')}Nueva nota</button>`, carpeta(s.col))}
   ${fRow(it.id, c.subs, 'Carpetas', '', n)}
-  <div class="qdrow two"><div class="qstack">${examHero(n)}${d.exs.length > 1 ? examList(6, s.name) : ''}<div class="qgp qdp"><div class="qtt2">Notas</div>${c.ns.length ? `<div class="qng">${c.ns.map(noteCard).join('')}</div>` : `<div class="qs13">${c.subs.length ? 'Todo está dentro de carpetas.' : 'Aún no hay notas de esta asignatura.'}</div>`}</div></div><div class="qstack">${clasesCard(n, d)}${apCard(n, d)}${profsCard(it, d.profs, n)}</div></div></div>`;
+  <div class="qdrow two"><div class="qstack">${examHero(n)}${d.exs.length > 1 ? examList(6, s.name) : ''}<div class="qgp qdp"><div class="qtt2">Notas</div>${c.ns.length ? `<div class="qng">${c.ns.map(noteCard).join('')}</div>` : `<div class="qs13">${c.subs.length ? 'Todo está dentro de carpetas.' : 'Aún no hay notas de esta asignatura.'}</div>`}</div></div><div class="qstack">${archCard(n)}${clasesCard(n, d)}${apCard(n, d)}${profsCard(it, d.profs, n)}</div></div></div>`;
 }
 /* ---------- horario ---------- */
 function horario(c){
@@ -859,7 +859,7 @@ function fRow(fid, subs, lbl, parent, subj = ''){
 }
 function actividad(fid, n = 4, sub = ''){
   const l = [...S.entries.values()].filter(e => (!fid || e.folder === fid) && (!sub || (effSub(e) && subPath(effSub(e)).some(x => x.id === sub))) && !isSub(e) && S.home.items[e.folder]).sort((a, b) => b.updated - a.updated).slice(0, n);
-  const verb = e => { const k = S.home.items[e.folder].kind; return k === 'money' ? `${e.inc ? 'Ingreso de' : 'Gasto de'} ${money(e.amt)}:` : k === 'media' ? (e.dow === 2 ? 'Terminaste' : e.dow ? 'Empezaste' : 'Apuntaste') : k === 'split' ? `${e.inc ? 'Pago' : 'Gasto'} de ${money(e.amt)}:` : k === 'list' ? (e.done ? 'Hiciste' : 'Apuntaste') : e.folder === 'bandeja' ? 'Llegó a la Bandeja' : e.t === 'class' ? 'Clase' : e.t === 'prof' ? 'Profesor' : e.t === 'apunte' ? 'Apuntes' : effSub(e) ? `En ${esc((S.entries.get(effSub(e)) || {}).title || '')}:` : 'Editaste'; };
+  const verb = e => { const k = S.home.items[e.folder].kind; return k === 'money' ? `${e.inc ? 'Ingreso de' : 'Gasto de'} ${money(e.amt)}:` : k === 'media' ? (e.dow === 2 ? 'Terminaste' : e.dow ? 'Empezaste' : 'Apuntaste') : k === 'split' ? `${e.inc ? 'Pago' : 'Gasto'} de ${money(e.amt)}:` : k === 'list' ? (e.done ? 'Hiciste' : 'Apuntaste') : e.folder === 'bandeja' ? 'Llegó a la Bandeja' : e.t === 'class' ? 'Clase' : e.t === 'prof' ? 'Profesor' : e.t === 'apunte' ? 'Apuntes' : archDe(e) ? 'PDF' : effSub(e) ? `En ${esc((S.entries.get(effSub(e)) || {}).title || '')}:` : 'Editaste'; };
   return `<div class="qgp qdp" style="gap:8px;padding:22px 18px"><div class="qtt2" style="padding:0 8px 4px">Actividad</div>${l.length ? l.map(e => { const it = S.home.items[e.folder]; return `<button type="button" class="qact qp" data-ent="${esc(e.id)}"><img src="${secImg(it)}" alt=""><span class="tx">${verb(e)} <b>${esc(e.title || firstLine(e.body))}</b></span><span class="wh">${cuando(ymd(new Date(e.updated)))}</span></button>`; }).join('') : '<div class="qs13" style="padding:0 8px">Aún nada.</div>'}</div>`;
 }
 function cuatriPanel(){
@@ -1096,6 +1096,7 @@ function openEnt(id){   // abrir lo que sea desde el buscador o la actividad: ca
   if (e.t === 'class') { openSubj(e.title.trim()); return; }
   if (e.t === 'prof') { vib(); sticky = S.folder = e.folder; profSheet(id); return; }
   if (e.t === 'apunte') { const s = subjMatch(e.title)[0]; if (s) openSubj(s); else open(e.folder); return; }
+  if (archDe(e)) { archAbre(id); return; }
   if (e.t === 'link') { const u = safeUrl(e.url); if (u) window.open(u, '_blank', 'noopener'); return; }
   if (it.kind === 'notes' || it.kind === 'uni') { openNote(id); return; }
   if (it.kind === 'copy') { vib(); copySnip(id); return; }
@@ -1346,6 +1347,7 @@ function grpOut(id){
   saveHome(); scheduleRender(); vib([22]); toast('Fuera del grupo', 'check');
 }
 /* FORMULARIOS */
+/*ARCHIVOS*/
 /* ---------- toques ---------- */
 root.addEventListener('click', ev => {
   const b = ev.target.closest('[data-more],[data-mail],[data-ex],[data-subj],button,[data-wday],rect[data-ym]'); if (!b || !root.contains(b) || (sh && sh.contains(b)) || oldBox.contains(b)) return;

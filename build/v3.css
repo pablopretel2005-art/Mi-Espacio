@@ -485,3 +485,9 @@ html.qarrastra,html.qarrastra *{cursor:grabbing!important;-webkit-user-select:no
 .q:not(.qd) .qfn>button.qadd>.qs13{align-self:center;margin:0}
 .qlf{margin:14px 6px 8px}
 .qd .qrb-n{display:none}
+/* ---------- archivos PDF (build/archivos.js) y el sitio del lector dentro del marco ---------- */
+.qrow.qarow{padding:0;gap:0}
+.qabtn{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;padding:13px 4px 13px 14px;border-radius:18px}
+.qarow .qmore{width:44px;height:44px;margin:0 4px 0 0;align-self:center}
+#qf{--lec-bot:calc(80px + max(env(safe-area-inset-bottom,0px) - 14px,0px))}
+html.qdesk #qf{--lec-bot:0px}
