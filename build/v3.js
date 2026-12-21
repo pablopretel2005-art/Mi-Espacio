@@ -1247,17 +1247,18 @@ nMas.addEventListener('click', () => {
 // pausa, porque volver a encenderlo sin un toque es justo lo que lo deja colgado.
 const K_DICT = 'miespacio.v3.dictado', esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const conOnda = !esIOS && !/Android/.test(navigator.userAgent);   // en el móvil, abrir el micrófono dos veces rompe el dictado
-const ESTADOS = { prep: 'Un momento…', on: 'Habla cuando quieras', oye: 'Te escucho', pausa: 'Toca el círculo para seguir', teclado: '', error: '' };
+const ESTADOS = { prep: 'Un momento…', on: 'Habla cuando quieras', oye: 'Te escucho', pausa: 'Toca la burbuja para seguir', teclado: '', error: '' };
 let dic = null;   // el dictado abierto
 
 function panelDictado(btn){
   const p = document.createElement('div'), hoja = btn.closest('.sheet'), fila = btn.closest('.cap-row');
-  p.className = 'qdict'; p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Dictado');
-  p.innerHTML = `<div class="qdonda" aria-hidden="true">${'<i></i>'.repeat(33)}</div>
+  const tono = dark() ? 'oscuro' : 'claro';
+  p.className = 'qdict'; p.style.setProperty('--cap', `url("${im('cristal/capsula-' + tono)}")`); btn.style.setProperty('--burbuja', `url("${im('cristal/burbuja-' + tono)}")`); p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Dictado');
+  p.innerHTML = `<div class="qdonda" aria-hidden="true">${'<i></i>'.repeat(57)}</div>
     <p class="qdaviso"></p>
     <div class="qdfila">
       <button type="button" class="qdb" data-d="deshacer" disabled>Deshacer</button>
-      <button type="button" class="qdluz" data-d="orbe"><span class="qdhalo"></span><span class="qdico"></span></button>
+      <button type="button" class="qdluz" data-d="orbe"><span class="qdhalo"><i></i><i></i></span><img src="${im('cristal/burbuja-' + tono)}" alt=""><span class="qdico"></span></button>
       <button type="button" class="qdb listo" data-d="listo">Listo</button>
     </div>
     <p class="qdpie"><span class="qdest" role="status"></span><span class="qdt"></span></p>`;
