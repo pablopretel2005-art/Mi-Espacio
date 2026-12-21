@@ -20,11 +20,14 @@ rep('</style>\n</head>', '</style>\n<style id="v3">\n' + css + '\n</style>\n</he
 rep("function render(){\n  if (Drag.active) return;\n  renderHome();\n  if (S.folder) renderFolder();\n}", "function render(){\n  if (Drag.active) return;\n  renderHome();\n  if (S.folder) renderFolder();\n  if (V3) V3.render();\n}")
 rep("  renderHome();\n  const back = G.back; G.back = null;", "  renderHome();\n  if (V3) V3.folderClosed();\n  const back = G.back; G.back = null;")
 rep("  Split.off(); renderDock();\n  scheduleRender();\n}", "  Split.off(); renderDock();\n  scheduleRender();\n  if (V3) V3.noteClosed();\n}")
+rep("cat: Editor.sub || '' };\n      S.entries.set(e.id, e);", "cat: Editor.sub || '', ...(V3 && V3.newNote ? V3.newNote() : {}) };\n      S.entries.set(e.id, e);")
+rep("function startEditing(scope){\n  if (!canWrite()) return;", "function startEditing(scope){\n  if (!canWrite()) return;\n  if (V3 && V3.edit(scope)) return;")
+rep("function renderFolder(){\n", "function renderFolder(){\n  if (V3) V3.render();\n")
 # el grupo (carpeta con varias secciones) se cierra: vuelve a la app nueva
 # la versión nueva no instala su propia copia sin conexión mientras está en /nuevo/
 rep("navigator.serviceWorker.register('sw.js')", "Promise.resolve()")
 rep("\nboot();\n})();", "\n" + js + "\nboot();\n})();")
-if '--prueba' in sys.argv: s = s.replace('const PRUEBA = false;', 'const PRUEBA = true;')
+if '--prueba' in sys.argv: s = s.replace('const PRUEBA = false;', 'const PRUEBA = true;'); s = s.replace("  return { home: cleanHome(home), entries };", open('build/demo.js').read() + "  return { home: cleanHome(home), entries };", 1).replace("cals: [], uni: {} }; Cal.state", "cals: ['Universidad'], uni: { Universidad: { found: true, name: 'Universidad', ev: [['1cControl Auto', 21], ['Estructural', 28], ['Entrega Elasticidad', 2]].sort((a, b) => a[1] - b[1]).map(([t, n]) => ({ t, all: true, s: ymd(addDays(new Date(), n)), e: ymd(addDays(new Date(), n + 1)), loc: n === 21 ? 'Aula 1.3' : '' })) } } }; Cal.state", 1)
 out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'nuevo/index.html'
 open(out, 'w').write(s)
 print('ok', out, len(s))

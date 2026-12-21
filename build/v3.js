@@ -9,6 +9,7 @@ const R = 'IMGROOT/';
 const im = n => `${R}img/${n}.webp`;
 const ic = (n, st = '') => `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"${st ? ` style="${st}"` : ''}>${QI[n] || ''}</svg>`;
 const QI = {
+  nav: '<path d="M3 11l19-9-9 19-2-8z"/>', folder: '<path d="M3 7a2 2 0 0 1 2-2h4l2 3h8a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>', user: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>', cal: '<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 2v5M16 2v5"/>', re: '<path d="M21 12a9 9 0 1 1-3-6.7L21 8M21 3v5h-5"/>',
   home: '<path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22V12h6v10"/>',
   search: '<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>', plus: '<path d="M12 5v14M5 12h14"/>',
   set: '<path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6"/>',
@@ -103,8 +104,11 @@ const rems = () => ofKind('list').flatMap(it => ents(it.id));
 const remDay = e => e.day || hoyS();
 const pend = () => rems().filter(e => !e.done);
 const notesIn = (fid, sub) => ents(fid).filter(e => !e.t && (sub === undefined || effSub(e) === sub)).sort((a, b) => (b.rep || 0) - (a.rep || 0) || b.updated - a.updated);
+// Color de una carpeta: el suyo o, si no tiene, uno fijo según su sitio (el mismo en la lista y dentro)
+const colSub = e => e.col || FOLD_KEYS[Math.max(0, subsIn(e.folder, effSub(e)).findIndex(x => x.id === e.id)) % 8];
 const subsIn = (fid, parent = '') => ents(fid).filter(e => isSub(e) && effSub(e) === parent).sort((a, b) => (a.pos || 0) - (b.pos || 0) || a.created - b.created);
-const countOf = it => it.kind === 'list' ? ents(it.id).filter(e => !e.done && remDay(e) <= hoyS()).length : it.kind === 'group' ? (it.children || []).length : hasEntries(it.kind) ? ents(it.id).filter(e => !isSub(e)).length : 0;
+// El número de cada sección: lo que queda por hacer (recordatorios, hábitos de hoy, bandeja) o las notas que hay. En el resto no sale número.
+const countOf = it => it.kind === 'list' ? ents(it.id).filter(e => !e.done && remDay(e) <= hoyS()).length : it.kind === 'group' ? (it.children || []).length : it.kind === 'habits' ? ents(it.id).filter(e => !e.t && !habitSet(e).has(dkey(new Date()))).length : it.kind === 'notes' ? ents(it.id).filter(e => !e.t).length : 0;
 function mkEntry(o){
   if (!canWrite()) { toast('Ahora no se puede guardar', 'cloud-off'); return null; }
   const now = Date.now(); let min = 0; for (const e of ents(o.folder)) if (e.pos < min) min = e.pos;
@@ -114,44 +118,68 @@ function mkEntry(o){
 
 /* ---------- navegación ---------- */
 function exitOld(){ if (!oldOn) return; oldNote = false; try { if (Editor.id) closeNote(true); } catch (e) {} try { if (G.id) closeGroup(); if (S.folder) closeFolder(); } catch (e) {} oldOn = false; oldBox.classList.remove('on'); nav.classList.remove('hide'); }
-function go(v, how = 'push'){ exitOld(); crearClose(); if (isDesk()) { stack = v.v === 'sec' || v.root ? [v] : [...stack, v]; draw('fade'); } else { stack.push(v); draw(how); } }
-function back(){ if (stack.length > 1) { stack.pop(); draw(isDesk() ? 'fade' : 'pop'); } }
-function tab(v){ exitOld(); wzEdit = false; crearClose(); stack = [{ v }]; S.folder = null; draw('fade'); }
+function go(v, how = 'push'){ exitOld(); crearClose(); sticky = null; if (isDesk()) { stack = v.root ? [v] : [...stack, v]; draw('fade'); } else { stack.push(v); draw(how); } }
+function back(){ sticky = null; if (stack.length > 1) { stack.pop(); draw(isDesk() ? 'fade' : 'pop'); } }
+let sticky = null;   // sección sobre la que se ha abierto un menú desde otra pantalla (el motor la necesita para editar)
+function tab(v){ exitOld(); sticky = null; wzEdit = false; crearClose(); stack = [{ v }]; S.folder = null; draw('fade'); }
 function open(id){
   const it = S.home.items[id]; if (!it) return; vib();
   if (it.kind === 'link') { const u = safeUrl(it.url); if (u) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.click(); } return; }
   if (it.kind === 'group') { exitOld(); if (isDesk()) { stack = [{ v: 'grp', id }]; draw('fade'); } else go({ v: 'grp', id }); return; }
-  if (it.kind === 'cal') { const u = ofKind('uni')[0]; if (u) open(u.id); return; }
-  if (!['notes', 'list', 'money', 'habits', 'copy', 'uni'].includes(it.kind)) { openOld(() => openFolder(id)); return; }
-  exitOld();
-  if (isDesk()) { stack = [{ v: 'sec', id }]; draw('fade'); } else go({ v: 'sec', id });
+  if (!['notes', 'list', 'money', 'habits', 'copy', 'uni', 'dir', 'cal'].includes(it.kind)) { openOld(() => openFolder(id)); return; }
+  exitOld(); sticky = null;
+  const c = cur(), v = { v: it.kind === 'cal' ? 'hoy' : 'sec', id };
+  if (c.v === v.v && c.id === id && !c.sub && !c.subj) { draw('stay'); return; }      // ya estás aquí
+  if (isDesk()) { stack = c.v === 'grp' && groupOf(id) && groupOf(id).id === c.id ? [c, v] : [v]; draw('fade'); } else go(v);
 }
-function openSub(fid, sub){ vib(); exitOld(); if (isDesk()) { stack = [{ v: 'sec', id: fid }, { v: 'sec', id: fid, sub }]; draw('fade'); } else go({ v: 'sec', id: fid, sub }); }
+// Entrar en una carpeta: «atrás» vuelve a la carpeta de encima, no al principio de la sección.
+function openSub(fid, sub){
+  const e = S.entries.get(sub); if (!e) return; vib(); exitOld(); sticky = null;
+  const subj = e.subj && (S.home.items[fid] || {}).kind === 'uni' ? e.subj : '';
+  const chain = [{ v: 'sec', id: fid }, ...(subj ? [{ v: 'sec', id: fid, subj }] : []), ...subPath(sub).map(x => ({ v: 'sec', id: fid, sub: x.id, ...(subj ? { subj } : {}) }))];
+  const c = cur();
+  if (!isDesk() && !(c.v === 'sec' && c.id === fid)) { stack = [stack[0], ...chain]; draw('push'); return; }
+  if (isDesk()) { stack = chain; draw('fade'); } else { stack = [...stack.filter(x => !(x.v === 'sec' && x.id === fid)), ...chain]; draw('push'); }
+}
+// Entrar en una asignatura
+function openSubj(name){
+  const u = ofKind('uni')[0]; if (!u || !name) return; vib(); exitOld(); sticky = null;
+  const v = { v: 'sec', id: u.id, subj: name }, c = cur();
+  if (c.v === 'sec' && c.id === u.id && c.subj === name && !c.sub) return;
+  if (isDesk()) { stack = [{ v: 'sec', id: u.id }, v]; draw('fade'); } else go(v);
+}
+function openHor(){ const u = ofKind('uni')[0]; if (!u) return; vib(); const v = { v: 'hor', id: u.id, cuat: cuatNow() }; if (isDesk()) { exitOld(); stack = [{ v: 'sec', id: u.id }, v]; draw('fade'); } else go(v); }
 // Pantallas del motor (nota, horario…) dentro del marco
 function openOld(fn){
   crearClose(); oldOn = true; oldBox.classList.add('on'); nav.classList.add('hide');
   try { fn(); } catch (e) { console.error(e); }
 }
+const folderOf = c => c.v === 'sec' || c.v === 'hor' ? c.id : c.v === 'hoy' ? (ofKind('uni')[0] || {}).id || null : sticky;
 function closeOld(){
   if (!oldOn) return; oldOn = false; oldNote = false; oldBox.classList.remove('on'); nav.classList.remove('hide');
-  const c = cur(); S.folder = c.v === 'sec' ? c.id : null; draw('stay');
+  S.folder = folderOf(cur()); draw('stay');
 }
 function openNote(id){
-  const e = S.entries.get(id); if (!e) return; vib();
+  const e = S.entries.get(id); if (!e) return; vib(); newCtx = null;
   oldNote = true;
-  openOld(() => { openFolder(e.folder); if (S.home.items[e.folder] && S.home.items[e.folder].kind === 'notes') S.sub = effSub(e); Editor.open(id); });
+  openOld(() => { openFolder(e.folder); if (S.home.items[e.folder] && S.home.items[e.folder].kind === 'notes') S.sub = effSub(e); Editor.open(id); backLbl(e.folder, effSub(e), e.subj); });
 }
+let newCtx = null;   // dónde nace la nota nueva (asignatura y carpeta)
+const backLbl = (fid, sub, subj) => { const l = $('#nBackLbl'); if (l) l.textContent = (sub && S.entries.get(sub) || {}).title || subj || S.home.items[fid].name; };
 function newNoteIn(fid, sub = '', subj = ''){
   if (!canWrite()) return; vib(); oldNote = true;
-  openOld(() => { openFolder(fid); S.sub = sub || ''; newNote(); });
+  openOld(() => { openFolder(fid); S.sub = sub || ''; newCtx = { cat: sub || '', subj: subj || '' }; newNote(); backLbl(fid, sub, subj); });
 }
 function oldAdd(fid){ S.folder = fid; const it = S.home.items[fid]; S.moneyMonth = curYM(); try { renderFolder(); } catch (e) {} $('#fAdd').click(); }
 
 /* ---------- dibujar ---------- */
 function draw(how){
   applyLook();
+  // si la carpeta o la sección en la que estabas ya no existe, sube a la de encima
+  if (S.ready || S.mode === 'local') while (stack.length > 1 && ((cur().sub && !S.entries.has(cur().sub)) || (cur().id && !S.home.items[cur().id]))) stack.pop();
+  if ((S.ready || S.mode === 'local') && cur().id && !S.home.items[cur().id]) stack = [{ v: 'inicio' }];
   const c = cur();
-  if (!oldOn) S.folder = c.v === 'sec' ? c.id : null;
+  if (!oldOn) S.folder = folderOf(c);
   const html = screen(c);
   const old = view.lastElementChild;
   if (how === 'stay' && old) { const st = old.scrollTop; if (old.__h !== html) { old.innerHTML = html; old.__h = html; old.scrollTop = st; } drawNav(); drawSide(); return; }
@@ -179,12 +207,12 @@ function drawNav(){
 }
 function drawSide(){
   if (!isDesk()) { side.innerHTML = ''; return; }
-  const c = stack[0], on = (v, id) => c.v === v && (!id || c.id === id) && !oldOn ? 'on' : '';
+  const c = stack[0], on = (v, id) => (id ? c.id === id : c.v === v) && !oldOn ? 'on' : '';
   const h = `<div class="me"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""><div><b>Mi espacio</b><span>Pablo</span></div><button type="button" class="crear qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear" title="Crear">${ic('plus')}</button></div>
     <button type="button" class="qsearch" data-tab="buscar">${ic('search')}<span>Buscar</span></button>
     <button type="button" class="it ${on('inicio')}" data-tab="inicio"><img src="${im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt="">Inicio</button>
     <button type="button" class="it ${on('avisos')}" data-tab="avisos">${ic('bell')}Avisos<span class="qcnt">${pend().filter(e => remDay(e) <= hoyS()).length || ''}</span></button>
-    <div class="cap">Carpetas</div><div class="qhint">Mantén pulsado y arrastra para ordenar</div>
+    <div class="cap">Secciones</div><div class="qhint">Mantén pulsado y arrastra para ordenar</div>
     ${topItems().map(it => `<button type="button" class="it ${on('sec', it.id)}" data-open="${esc(it.id)}" data-sort="${esc(it.id)}"><img src="${secImg(it)}" alt="">${esc(it.name)}<span class="qcnt">${countOf(it) || ''}</span></button>`).join('')}
     <div style="flex:1;min-height:12px"></div>
     <button type="button" class="it ${on('ajustes')}" data-tab="ajustes"><img src="${im('iconos/ajustes')}" alt="">Ajustes</button>`;
@@ -197,7 +225,9 @@ function screen(c){
   if (c.v === 'buscar') return buscar();
   if (c.v === 'avisos') return avisos();
   if (c.v === 'ajustes') return ajustes();
-  if (c.v === 'sec') return isDesk() ? dSec(c.id, c.sub) : mSec(c.id, c.sub);
+  if (c.v === 'sec') return isDesk() ? dSec(c.id, c.sub, c.subj) : mSec(c.id, c.sub, c.subj);
+  if (c.v === 'hor') return horario(c);
+  if (c.v === 'hoy') return hoyScr(c);
   if (c.v === 'grp') return grupo(c.id);
   return '';
 }
@@ -229,12 +259,14 @@ const COL8 = ['#7fd1ae', '#8fb8ef', '#f3a98c', '#b9a7f0', '#ecd38b', '#f0a6c8', 
 const catName = c => { const x = CATS.find(z => z.k === c); return x ? x.n : cap(c || 'otros'); };
 function semestre(now = new Date()){ const y = now.getFullYear(), c2 = cuatNow(now) === '2'; const a = c2 ? new Date(y, 1, 1) : new Date(now.getMonth() >= 7 ? y : y - 1, 8, 10), b = c2 ? new Date(y, 5, 30) : new Date(now.getMonth() >= 7 ? y + 1 : y, 0, 31); return { a, b, c2, p: Math.max(0, Math.min(1, (now - a) / (b - a))) }; }
 function examenes(){ const u = ofKind('uni')[0]; if (!u) return null; try { if (!V3._calAsked) { V3._calAsked = 1; Cal.maybe(); } } catch (e) {} const c = uniCal(u); if (!c || !c.found || !c.ev) return { u, list: [], ok: !!c }; return { u, ok: true, list: c.ev.filter(ev => evDay1(ev) >= hoyS()) }; }
+const exTipo = ev => /entrega|trabajo|pr[aá]ctica|memoria/i.test(ev.t || '') ? 'Entrega' : 'Examen';
 const exDias = ev => Math.max(0, relDays(evDay0(ev)));
 const exCuando = ev => { const n = exDias(ev); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`; };
-function examList(max = 6){
+function examList(max = 6, subj = ''){
   const x = examenes(); if (!x) return '';
-  const l = x.list.slice(0, max);
-  return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">Próximos exámenes</span><span>${x.list.length || ''}</span></div><div class="qrows">${l.length ? l.map((ev, i) => { const d = new Date(evDay0(ev) + 'T12:00'); return `<button type="button" class="qrow qp" data-ex="${i}"><span style="width:44px;text-align:center;flex:none;line-height:1.05"><b style="display:block;font-size:20px;font-weight:500">${d.getDate()}</b><span class="qs13" style="margin:0">${MESES[d.getMonth()].slice(0, 3)}</span></span><span class="qg"><span class="qt15 qell" style="display:block">${esc(ev.t || '(Sin título)')}</span><span class="qs13" style="display:block">${esc(ev.loc || (ev.all ? 'Todo el día' : new Date(ev.s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })))}</span></span><span class="qpc s" style="flex:none">${exCuando(ev)}</span></button>`; }).join('') : `<div class="qs13" style="padding:4px 8px 8px">${x.ok ? 'No hay nada próximo en tu calendario «Universidad».' : 'Buscando tu calendario de Google…'}</div>`}</div></div>`;
+  const l = (subj ? x.list.map((ev, i) => [ev, i]).filter(([ev]) => subjMatch(ev.t).includes(subj)) : x.list.map((ev, i) => [ev, i])).slice(0, max);
+  if (subj && !l.length) return '';
+  return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">${subj ? 'Exámenes y entregas' : 'Próximos exámenes'}</span><span>${subj ? l.length : x.list.length || ''}</span></div><div class="qrows">${l.length ? l.map(([ev, i]) => { const d = new Date(evDay0(ev) + 'T12:00'); return `<button type="button" class="qrow qp" data-ex="${i}"><span style="width:44px;text-align:center;flex:none;line-height:1.05"><b style="display:block;font-size:20px;font-weight:500">${d.getDate()}</b><span class="qs13" style="margin:0">${MESES[d.getMonth()].slice(0, 3)}</span></span><span class="qg"><span class="qt15 qell" style="display:block">${esc(ev.t || '(Sin título)')}</span><span class="qs13" style="display:block">${esc(ev.loc || (ev.all ? 'Todo el día' : new Date(ev.s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })))}</span></span><span class="qpc s" style="flex:none">${exCuando(ev)}</span></button>`; }).join('') : `<div class="qs13" style="padding:4px 8px 8px">${x.ok ? 'No hay nada próximo en tu calendario «Universidad».' : 'Buscando tu calendario de Google… Si no aparece, elige cuál es desde ··· arriba.'}</div>`}</div></div>`;
 }
 function clasesHoy(){ const now = new Date(), dow = ((now.getDay() + 6) % 7) + 1, hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`; const cl = allClasses(cuatNow()).filter(e => e.dow === dow).sort((a, b) => a.hs.localeCompare(b.hs)); return { cl, nx: cl.find(e => e.he > hm), hm }; }
 function widget(k){
@@ -242,9 +274,10 @@ function widget(k){
   if (k === 'semana') {
     const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
     const sel = wzDay || hoy, rs = rems(), on = rs.filter(e => remDay(e) === sel).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.hs || '99').localeCompare(b.hs || '99')).slice(0, 3);
+    const exs = ((examenes() || {}).list || []).map((ev, i) => ({ ev, i })), exOn = s => exs.filter(x => evDay0(x.ev) <= s && s <= evDay1(x.ev)), exl = exOn(sel);
     const n = rs.filter(e => !e.done && remDay(e) === hoy).length;
-    let d = ''; for (let i = 0; i < 7; i++) { const x = new Date(mon); x.setDate(mon.getDate() + i); const s = ymd(x), has = rs.some(e => !e.done && remDay(e) === s); d += `<button type="button" data-wday="${s}" class="${s === sel ? 'on' : ''}"><span>${DIAS[x.getDay()]}</span><span class="n">${x.getDate()}${has && s !== sel ? '<i class="qdt"></i>' : ''}</span></button>`; }
-    return `<div class="qinv"><div style="display:flex;justify-content:space-between;font-size:14px;color:var(--qinvs);margin-bottom:12px"><span>${cap(MESES[now.getMonth()])}</span><span>${n} ${n === 1 ? 'recordatorio' : 'recordatorios'} hoy</span></div><div class="qdays">${d}</div><div class="qdl">${on.length ? on.map(e => `<div style="${e.done ? 'opacity:.45;text-decoration:line-through' : ''}"><i></i><span class="qg qell">${esc(e.title || firstLine(e.body))}</span><span style="color:var(--qinvs)">${esc(e.hs || '')}</span></div>`).join('') : `<div style="color:var(--qinvs)">Nada para ${sel === hoy ? 'hoy' : 'ese día'}</div>`}</div></div>`;
+    let d = ''; for (let i = 0; i < 7; i++) { const x = new Date(mon); x.setDate(mon.getDate() + i); const s = ymd(x), has = rs.some(e => !e.done && remDay(e) === s) || exOn(s).length; d += `<button type="button" data-wday="${s}" class="${s === sel ? 'on' : ''}"><span>${DIAS[x.getDay()]}</span><span class="n">${x.getDate()}${has && s !== sel ? '<i class="qdt"></i>' : ''}</span></button>`; }
+    return `<div class="qinv"><button type="button" class="qp" data-act="hoy" style="display:flex;width:100%;justify-content:space-between;font-size:14px;color:var(--qinvs);margin-bottom:12px"><span>${cap(MESES[now.getMonth()])}</span><span>${n} ${n === 1 ? 'recordatorio' : 'recordatorios'} hoy</span></button><div class="qdays">${d}</div><div class="qdl">${exl.map(x => `<div data-ex="${x.i}"><i></i><span class="qg qell">${esc(x.ev.t || 'Examen')}</span><span style="color:var(--qinvs)">${exTipo(x.ev)}</span></div>`).join('')}${on.length || exl.length ? on.map(e => `<div data-more="${esc(e.id)}" style="${e.done ? 'opacity:.45;text-decoration:line-through' : ''}"><i></i><span class="qg qell">${esc(e.title || firstLine(e.body))}</span><span style="color:var(--qinvs)">${esc(e.hs || '')}</span></div>`).join('') : `<div style="color:var(--qinvs)">Nada para ${sel === hoy ? 'hoy' : 'ese día'}</div>`}</div></div>`;
   }
   if (k === 'cuatri') {
     const s = semestre(now), n = Math.round(s.p * 24), u = ofKind('uni')[0];
@@ -254,9 +287,9 @@ function widget(k){
     const u = ofKind('uni')[0]; if (!u) return '';
     const { cl, nx } = clasesHoy(), notas = ents(u.id).filter(e => !e.t).length, ex = (examenes() || { list: [] }).list[0], dd = ex ? exDias(ex) : 0;
     const L = 2 * Math.PI * 42, frac = ex ? Math.max(.04, 1 - Math.min(1, dd / 60)) : 0;
-    return `<div class="qbike"><button type="button" class="tp qp" data-open="${esc(u.id)}"><span><span style="font-size:20px;font-weight:500;letter-spacing:-.6px;display:flex;align-items:center;gap:8px"><img src="${im('iconos/birrete')}" alt="" style="width:34px;height:34px;object-fit:contain">${esc(u.name)}</span><span class="qs13" style="display:block">${ex ? `${esc(ex.t || 'Examen')} · ${exCuando(ex).toLowerCase()}` : `${notas} ${notas === 1 ? 'nota' : 'notas'} · ${cl.length} ${cl.length === 1 ? 'clase' : 'clases'} hoy`}</span></span>${ex || nx ? `<span class="qchip qchipx" style="height:32px;background:var(--qrow)">${ic('doc')}<span class="qell">${esc(ex ? ex.t || 'Examen' : nx.title)}</span></span>` : ''}</button>
+    return `<div class="qbike"><button type="button" class="tp qp" data-open="${esc(u.id)}"><span><span style="font-size:20px;font-weight:500;letter-spacing:-.6px;display:flex;align-items:center;gap:8px"><img src="${im('iconos/birrete')}" alt="" style="width:34px;height:34px;object-fit:contain">${esc(u.name)}</span><span class="qs13" style="display:block">${ex ? `${esc(ex.t || 'Examen')} · ${exCuando(ex).toLowerCase()}` : `${notas} ${notas === 1 ? 'nota' : 'notas'} · ${cl.length} ${cl.length === 1 ? 'clase' : 'clases'} hoy`}</span></span>${ex || nx ? `<span class="qchip qchipx" ${ex ? 'data-ex="0"' : `data-subj="${esc(nx.title.trim())}"`} style="height:32px;background:var(--qrow)">${ic('doc')}<span class="qell">${esc(ex ? ex.t || 'Examen' : nx.title)}</span></span>` : ''}</button>
     <div class="pn"><button type="button" class="qp" data-open="${esc(u.id)}"><img src="${im('carpetas/carpeta-azul')}" alt="" style="width:128px;height:108px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))"></button>
-    <div><div class="qdial"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qline)" stroke-width="5"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qtext)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(L * frac).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1">${ex ? `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${dd}</b><span class="qs13">${dd === 1 ? 'día' : 'días'}</span>` : `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${cl.length}</b><span class="qs13">clases</span>`}</div></div></div></div></div></div>`;
+    <button type="button" class="qp" ${ex ? 'data-ex="0" aria-label="Ver el próximo examen"' : 'data-act="hor" aria-label="Ver el horario"'}><div class="qdial"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qline)" stroke-width="5"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qtext)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(L * frac).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1">${ex ? `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${dd}</b><span class="qs13">${dd === 1 ? 'día' : 'días'}</span>` : `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${cl.length}</b><span class="qs13">clases</span>`}</div></div></div></button></div></div>`;
   }
   if (k.startsWith('sec:')) { const it = S.home.items[k.slice(4)]; return it ? square(it) : ''; }
   if (k === 'secciones') {
@@ -292,7 +325,7 @@ function widget(k){
   if (k === 'clases') {
     if (!ofKind('uni').length) return '';
     const { cl } = clasesHoy();
-    return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">Clases de hoy</span><span>${cl.length}</span></div><div class="qrows">${cl.length ? cl.map(e => `<div class="qrow"><span class="qs13" style="margin:0;width:42px">${esc(e.hs)}</span><span class="qg"><span class="qt15" style="display:block">${esc(e.title)}</span>${e.room ? `<span class="qs13" style="display:block">${esc(e.room)}</span>` : ''}</span></div>`).join('') : '<div class="qrow"><span class="qg qt15">Hoy no tienes clase</span></div>'}</div></div>`;
+    return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">Clases de hoy</span><button type="button" class="qlnk qp" data-act="hor">Ver horario${ic('right')}</button></div><div class="qrows">${cl.length ? cl.map(e => `<button type="button" class="qrow qp" data-subj="${esc(e.title.trim())}"><span class="qs13" style="margin:0;width:42px">${esc(e.hs)}</span><span class="qg"><span class="qt15" style="display:block">${esc(e.title)}</span>${e.room ? `<span class="qs13" style="display:block">${esc(e.room)}</span>` : ''}</span>${ic('right')}</button>`).join('') : '<div class="qrow"><span class="qg qt15">Hoy no tienes clase</span></div>'}</div></div>`;
   }
   return '';
 }
@@ -308,36 +341,53 @@ function square(it){
 function remRow(e){
   const hoy = hoyS(), late = !e.done && remDay(e) < hoy;
   const sub = e.done ? 'Hecho' : [remDay(e) === hoy ? '' : cuando(remDay(e)), e.hs].filter(Boolean).join(' · ') || 'Hoy';
-  return `<button type="button" class="qrow qp ${e.done ? 'qdn' : ''}" data-todo="${esc(e.id)}"><span class="qchk" style="--c:${late ? 'var(--qdanger)' : '#F3B79C'}"><span class="qo"></span><img src="${im('estados/hecho')}" alt=""></span><span class="qg"><span class="qt15 qtt qell" style="display:block">${esc(e.title || firstLine(e.body))}</span><span class="qs13" style="display:block;${late ? 'color:var(--qdanger)' : ''}">${esc(late ? 'De ' + cuando(remDay(e)).toLowerCase() : sub)}</span></span></button>`;
+  return `<button type="button" class="qrow qp ${e.done ? 'qdn' : ''}" data-todo="${esc(e.id)}"><span class="qchk" style="--c:${late ? 'var(--qdanger)' : '#F3B79C'}"><span class="qo"></span><img src="${im('estados/hecho')}" alt=""></span><span class="qg"><span class="qt15 qtt qell" style="display:block">${esc(e.title || firstLine(e.body))}</span><span class="qs13" style="display:block;${late ? 'color:var(--qdanger)' : ''}">${esc(late ? 'De ' + cuando(remDay(e)).toLowerCase() : sub)}</span></span>${dots(e.id)}</button>`;
 }
+
+const dots = (id, l = 'Más opciones') => `<span class="qmore" role="button" data-more="${esc(id)}" aria-label="${l}">${ic('more')}</span>`;
 
 /* ================= SECCIONES · móvil ================= */
 function noteCard(e){
   const t = (e.title || '').trim(), shown = t || firstLine(e.body) || 'Nota sin título', pv = t ? (e.body || '').trim() : (e.body || '').trim().split('\n').slice(1).join(' ').trim();
-  return `<button type="button" class="qnote qp" data-note="${esc(e.id)}"><div class="qnh"><span class="qell">${e.rep ? ic('pin', 'width:14px;height:14px;display:inline-block;margin-right:4px;vertical-align:-1px') : ''}${esc(shown)}</span><span class="qs13" style="margin:0;flex:none">${cuando(ymd(new Date(e.updated)))}</span></div>${pv ? `<div class="qpv">${esc(pv.slice(0, 220))}</div>` : ''}</button>`;
+  return `<button type="button" class="qnote qp" data-note="${esc(e.id)}"><div class="qnh"><span class="qell">${e.rep ? ic('pin', 'width:14px;height:14px;display:inline-block;margin-right:4px;vertical-align:-1px') : ''}${esc(shown)}</span><span class="qs13" style="margin:0;flex:none;display:flex;align-items:center;gap:4px">${cuando(ymd(new Date(e.updated)))}${dots(e.id)}</span></div>${pv ? `<div class="qpv">${esc(pv.slice(0, 220))}</div>` : ''}</button>`;
 }
-function subCount(fid, s){ const n = ents(fid).filter(e => !e.t && effSub(e) === s.id).length + ents(fid).filter(e => isSub(e) && effSub(e) === s.id).length; return n + (n === 1 ? ' cosa' : ' cosas'); }
-function mSec(id, sub){
+function subCount(fid, s){ const l = ents(fid).filter(e => e.id !== s.id && effSub(e) === s.id), c = l.filter(isSub).length, n = l.length - c; return [n || !c ? n + (n === 1 ? ' nota' : ' notas') : '', c ? c + (c === 1 ? ' carpeta' : ' carpetas') : ''].filter(Boolean).join(' · '); }
+// Dónde estás: Notas › Universidad › Control
+const ruta = (it, sub, subj) => [it.name, ...(sub && subj ? [subj] : []), ...(sub ? subPath(sub).slice(0, -1).map(x => x.title || 'Carpeta') : [])].join(' › ');
+function mSec(id, sub, subj){
   const it = S.home.items[id]; if (!it) return '';
-  const subE = sub ? S.entries.get(sub) : null;
-  const head = `${backBar(`<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(subE.col) : secImg(it)}" alt=""><div><div class="k">${esc(subE ? it.name : it.desc || '')}</div><h2>${esc(subE ? subE.title : it.name)}</h2></div></div>`;
-  return head + secBody(it, sub);
+  const subE = sub ? S.entries.get(sub) : null, sj = subj ? subjGet(subj) : null;
+  const head = `${backBar(`<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(it)}" alt=""><div style="min-width:0"><div class="k qell">${esc(subE || sj ? ruta(it, sub, subj) : it.desc || '')}</div><h2>${esc(subE ? subE.title : subj || it.name)}</h2></div></div>`;
+  return head + secBody(it, sub, subj);
 }
-function secBody(it, sub){
+const foldCard = (fid, x, i) => `<button type="button" class="qp" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt=""><div class="qt15" style="margin-top:6px">${esc(x.title || 'Carpeta')}</div><div class="qs13">${subCount(fid, x)}</div></button>`;
+// Carpetas y notas de un sitio (una sección, una carpeta o una asignatura)
+function carpetasNotas(id, sub, subj){
+  const mine = e => !subj || sub || sk(e.subj) === sk(subj);
+  const subs = subsIn(id, sub || '').filter(mine), ns = notesIn(id, sub || '').filter(mine);
+  const at = `data-f="${esc(id)}" data-c="${esc(sub || '')}" data-p="${esc(sub || '')}" data-s="${esc(subj || '')}"`;
+  return { subs, ns, h: `<div class="qfold" style="margin-bottom:12px">${subs.map((x, i) => foldCard(id, x, i)).join('')}<button type="button" class="qadd qp" data-act="newfolder" ${at}>${ic('plus')}<span class="qs13" style="margin:0">Nueva carpeta</span></button></div>`
+    + (ns.length ? `<div class="qstack">${ns.map(noteCard).join('')}</div>` : subs.length ? '' : `<div class="qempty" style="padding-top:8px"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Aún no hay nada</b>Escribe la primera nota o crea una carpeta.</div>`)
+    + `<div class="qcenter"><button type="button" class="qbtn qp" data-act="newnote" ${at}>${ic('plus')}Nueva nota</button></div>` };
+}
+// Buscar dentro de una sección o carpeta mira también en las carpetas de dentro
+function buscarEn(id, sub, t){
+  const inside = e => { if (!sub) return true; let p = effSub(e), n = 0; while (p && n++ < 20) { if (p === sub) return true; p = effSub(S.entries.get(p)); } return false; };
+  const l = ents(id).filter(e => (!e.t || isSub(e)) && inside(e) && norm((e.title || '') + ' ' + (e.body || '')).includes(t));
+  const fs = l.filter(isSub), ns = l.filter(e => !isSub(e)).sort((a, b) => b.updated - a.updated).slice(0, 60);
+  if (!l.length) return `<div class="qempty"><img src="${im('iconos/piedra')}" alt=""><b>Nada por aquí</b>Prueba con otra palabra.</div>`;
+  return (fs.length ? `<div class="qfold" style="margin-bottom:12px">${fs.map((x, i) => foldCard(id, x, i)).join('')}</div>` : '') + `<div class="qstack">${ns.map(noteCard).join('')}</div>`;
+}
+function secBody(it, sub, subj){
   const id = it.id;
   if (it.kind === 'list') return lista(it);
   if (it.kind === 'money') return finanzas(it);
   if (it.kind === 'habits') return habitos(it);
   if (it.kind === 'copy') return textos(it);
-  if (it.kind === 'uni' && !isDesk()) return uniM(it);
+  if (it.kind === 'dir') return dirigir(it);
+  if (it.kind === 'uni' && !sub) return subj ? asigM(it, subj) : uniM(it);
   if (id === 'bandeja') return bandeja();
-  // notas
-  const subs = subsIn(id, sub || ''), ns = notesIn(id, sub || '');
-  let h = `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar en ${esc(sub ? 'esta carpeta' : it.name)}" data-qsec="1"></div>`;
-  h += `<div class="qfold" style="margin-bottom:12px">${subs.map((x, i) => `<button type="button" class="qp" data-sub="${esc(id)}:${esc(x.id)}"><img src="${carpeta(x.col || FOLD_KEYS[i % 8])}" alt=""><div class="qt15" style="margin-top:6px">${esc(x.title || 'Carpeta')}</div><div class="qs13">${subCount(id, x)}</div></button>`).join('')}<button type="button" class="qadd qp" data-act="newfolder" data-f="${esc(id)}" data-p="${esc(sub || '')}">${ic('plus')}<span class="qs13" style="margin:0">Nueva carpeta</span></button></div>`;
-  h += ns.length ? `<div class="qstack">${ns.map(noteCard).join('')}</div>` : (subs.length ? '' : `<div class="qempty"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Aún no hay nada</b>Escribe la primera nota.</div>`);
-  h += `<div class="qcenter"><button type="button" class="qbtn qp" data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}">${ic('plus')}Nueva nota</button></div>`;
-  return h;
+  return `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar en ${esc(sub ? 'esta carpeta' : it.name)}" data-qdeep="${esc(id)}:${esc(sub || '')}"></div><div class="qsr" hidden></div><div class="qsb">${carpetasNotas(id, sub, subj).h}</div>`;
 }
 function lista(it){
   const all = ents(it.id), hoy = hoyS();
@@ -368,29 +418,121 @@ function finanzas(it){
 }
 function habitos(it){
   const hs = ents(it.id).filter(e => !e.t), now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  return `<div class="qstack">${hs.map(e => { const set = habitSet(e); let wk = 0; const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const x = new Date(mon); x.setDate(mon.getDate() + i); const k = dkey(x); if (set.has(k)) wk++; return `<button type="button" class="qp ${set.has(k) ? 'on' : ''} ${ymd(x) === hoyS() ? 'today' : ''}" data-hab="${esc(e.id)}:${k}" ${ymd(x) > hoyS() ? 'disabled style="opacity:.4"' : ''}>${DIAS[x.getDay()]}</button>`; }).join(''); return `<div class="qcard"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><span class="qt15" style="font-size:16px">${esc(e.title)}</span><span class="qs13" style="margin:0">${wk}${e.goal ? ' de ' + e.goal : ''} esta semana</span></div><div class="qhab">${days}</div></div>`; }).join('') || `<div class="qempty"><img src="${im('estados/brote-1')}" alt=""><b>Sin hábitos</b>Crea el primero.</div>`}</div>
-  <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo hábito</button><button type="button" class="qbtn alt qp" data-oldf="${esc(it.id)}">Rachas y editar</button></div>`;
+  return `<div class="qstack">${hs.map(e => { const set = habitSet(e); let wk = 0; const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const x = new Date(mon); x.setDate(mon.getDate() + i); const k = dkey(x); if (set.has(k)) wk++; return `<button type="button" class="qp ${set.has(k) ? 'on' : ''} ${ymd(x) === hoyS() ? 'today' : ''}" data-hab="${esc(e.id)}:${k}" ${ymd(x) > hoyS() ? 'disabled style="opacity:.4"' : ''}>${DIAS[x.getDay()]}</button>`; }).join(''); return `<div class="qcard"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><span class="qt15" style="font-size:16px">${esc(e.title)}</span><span class="qs13" style="margin:0;display:flex;align-items:center;gap:4px">${wk}${e.goal ? ' de ' + e.goal : ''} esta semana${dots(e.id)}</span></div><div class="qhab">${days}</div></div>`; }).join('') || `<div class="qempty"><img src="${im('estados/brote-1')}" alt=""><b>Sin hábitos</b>Crea el primero.</div>`}</div>
+  <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo hábito</button></div>`;
 }
 function textos(it){
   const l = ents(it.id).sort((a, b) => (a.pos || 0) - (b.pos || 0));
-  return `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar un texto" data-qsec="1"></div><div class="qcard"><div class="qrows">${l.map(e => `<div class="qrow"><div class="qg"><div class="qt15">${esc(e.title || firstLine(e.body))}</div><div class="qs13 qell">${esc(e.title ? e.body : '')}</div></div><button type="button" class="qrb qp" data-copy="${esc(e.id)}" style="width:40px;height:40px;background:var(--qrow)" aria-label="Copiar">${ic('copy')}</button></div>`).join('') || '<div class="qs13" style="padding:8px">Aún no hay textos.</div>'}</div></div>
-  <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo texto</button><button type="button" class="qbtn alt qp" data-oldf="${esc(it.id)}">Editar</button></div>`;
+  return `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar un texto" data-qsec="1"></div><div class="qcard"><div class="qrows">${l.map(e => `<div class="qrow"><div class="qg"><div class="qt15">${esc(e.title || firstLine(e.body))}</div><div class="qs13 qell">${esc(e.title ? e.body : '')}</div></div><button type="button" class="qrb qp" data-copy="${esc(e.id)}" style="width:40px;height:40px;background:var(--qrow)" aria-label="Copiar">${ic('copy')}</button>${dots(e.id)}</div>`).join('') || '<div class="qs13" style="padding:8px">Aún no hay textos.</div>'}</div></div>
+  <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo texto</button></div>`;
 }
 function bandeja(){
   const ns = notesIn('bandeja');
   let h = `<div class="qs13" style="padding:0 6px 12px;font-size:13.5px;line-height:1.45">Lo que mandas con Siri o con Compartir llega aquí. Pásalo a su sitio con un toque.</div>`;
   if (!ns.length) return h + `<div class="qempty"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Bandeja vacía</b>Todo está en su sitio.<button type="button" class="qbtn qp" data-act="apuntar" style="margin-top:8px">${ic('plus')}Apuntar algo</button></div>`;
   const dest = ['notes', 'list', 'uni'].map(k => ofKind(k).find(x => x.id !== 'bandeja')).filter(Boolean);
-  const guess = t => /comprar|pedir|llamar|mañana|lunes|martes|miércoles|jueves|viernes|recordar/i.test(t) ? ofKind('list')[0] : /examen|pizarra|apuntes|clase|tema\b/i.test(t) ? ofKind('uni')[0] : ofKind('notes').find(x => x.id !== 'bandeja');
+  const guess = t => /comprar|pedir|llamar|mañana|lunes|martes|miércoles|jueves|viernes|recordar/i.test(t) ? ofKind('list')[0] : /examen|pizarra|apuntes|clase|tema\b/i.test(t) || subjMatch(t).length ? ofKind('uni')[0] : ofKind('notes').find(x => x.id !== 'bandeja');
   return h + `<div class="qstack">${ns.map(e => { const g = guess((e.title || '') + ' ' + e.body) || dest[0]; return `<div class="qcard" style="padding:16px"><button type="button" class="qp" data-note="${esc(e.id)}" style="display:block;width:100%;text-align:left"><div class="qt15" style="font-size:16px">${esc(e.title || firstLine(e.body))}</div><div class="qs13">${cuando(ymd(new Date(e.created)))}</div></button><div style="display:flex;align-items:center;gap:8px;margin-top:12px;flex-wrap:wrap"><span class="qs13" style="margin:0">Mover a</span>${g ? `<button type="button" class="qchip on qp" style="height:36px" data-move="${esc(e.id)}:${esc(g.id)}">${ic('arrow')}${esc(g.name)}</button>` : ''}<button type="button" class="qchip qp" style="height:36px" data-act="moveother" data-e="${esc(e.id)}">Otra…</button></div></div>`; }).join('')}</div>`;
 }
 function uniM(it){
-  const { cl } = clasesHoy(), s = semestre(), n = Math.round(s.p * 24);
-  const ns = notesIn(it.id).slice(0, 6);
-  return `<div class="qstack">${widget('uni')}<button type="button" class="qinv qp" data-oldf="${esc(it.id)}"><div style="display:flex;justify-content:space-between;font-size:16px;font-weight:500;margin-bottom:14px"><span>Cuatrimestre</span><span>${Math.round(s.p * 100)}%</span></div><div class="qdots">${Array.from({ length: 24 }, (_, i) => `<span class="${i < n ? '' : 'off'}"></span>`).join('')}</div></button>${examList(8)}${widget('clases')}
-  <button type="button" class="qbtn alt qp" data-oldf="${esc(it.id)}" style="width:100%">Horario, profesores, apuntes y enlaces</button>
-  ${ns.length ? `<div class="qlbl" style="margin-top:4px"><span>Últimas notas</span></div>${ns.map(noteCard).join('')}` : ''}
-  <div class="qcenter"><button type="button" class="qbtn qp" data-act="newnote" data-f="${esc(it.id)}" data-c="">${ic('plus')}Nueva nota</button></div></div>`;
+  const sueltas = notesIn(it.id, '').filter(e => !sk(e.subj)), sf = subsIn(it.id, '').filter(e => !sk(e.subj)), subs = uniSubjects();
+  return `<div class="qstack">${examHero()}
+  <div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Asignaturas</b><span>${subs.length || ''}</span></div>
+  <div class="qfold">${subs.map((s, i) => `<button type="button" class="qp" data-subj="${esc(s.name)}"><img src="${carpeta(s.col || FOLD_KEYS[i % 8])}" alt=""><div class="qt15" style="margin-top:6px">${esc(s.name)}</div><div class="qs13">${esc(subjSub(s))}</div></button>`).join('')}<button type="button" class="qadd qp" data-act="uclass">${ic('plus')}<span class="qs13" style="margin:0">Añadir asignatura</span></button></div>
+  ${examList(8)}${widget('clases')}${cuatriInv()}${apuntesCard(it)}${profsCard(it)}
+  ${sueltas.length || sf.length ? `<div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Sin asignatura</b><span>${sueltas.length + sf.length}</span></div>${sf.length ? `<div class="qfold">${sf.map((x, i) => foldCard(it.id, x, i)).join('')}</div>` : ''}${sueltas.map(noteCard).join('')}` : ''}</div>`;
+}
+/* ---------- asignaturas ---------- */
+// Una asignatura no se guarda como tal: sale de las clases del horario y de las notas, carpetas y profesores que la llevan puesta.
+const sk = s => norm(s).replace(/\s+/g, ' ').trim();
+const SUBJ_STOP = new Set('teoria teorico problemas problema practica practicas laboratorio grupo examen examenes parcial final entrega trabajo ingenieria tecnologia sistemas fundamentos asignatura clase para sobre'.split(' '));
+function subjTok(s){ const all = norm(String(s || '').replace(/\d+\s*[cCºª°]+\.?(?=\s|[A-ZÁÉÍÓÚ])/g, ' ')).split(/[^a-zñ]+/).filter(w => w.length > 3), k = all.filter(w => !SUBJ_STOP.has(w)); return k.length ? k : all; }
+const tokEq = (a, b) => { const n = Math.min(5, a.length, b.length); return a.slice(0, n) === b.slice(0, n); };
+function subjBest(text, names){
+  const same = names.filter(n => sk(n) === sk(text)); if (same.length) return same;
+  const T = subjTok(text); if (!T.length) return [];
+  let top = 0; const sc = names.map(n => { const N = subjTok(n), h = N.filter(a => T.some(b => tokEq(a, b))).length, v = h && h / Math.min(N.length, T.length) >= .5 ? h : 0; top = Math.max(top, v); return [n, v]; });
+  return top ? sc.filter(x => x[1] === top).map(x => x[0]) : [];
+}
+const subjMatch = text => subjBest(text, uniSubjects().map(s => s.name));
+function uniSubjects(){
+  const u = ofKind('uni')[0]; if (!u) return [];
+  const set = new Map(), l = ents(u.id), now = cuatNow();
+  const put = (n, e) => { n = String(n || '').replace(/\s+/g, ' ').trim(); if (!n) return; const k = sk(n); let x = set.get(k); if (!x) set.set(k, x = { name: n, col: '', cu: new Set() }); if (e.t === 'class') { x.cu.add(cuatOf(e)); if (e.col) x.col = e.col; } };
+  l.filter(e => e.t === 'class').forEach(e => put(e.title, e));
+  l.filter(e => !e.t || isSub(e)).forEach(e => put(e.subj, e));
+  l.filter(e => e.t === 'prof' && e.subj.trim()).forEach(e => { if (!subjBest(e.subj, [...set.values()].map(x => x.name)).length) put(e.subj, e); });
+  const ahora = x => !x.cu.size || x.cu.has(now) ? 0 : 1;
+  return [...set.values()].map(x => ({ ...x, otro: ahora(x) })).sort((a, b) => a.otro - b.otro || a.name.localeCompare(b.name, 'es'));
+}
+const subjGet = n => uniSubjects().find(s => sk(s.name) === sk(n)) || { name: n, col: '', cu: new Set() };
+function subjData(n){
+  const u = ofKind('uni')[0], k = sk(n), l = u ? ents(u.id) : [], is = t => sk(t) === k || subjMatch(t).some(x => sk(x) === k);
+  return { cl: l.filter(e => e.t === 'class' && sk(e.title) === k).sort((a, b) => cuatOf(a).localeCompare(cuatOf(b)) || a.dow - b.dow || a.hs.localeCompare(b.hs)), notas: l.filter(e => !e.t && sk(e.subj) === k), subs: l.filter(e => isSub(e) && sk(e.subj) === k), profs: l.filter(e => e.t === 'prof' && e.subj.trim() && is(e.subj)), aps: l.filter(e => e.t === 'apunte' && is(e.title)), exs: ((examenes() || {}).list || []).map((ev, i) => ({ ev, i })).filter(x => is(x.ev.t)) };
+}
+function subjSub(s){ const d = subjData(s.name), x = d.exs[0], n = d.notas.length; return x ? exTipo(x.ev) + ' ' + exCuando(x.ev).toLowerCase() : s.otro ? cuatLabel([...s.cu][0]) : n ? n + (n === 1 ? ' nota' : ' notas') : d.cl.length ? d.cl.length + (d.cl.length === 1 ? ' clase a la semana' : ' clases a la semana') : 'Sin notas'; }
+const DIA_L = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+function clasesCard(n, d){
+  const mix = new Set(d.cl.map(cuatOf)).size > 1 || (d.cl[0] && cuatOf(d.cl[0]) !== cuatNow());
+  return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">Cuándo tengo clase</span><button type="button" class="qlnk qp" data-act="hor">Ver horario${ic('right')}</button></div><div class="qrows">${d.cl.map(e => `<button type="button" class="qrow qp" data-cls="${esc(e.id)}"><span class="qg"><span class="qt15" style="display:block">${DIA_L[e.dow]}</span><span class="qs13" style="display:block">${esc([e.room, mix ? cuatLabel(cuatOf(e)) : ''].filter(Boolean).join(' · ') || 'Sin aula puesta')}</span></span><span class="qs13" style="margin:0;font-size:14px">${esc(e.hs)} – ${esc(e.he)}</span></button>`).join('') || '<div class="qs13" style="padding:2px 8px 6px">Aún no está en tu horario.</div>'}<button type="button" class="qrow qp qghost" data-act="uclass" data-s="${esc(n)}">${ic('plus')}Añadir clase</button></div></div>`;
+}
+const apSeg = (e, n = '') => `<div class="qseg">${AP_SITES.map(s => `<button type="button" class="${e && apSite(e).k === s.k ? 'on' : ''}" ${e ? `data-ap="${esc(e.id)}:${s.k}"` : `data-apnew="${s.k}" data-s="${esc(n)}"`}>${esc(s.l)}</button>`).join('')}</div>`;
+function apuntesCard(it){
+  const l = uniEntries(it.id, 'apunte').sort((a, b) => a.title.localeCompare(b.title, 'es'));
+  return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/libreta')}" alt="">Dónde están los apuntes</span></div>${l.map(e => `<div style="padding:4px 4px 10px"><div style="display:flex;align-items:center;justify-content:space-between;padding:0 4px 6px"><span class="qt15">${esc(e.title)}</span>${dots(e.id)}</div>${apSeg(e)}</div>`).join('')}<button type="button" class="qrow qp qghost" data-act="uapunte">${ic('plus')}${l.length ? 'Añadir apuntes' : 'Apuntar dónde los tienes'}</button></div>`;
+}
+const profRow = e => `<button type="button" class="qrow qp" data-prof="${esc(e.id)}"><span class="qini">${esc(initials(e.title))}</span><span class="qg"><span class="qt15 qell" style="display:block">${esc(e.title || 'Sin nombre')}</span><span class="qs13 qell" style="display:block">${esc([e.subj, e.mail].filter(Boolean).join(' · ') || 'Sin datos')}</span></span>${e.mail.trim() ? `<span class="qmore" role="button" data-mail="${esc(e.mail.trim())}" aria-label="Copiar correo">${ic('copy')}</span>` : ic('right')}</button>`;
+function profsCard(it, list, n = ''){
+  const l = (list || uniEntries(it.id, 'prof')).slice().sort((a, b) => a.title.localeCompare(b.title, 'es'));
+  return `<div class="qcard"><div class="qlbl"><span class="qwt">${ic('user')}${n ? 'Profesor' : 'Profesores'}</span><span>${l.length > 1 ? l.length : ''}</span></div><div class="qrows">${l.map(profRow).join('')}<button type="button" class="qrow qp qghost" data-act="uprof" data-s="${esc(n)}">${ic('plus')}Añadir profesor</button></div></div>`;
+}
+const cuatriInv = () => { const s = semestre(), n = Math.round(s.p * 24); return `<div class="qinv"><div style="display:flex;justify-content:space-between;font-size:16px;font-weight:500;margin-bottom:14px"><span>Cuatrimestre</span><span>${Math.round(s.p * 100)}%</span></div><div class="qdots">${Array.from({ length: 24 }, (_, i) => `<span class="${i < n ? '' : 'off'}"></span>`).join('')}</div></div>`; };
+// El examen que toca, con los días que quedan: toda la tarjeta lo abre. Con una asignatura, solo los suyos.
+function examHero(subj = ''){
+  const all = (examenes() || { list: [] }).list, x = subj ? subjData(subj).exs[0] : all.length ? { ev: all[0], i: 0 } : null; if (!x) return '';
+  const dd = exDias(x.ev), L = 2 * Math.PI * 42, d = new Date(evDay0(x.ev) + 'T12:00');
+  return `<button type="button" class="qcard qp qhero" data-ex="${x.i}"><span class="qg"><span class="qs13" style="display:block;margin:0">${exTipo(x.ev) === 'Entrega' ? 'Próxima entrega' : 'Próximo examen'}</span><span style="display:block;font-size:20px;font-weight:500;letter-spacing:-.6px;margin-top:3px">${esc(x.ev.t || 'Examen')}</span><span class="qs13" style="display:block;margin-top:4px">${DIA_L[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}${x.ev.loc ? '<br>' + esc(x.ev.loc) : ''}</span></span><span class="qdial"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><span class="face"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qline)" stroke-width="5"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qtext)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(L * Math.max(.04, 1 - Math.min(1, dd / 60))).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><span style="text-align:center;line-height:1"><b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${dd}</b><span class="qs13">${dd === 1 ? 'día' : 'días'}</span></span></span></span></button>`;
+}
+const apCard = (n, d) => `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/libreta')}" alt="">Dónde están los apuntes</span></div>${d.aps.length ? d.aps.map(e => (d.aps.length > 1 ? `<div class="qs13" style="padding:4px 8px">${esc(e.title)}</div>` : '') + apSeg(e)).join('') : apSeg(null, n)}</div>`;
+function asigM(it, n){
+  const d = subjData(n), one = d.exs.length < 2;
+  return `<div class="qstack">${examHero(n)}${one ? '' : examList(6, subjGet(n).name)}<div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Notas y carpetas</b></div></div><div style="margin-top:12px">${carpetasNotas(it.id, '', n).h}</div><div class="qstack" style="margin-top:14px">${clasesCard(n, d)}${apCard(n, d)}${profsCard(it, d.profs, n)}</div>`;
+}
+function asigD(it, n){
+  const d = subjData(n), s = subjGet(n), c = carpetasNotas(it.id, '', n), x = d.exs[0];
+  const chips = [['doc', d.notas.length + (d.notas.length === 1 ? ' nota' : ' notas')], ...(x ? [['cal', exTipo(x.ev) + ' ' + exCuando(x.ev).toLowerCase()]] : [])];
+  return `${backBar()}<div class="qdsec">${dHead(it, n, it.name, chips, `<button type="button" class="qbtn qp" data-act="newnote" data-f="${esc(it.id)}" data-c="" data-s="${esc(n)}" style="height:44px">${ic('plus')}Nueva nota</button>`, carpeta(s.col))}
+  ${fRow(it.id, c.subs, 'Carpetas', '', n)}
+  <div class="qdrow two"><div class="qstack">${examHero(n)}${d.exs.length > 1 ? examList(6, s.name) : ''}<div class="qgp qdp"><div class="qtt2">Notas</div>${c.ns.length ? `<div class="qng">${c.ns.map(noteCard).join('')}</div>` : `<div class="qs13">${c.subs.length ? 'Todo está dentro de carpetas.' : 'Aún no hay notas de esta asignatura.'}</div>`}</div></div><div class="qstack">${clasesCard(n, d)}${apCard(n, d)}${profsCard(it, d.profs, n)}</div></div></div>`;
+}
+/* ---------- horario ---------- */
+function horario(c){
+  const it = S.home.items[c.id]; if (!it) return ''; const q = c.cuat || cuatNow(); Sched.cuat = q;
+  const btn = `<button type="button" class="qbtn qp" data-act="uclass" style="height:44px">${ic('plus')}Añadir clase</button>`;
+  const seg = `<div class="qseg" style="margin-bottom:12px">${['1', '2'].map(k => `<button type="button" class="${k === q ? 'on' : ''}" data-cuat="${k}">${cuatLabel(k)}</button>`).join('')}</div>`;
+  if (isDesk()) return `${backBar()}<div class="qdsec"><div class="qgp qdh"><div><h1><img src="${im('iconos/calendario')}" alt="">Horario</h1><div class="qsubt">${esc(it.name)} · toca una clase para verla o cambiarla</div></div><div class="qacts">${btn}</div></div><div>${seg}${schedHTML(it, q)}</div></div>`;
+  return `${backBar()}<div class="qsh"><img src="${im('iconos/calendario')}" alt=""><div><div class="k">${esc(it.name)}</div><h2>Horario</h2></div></div>${seg}${schedHTML(it, q)}<div class="qcenter">${btn}</div>`;
+}
+/* ---------- hoy: los próximos 7 días ---------- */
+function hoyScr(){
+  try { Cal.maybe(); } catch (e) {}
+  const st = calStatus(), ms = Date.now(), exs = (examenes() || { list: [] }).list, b = new Date();
+  let h = `${backBar()}<div class="qsh"><img src="${im('iconos/calendario')}" alt=""><div><div class="k">Los próximos 7 días</div><h2>Hoy</h2></div></div>`;
+  if (st) h += `<div class="qcard" style="margin-bottom:12px"><span class="qt15">${esc(st.msg)}</span><div class="qs13">${esc(st.sub)}</div></div>`;
+  const days = []; for (let i = 0; i < 7; i++) {
+    const d = new Date(b.getFullYear(), b.getMonth(), b.getDate() + i), day = ymd(d);
+    const ev = dayEvents(day).sort((a, z) => (z.all ? 1 : 0) - (a.all ? 1 : 0) || a.s - z.s), rm = rems().filter(e => !e.done && (i ? remDay(e) === day : remDay(e) <= day)).sort((a, z) => (a.hs || '99').localeCompare(z.hs || '99'));
+    const xs = exs.map((x, k) => [x, k]).filter(([x]) => evDay0(x) <= day && day <= evDay1(x) && !ev.some(y => y.t === x.t && y.s === x.s));
+    const er = (x, attr, sub) => `<${attr ? 'button type="button"' : 'div'} class="qrow ${attr ? 'qp' : ''}" ${attr} style="${!x.all && x.e <= ms ? 'opacity:.5' : ''}"><i class="qec" style="background:${evColor(x)}"></i><span class="qg"><span class="qt15 qell" style="display:block">${esc(x.t || '(Sin título)')}</span><span class="qs13 qell" style="display:block">${esc(sub)}</span></span><span class="qs13" style="margin:0">${esc(evTime(x, day))}</span></${attr ? 'button' : 'div'}>`;
+    const k = x => exs.findIndex(y => y.t === x.t && y.s === x.s);
+    days.push(`<div class="qcard"><div class="qlbl"><b>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIA_L[d.getDay()]}</b><span>${d.getDate()} de ${MESES[d.getMonth()]}</span></div><div class="qrows">${xs.map(([x, n]) => er(x, `data-ex="${n}"`, x.loc || 'Universidad')).join('')}${ev.map(x => er(x, x.cls ? `data-subj="${esc(x.t)}"` : k(x) >= 0 ? `data-ex="${k(x)}"` : '', [x.loc, x.cal].filter(Boolean).join(' · '))).join('')}${rm.map(remRow).join('')}${ev.length + rm.length + xs.length ? '' : '<div class="qs13" style="padding:0 8px 6px">Libre</div>'}</div></div>`);
+  }
+  return h + `<div class="${isDesk() ? 'qtwo' : 'qstack'}">${isDesk() ? `<div class="qstack">${days.filter((_, i) => i % 2 === 0).join('')}</div><div class="qstack">${days.filter((_, i) => i % 2).join('')}</div>` : days.join('')}</div>`;
+}
+/* ---------- dirigir ---------- */
+function dirigir(it){
+  const l = ents(it.id).sort((a, b) => (a.pos || 0) - (b.pos || 0));
+  return `${l.length ? `<div class="qstack" style="gap:8px">${l.map(e => { const t = (e.title || '').trim() || firstLine(e.body) || 'Sin nombre', m = dirMode(e); return `<button type="button" class="qrow qp qdir" data-dir="${esc(e.id)}"><span class="qini">${ic('nav')}</span><span class="qg"><span class="qt15 qell" style="display:block;font-size:16px">${esc(t)}</span><span class="qs13 qell" style="display:block">${esc([m[1], e.body.trim() && e.body.trim() !== t ? firstLine(e.body) : ''].filter(Boolean).join(' · '))}</span></span>${dots(e.id)}</button>`; }).join('')}</div><div class="qs13" style="text-align:center;padding:12px 0 0">Toca un sitio y se abre Google Maps con la ruta. En ··· tienes Waze y Mapas de Apple.</div>` : `<div class="qempty"><img src="${secImg(it)}" alt=""><b>Aún no hay sitios</b>Guarda los sitios a los que vas a menudo.</div>`}<div class="qcenter"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo sitio</button></div>`;
 }
 
 /* ================= SECCIONES · ordenador (como la versión 3) ================= */
@@ -399,14 +541,14 @@ TICKS = `<g stroke="var(--qfaint)" stroke-width=".9" stroke-linecap="round" opac
 function dHead(it, title, sub, chips, btn, img){
   return `<div class="qgp qdh"><div><h1><img src="${img || secImg(it)}" alt="">${esc(title)}</h1>${sub ? `<div class="qsubt">${esc(sub)}</div>` : ''}</div><div class="qacts">${chips.map(([i, t]) => `<span class="qpc">${ic(i)}${esc(t)}</span>`).join('')}${btn || ''}<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button></div></div>`;
 }
-function fRow(fid, subs, lbl, parent){
+function fRow(fid, subs, lbl, parent, subj = ''){
   return `<div class="qhn"><span class="lb">${esc(lbl)}${subs.length ? ' · ' + subs.length : ''}</span>${subs.length > 3 ? `<span class="ar"><button type="button" data-hs="-1" aria-label="Anteriores">${ic('back')}</button><button type="button" data-hs="1" aria-label="Siguientes">${ic('right')}</button></span>` : ''}</div>
-  <div class="qhrow">${subs.map((x, i) => `<button type="button" class="qgp qfc qp" data-sub="${esc(fid)}:${esc(x.id)}"><img src="${carpeta(x.col || FOLD_KEYS[i % 8])}" alt="" draggable="false"><div class="nm">${esc(x.title || 'Carpeta')}</div><span class="qpc s">${ic('doc')}${subCount(fid, x)}</span></button>`).join('')}<button type="button" class="qgp qfc qadd qp" data-act="newfolder" data-f="${esc(fid)}" data-p="${esc(parent || '')}">${ic('plus')}<span class="nm">Nueva carpeta</span></button></div>`;
+  <div class="qhrow">${subs.map((x, i) => `<button type="button" class="qgp qfc qp" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt="" draggable="false"><div class="nm">${esc(x.title || 'Carpeta')}</div><span class="qpc s">${ic('doc')}${subCount(fid, x)}</span></button>`).join('')}<button type="button" class="qgp qfc qadd qp" data-act="newfolder" data-f="${esc(fid)}" data-p="${esc(parent || '')}" data-s="${esc(subj)}">${ic('plus')}<span class="nm">Nueva carpeta</span></button></div>`;
 }
-function actividad(fid, n = 4){
-  const l = [...S.entries.values()].filter(e => (!fid || e.folder === fid) && !isSub(e) && S.home.items[e.folder]).sort((a, b) => b.updated - a.updated).slice(0, n);
-  const verb = e => { const k = S.home.items[e.folder].kind; return k === 'money' ? `${e.inc ? 'Ingreso de' : 'Gasto de'} ${money(e.amt)}:` : k === 'list' ? (e.done ? 'Hiciste' : 'Apuntaste') : e.folder === 'bandeja' ? 'Llegó a la Bandeja' : e.t === 'class' ? 'Clase' : effSub(e) ? `En ${esc((S.entries.get(effSub(e)) || {}).title || '')}:` : 'Editaste'; };
-  return `<div class="qgp qdp" style="gap:8px;padding:22px 18px"><div class="qtt2" style="padding:0 8px 4px">Actividad</div>${l.length ? l.map(e => { const it = S.home.items[e.folder]; const canNote = (it.kind === 'notes' || (it.kind === 'uni' && !e.t)); return `<button type="button" class="qact qp" ${canNote ? `data-note="${esc(e.id)}"` : `data-open="${esc(e.folder)}"`}><img src="${secImg(it)}" alt=""><span class="tx">${verb(e)} <b>${esc(e.title || firstLine(e.body))}</b></span><span class="wh">${cuando(ymd(new Date(e.updated)))}</span></button>`; }).join('') : '<div class="qs13" style="padding:0 8px">Aún nada.</div>'}</div>`;
+function actividad(fid, n = 4, sub = ''){
+  const l = [...S.entries.values()].filter(e => (!fid || e.folder === fid) && (!sub || (effSub(e) && subPath(effSub(e)).some(x => x.id === sub))) && !isSub(e) && S.home.items[e.folder]).sort((a, b) => b.updated - a.updated).slice(0, n);
+  const verb = e => { const k = S.home.items[e.folder].kind; return k === 'money' ? `${e.inc ? 'Ingreso de' : 'Gasto de'} ${money(e.amt)}:` : k === 'list' ? (e.done ? 'Hiciste' : 'Apuntaste') : e.folder === 'bandeja' ? 'Llegó a la Bandeja' : e.t === 'class' ? 'Clase' : e.t === 'prof' ? 'Profesor' : e.t === 'apunte' ? 'Apuntes' : effSub(e) ? `En ${esc((S.entries.get(effSub(e)) || {}).title || '')}:` : 'Editaste'; };
+  return `<div class="qgp qdp" style="gap:8px;padding:22px 18px"><div class="qtt2" style="padding:0 8px 4px">Actividad</div>${l.length ? l.map(e => { const it = S.home.items[e.folder]; return `<button type="button" class="qact qp" data-ent="${esc(e.id)}"><img src="${secImg(it)}" alt=""><span class="tx">${verb(e)} <b>${esc(e.title || firstLine(e.body))}</b></span><span class="wh">${cuando(ymd(new Date(e.updated)))}</span></button>`; }).join('') : '<div class="qs13" style="padding:0 8px">Aún nada.</div>'}</div>`;
 }
 function cuatriPanel(){
   const s = semestre(), wk = Math.ceil((s.b - s.a) / 6048e5), cw = Math.max(1, Math.min(wk, Math.ceil((new Date() - s.a) / 6048e5))), n = Math.round(s.p * 24), pc = Math.round(s.p * 100), subj = uniSubjects().length;
@@ -417,15 +559,16 @@ function clasePanel(uid){
   const mins = nx ? (+nx.hs.slice(0, 2) * 60 + +nx.hs.slice(3)) - (now.getHours() * 60 + now.getMinutes()) : 0, L = 2 * Math.PI * 36, fr = nx ? Math.max(.04, Math.min(1, 1 - Math.max(0, mins) / 240)) : 0;
   return `<div class="qgp qdp" style="align-items:center;justify-content:space-between"><div class="qtt2" style="align-self:stretch">Próxima clase</div>
   <div class="qbd"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100">${TICKS}<circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtrack)" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtext)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(L * fr).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1">${nx ? (mins <= 0 ? `<div style="font-size:34px;font-weight:500;letter-spacing:-1.2px">Ahora</div>` : mins < 60 ? `<div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${mins}</div><div class="qs13" style="margin-top:4px">minutos</div>` : `<div style="font-size:40px;font-weight:500;letter-spacing:-1.5px">${esc(nx.hs)}</div><div class="qs13" style="margin-top:4px">hoy</div>`) : `<div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${cl.length}</div><div class="qs13" style="margin-top:4px">clases hoy</div>`}</div></div></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${nx ? `<span class="qpc s">${ic('doc')}${esc(nx.title)}${nx.room ? ' · ' + esc(nx.room) : ''}</span>` : `<span class="qpc s">${ic('clock')}Sin más clases hoy</span>`}<button type="button" class="qpc s qp" data-oldf="${esc(uid)}">${ic('arrow')}Ver horario</button></div></div>`;
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${nx ? `<span class="qpc s">${ic('doc')}${esc(nx.title)}${nx.room ? ' · ' + esc(nx.room) : ''}</span>` : `<span class="qpc s">${ic('clock')}Sin más clases hoy</span>`}<button type="button" class="qpc s qp" data-act="hor">${ic('arrow')}Ver horario</button></div></div>`;
 }
 function examPanel(uid){
   const ex = (examenes() || { list: [] }).list[0];
   if (!ex) return clasePanel(uid);
+  const sj = subjMatch(ex.t)[0] || '';
   const dd = exDias(ex), L = 2 * Math.PI * 36, fr = Math.max(.04, 1 - Math.min(1, dd / 60));
-  return `<div class="qgp qdp" style="align-items:center;justify-content:space-between"><div class="qtt2" style="align-self:stretch">Próximo examen</div>
-  <div class="qbd"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100">${TICKS}<circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtrack)" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtext)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(L * fr).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1"><div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${dd}</div><div class="qs13" style="margin-top:4px">${dd === 1 ? 'día' : 'días'}</div></div></div></div>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="qpc s qp" data-ex="0">${ic('doc')}<span class="qell" style="max-width:180px">${esc(ex.t || 'Examen')}</span></button><button type="button" class="qpc s qp" data-oldf="${esc(uid)}">${ic('arrow')}Ver apuntes</button></div></div>`;
+  return `<div class="qgp qdp" style="align-items:center;justify-content:space-between"><div class="qtt2" style="align-self:stretch">${exTipo(ex) === 'Entrega' ? 'Próxima entrega' : 'Próximo examen'}</div>
+  <button type="button" class="qbd qp" data-ex="0" aria-label="Ver el examen"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100">${TICKS}<circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtrack)" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtext)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(L * fr).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1"><div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${dd}</div><div class="qs13" style="margin-top:4px">${dd === 1 ? 'día' : 'días'}</div></div></div></button>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="qpc s qp" data-ex="0">${ic('doc')}<span class="qell" style="max-width:180px">${esc(ex.t || 'Examen')}</span></button>${sj ? `<button type="button" class="qpc s qp" data-subj="${esc(sj)}">${ic('arrow')}Ir a la asignatura</button>` : ''}</div></div>`;
 }
 function grupo(gid){
   const g = S.home.items[gid]; if (!g) return '';
@@ -434,29 +577,31 @@ function grupo(gid){
   <div class="qsqs-grid">${ch.map(square).join('')}</div>${ch.length ? '' : '<div class="qempty"><b>Grupo vacío</b>Mantén pulsada una sección del Inicio y elige «Añadir a un grupo».</div>'}
   <div class="qcenter"><button type="button" class="qbtn alt qp" data-act="grpedit" data-g="${esc(gid)}">${ic('edit')}Editar el grupo</button></div>`;
 }
-function uniSubjects(){ const u = ofKind('uni')[0]; if (!u) return []; const set = new Map(); for (const e of ents(u.id)) { const n = (e.t === 'class' ? e.title : e.subj || '').trim(); if (n && !set.has(n.toLowerCase())) set.set(n.toLowerCase(), { name: n, col: e.col }); } return [...set.values()]; }
-function dSec(id, sub){
+function dSec(id, sub, subj){
   const it = S.home.items[id]; if (!it) return '';
   const hoyN = pend().filter(e => remDay(e) <= hoyS()).length;
   const btn = (t, attrs) => `<button type="button" class="qbtn qp" ${attrs} style="height:44px">${ic('plus')}${t}</button>`;
-  if (it.kind === 'uni') {
-    const subs = uniSubjects(), notas = ents(id).filter(e => !e.t).length, { cl } = clasesHoy();
-    const subjCards = subs.map((s, i) => { const n = ents(id).filter(e => (e.subj || '').toLowerCase() === s.name.toLowerCase() || (e.t === 'class' && e.title.toLowerCase() === s.name.toLowerCase())).length; return `<button type="button" class="qgp qfc qp" data-oldf="${esc(id)}"><img src="${carpeta(s.col || FOLD_KEYS[i % 8])}" alt="" draggable="false"><div class="nm">${esc(s.name)}</div><span class="qpc s">${ic('doc')}${n} ${n === 1 ? 'cosa' : 'cosas'}</span></button>`; }).join('');
-    return `<div class="qdsec">${dHead(it, it.name, it.desc || '', [['doc', notas + (notas === 1 ? ' nota' : ' notas')], ['clock', cl.length + (cl.length === 1 ? ' clase hoy' : ' clases hoy')], ['bell', hoyN + ' hoy']], btn('Nueva nota', `data-act="newnote" data-f="${esc(id)}" data-c=""`))}
-    <div class="qhn"><span class="lb">Asignaturas · ${subs.length}</span>${subs.length > 3 ? `<span class="ar"><button type="button" data-hs="-1">${ic('back')}</button><button type="button" data-hs="1">${ic('right')}</button></span>` : ''}</div><div class="qhrow">${subjCards}<button type="button" class="qgp qfc qadd qp" data-add="${esc(id)}">${ic('plus')}<span class="nm">Añadir clase o apunte</span></button></div>
-    <div class="qdrow">${cuatriPanel()}${examPanel(id)}${examList(6).replace('class="qcard"', 'class="qgp qdp" style="gap:8px;padding:22px 18px"')}</div>${widget('clases') ? `<div class="qdrow two"><div>${widget('clases')}</div>${actividad(id)}</div>` : ''}</div>`;
+  if (it.kind === 'uni' && subj && !sub) return asigD(it, subj);
+  if (it.kind === 'uni' && !sub) {
+    const subs = uniSubjects(), notas = ents(id).filter(e => !e.t).length, { cl } = clasesHoy(), sueltas = notesIn(id, '').filter(e => !sk(e.subj)), sf = subsIn(id, '').filter(e => !sk(e.subj));
+    const subjCards = subs.map((s, i) => `<button type="button" class="qgp qfc qp" data-subj="${esc(s.name)}"><img src="${carpeta(s.col || FOLD_KEYS[i % 8])}" alt="" draggable="false"><div class="nm">${esc(s.name)}</div><span class="qpc s">${ic('doc')}${esc(subjSub(s))}</span></button>`).join('');
+    return `${backBar()}<div class="qdsec">${dHead(it, it.name, it.desc || '', [['doc', notas + (notas === 1 ? ' nota' : ' notas')], ['clock', cl.length + (cl.length === 1 ? ' clase hoy' : ' clases hoy')]], `<button type="button" class="qbtn alt qp" data-act="hor" style="height:44px">${ic('cal')}Horario</button>`)}
+    <div class="qhn"><span class="lb">Asignaturas · ${subs.length}</span>${subs.length > 3 ? `<span class="ar"><button type="button" data-hs="-1" aria-label="Anteriores">${ic('back')}</button><button type="button" data-hs="1" aria-label="Siguientes">${ic('right')}</button></span>` : ''}</div><div class="qhrow">${subjCards}<button type="button" class="qgp qfc qadd qp" data-act="uclass">${ic('plus')}<span class="nm">Añadir asignatura</span></button></div>
+    <div class="qdrow">${cuatriPanel()}${examPanel(id)}${examList(6).replace('class="qcard"', 'class="qgp qdp" style="gap:8px;padding:22px 18px"')}</div>
+    <div class="qdrow"><div class="qstack">${widget('clases')}</div><div class="qstack">${apuntesCard(it)}</div><div class="qstack">${profsCard(it)}</div></div>
+    ${sf.length ? fRow(id, sf, 'Carpetas sin asignatura', '') : ''}${sueltas.length ? `<div class="qgp qdp"><div class="qtt2">Notas sin asignatura</div><div class="qng">${sueltas.map(noteCard).join('')}</div></div>` : ''}</div>`;
   }
-  if (it.kind === 'notes' && id !== 'bandeja') {
+  if ((it.kind === 'notes' && id !== 'bandeja') || it.kind === 'uni') {
     const subE = sub ? S.entries.get(sub) : null, subs = subsIn(id, sub || ''), ns = notesIn(id, sub || '');
-    const title = subE ? subE.title : it.name, subt = subE ? it.name : it.desc || '';
-    return `${sub ? backBar() : ''}<div class="qdsec">${dHead(it, title, subt, [['doc', ns.length + (ns.length === 1 ? ' nota' : ' notas')], ['grid', subs.length + (subs.length === 1 ? ' carpeta' : ' carpetas')]], btn('Nueva nota', `data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}"`), subE ? carpeta(subE.col) : '')}
-    ${fRow(id, subs, 'Carpetas', sub)}
-    <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">${subs.length ? 'Notas sueltas' : 'Notas'}</div>${ns.length ? `<div class="qng">${ns.map(noteCard).join('')}</div>` : `<div class="qs13">${subs.length ? 'Todo está dentro de carpetas.' : 'Aún no hay notas.'}</div>`}</div>${actividad(id)}</div></div>`;
+    const title = subE ? subE.title : it.name, subt = subE ? ruta(it, sub, subj) : it.desc || '';
+    return `${backBar()}<div class="qdsec">${dHead(it, title, subt, [['doc', ns.length + (ns.length === 1 ? ' nota' : ' notas')], ['grid', subs.length + (subs.length === 1 ? ' carpeta' : ' carpetas')]], btn('Nueva nota', `data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}"`), subE ? carpeta(colSub(subE)) : '')}
+    ${fRow(id, subs, 'Carpetas', sub, subj)}
+    <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">${subs.length ? 'Notas sueltas' : 'Notas'}</div>${ns.length ? `<div class="qng">${ns.map(noteCard).join('')}</div>` : `<div class="qs13">${subs.length ? 'Todo está dentro de carpetas.' : 'Aún no hay notas.'}</div>`}</div>${actividad(id, 4, sub || '')}</div></div>`;
   }
-  const chips = it.kind === 'money' ? (() => { const st = monthStats(id, curYM()); return [['doc', money(st.spent) + ' este mes']].concat(it.budget ? [['clock', 'Quedan ' + money(Math.max(0, it.budget - st.spent))]] : []); })() : it.kind === 'list' ? [['bell', hoyN + ' hoy'], ['doc', ents(id).filter(e => !e.done).length + ' pendientes']] : it.kind === 'habits' ? [['doc', ents(id).filter(e => !e.t).length + ' hábitos']] : [['doc', ents(id).length + (id === 'bandeja' ? ' sin ordenar' : ' cosas')]];
-  const b2 = it.kind === 'money' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : it.kind === 'list' ? btn('Recordatorio', `data-act="apuntar"`) : it.kind === 'habits' ? btn('Nuevo hábito', `data-add="${esc(id)}"`) : it.kind === 'copy' ? btn('Nuevo texto', `data-add="${esc(id)}"`) : btn('Apuntar', `data-act="apuntar"`);
+  const chips = it.kind === 'money' ? (() => { const st = monthStats(id, curYM()); return [['doc', money(st.spent) + ' este mes']].concat(it.budget ? [['clock', 'Quedan ' + money(Math.max(0, it.budget - st.spent))]] : []); })() : it.kind === 'list' ? [['bell', hoyN + ' hoy'], ['doc', ents(id).filter(e => !e.done).length + ' pendientes']] : it.kind === 'habits' ? [['doc', ents(id).filter(e => !e.t).length + ' hábitos']] : [['doc', ents(id).length + (id === 'bandeja' ? ' sin ordenar' : it.kind === 'dir' ? ' sitios' : it.kind === 'copy' ? ' textos' : ' cosas')]];
+  const b2 = it.kind === 'money' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : it.kind === 'list' ? btn('Recordatorio', `data-act="apuntar"`) : it.kind === 'habits' ? btn('Nuevo hábito', `data-add="${esc(id)}"`) : it.kind === 'copy' ? btn('Nuevo texto', `data-add="${esc(id)}"`) : it.kind === 'dir' ? btn('Nuevo sitio', `data-add="${esc(id)}"`) : btn('Apuntar', `data-act="apuntar"`);
   const inner = secBody(it);
-  return `<div class="qdsec">${dHead(it, it.name, it.desc || '', chips, b2)}${it.kind === 'money' ? inner : `<div class="qdrow two"><div>${inner}</div>${actividad(id)}</div>`}</div>`;
+  return `${backBar()}<div class="qdsec">${dHead(it, it.name, it.desc || '', chips, b2)}${it.kind === 'money' ? inner : `<div class="qdrow two"><div>${inner}</div>${actividad(id)}</div>`}</div>`;
 }
 
 /* ================= BUSCAR · AVISOS · AJUSTES ================= */
@@ -467,11 +612,11 @@ function buscar(){
 }
 function resultados(t){
   if (!t) return `<div class="qlbl"><span>Recientes</span></div><div class="qstack">${[...S.entries.values()].filter(e => !e.t && S.home.items[e.folder] && ['notes', 'uni'].includes(S.home.items[e.folder].kind) && (e.title || e.body)).sort((a, b) => b.updated - a.updated).slice(0, 6).map(noteCard).join('')}</div>`;
-  const hit = [...S.entries.values()].filter(e => S.home.items[e.folder] && !isSub(e) && ((e.title || '') + ' ' + (e.body || '') + ' ' + (e.subj || '')).toLowerCase().includes(t)).slice(0, 80);
+  const hit = [...S.entries.values()].filter(e => S.home.items[e.folder] && ((e.title || '') + ' ' + (e.body || '') + ' ' + (e.subj || '')).toLowerCase().includes(t)).slice(0, 80);
   if (!hit.length) return `<div class="qempty"><img src="${im('iconos/piedra')}" alt=""><b>Nada con «${esc(query)}»</b>Prueba con otra palabra.</div>`;
   const by = new Map(); hit.forEach(e => { if (!by.has(e.folder)) by.set(e.folder, []); by.get(e.folder).push(e); });
   const rx = new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), mk = s => esc(s).replace(rx, '<mark class="qmark">$1</mark>');
-  return [...by.entries()].map(([f, l]) => { const it = S.home.items[f]; const noteish = it.kind === 'notes' || it.kind === 'uni'; return `<div class="qlbl" style="margin-top:8px"><span style="display:flex;align-items:center;gap:6px"><img src="${secImg(it)}" alt="" style="width:20px;height:20px;object-fit:contain">${esc(it.name)}</span><span>${l.length}</span></div><div class="qcard"><div class="qrows">${l.map(e => `<button type="button" class="qrow qp" ${noteish && !e.t ? `data-note="${esc(e.id)}"` : it.kind === 'copy' ? `data-copy="${esc(e.id)}"` : `data-open="${esc(f)}"`}><div class="qg"><div class="qt15 qell">${mk(e.title || firstLine(e.body))}</div>${e.title && e.body ? `<div class="qs13 qell">${mk(e.body.slice(0, 140))}</div>` : ''}</div>${ic(it.kind === 'copy' ? 'copy' : 'right')}</button>`).join('')}</div></div>`; }).join('');
+  return [...by.entries()].map(([f, l]) => { const it = S.home.items[f]; return `<div class="qlbl" style="margin-top:8px"><span style="display:flex;align-items:center;gap:6px"><img src="${secImg(it)}" alt="" style="width:20px;height:20px;object-fit:contain">${esc(it.name)}</span><span>${l.length}</span></div><div class="qcard"><div class="qrows">${l.map(e => `<button type="button" class="qrow qp" data-ent="${esc(e.id)}">${isSub(e) ? `<img src="${carpeta(colSub(e))}" alt="" style="width:28px;height:24px;object-fit:contain">` : ''}<div class="qg"><div class="qt15 qell">${mk(e.title || firstLine(e.body))}</div>${e.title && e.body ? `<div class="qs13 qell">${mk(e.body.slice(0, 140))}</div>` : ''}</div>${ic(it.kind === 'copy' ? 'copy' : it.kind === 'dir' ? 'nav' : 'right')}</button>`).join('')}</div></div>`; }).join('');
 }
 function avisos(){
   const lists = ofKind('list'), n = pend().filter(e => remDay(e) <= hoyS()).length;
@@ -518,12 +663,14 @@ function popover(btn, list){
 }
 function crearClose(){ if (crearOn) { crearOn = false; closeSheet(); drawNav(); drawSide(); } }
 function crear(){
-  const c = cur(), here = c.v === 'sec' ? S.home.items[c.id] : null, notesHere = here && (here.kind === 'notes') && here.id !== 'bandeja';
+  const c = cur(), here = c.v === 'sec' ? S.home.items[c.id] : null, uniHere = here && here.kind === 'uni' ? here : c.v === 'hor' ? S.home.items[c.id] : null, sj = uniHere ? c.subj || '' : '', notesHere = here && (here.kind === 'notes' || uniHere) && here.id !== 'bandeja';
+  const aqui = notesHere ? (c.sub && S.entries.get(c.sub) ? S.entries.get(c.sub).title : sj || here.name) : '';
   const noteDest = notesHere ? here : ofKind('notes').find(x => x.id !== 'bandeja') || ofKind('uni')[0];
   const el = sheet(`<div class="q1">¿Qué quieres crear?</div>
   <div class="big"><button type="button" class="qp" data-cr="apuntar"><img src="${im('iconos/bandeja')}" alt=""><b>Apuntar algo</b><span>Una idea, un gasto o un recordatorio</span></button>
-  <button type="button" class="qp" data-cr="carpeta"><img src="${im('carpetas/carpeta-azul')}" alt=""><b>Nueva carpeta</b><span>${notesHere ? 'Dentro de ' + esc(here.name) : 'Para Notas, Viajes… o una sección nueva'}</span></button></div>
-  ${noteDest ? `<button type="button" class="rw qp" data-cr="nota"><img src="${im('iconos/libreta')}" alt=""><span class="qg"><span class="qt15" style="display:block">Nota nueva</span><span class="qs13" style="display:block">En ${esc(noteDest.name)}${notesHere && c.sub && S.entries.get(c.sub) ? ' · ' + esc(S.entries.get(c.sub).title) : ''}</span></span>${ic('right')}</button>` : ''}
+  <button type="button" class="qp" data-cr="carpeta"><img src="${im('carpetas/carpeta-azul')}" alt=""><b>Nueva carpeta</b><span>${notesHere ? 'Dentro de ' + esc(aqui) : 'Para Notas, Viajes… o una sección nueva'}</span></button></div>
+  ${noteDest ? `<button type="button" class="rw qp" data-cr="nota"><img src="${im('iconos/libreta')}" alt=""><span class="qg"><span class="qt15" style="display:block">Nota nueva</span><span class="qs13" style="display:block">En ${esc(aqui || noteDest.name)}</span></span>${ic('right')}</button>` : ''}
+  ${uniHere ? `<button type="button" class="rw qp" data-cr="clase"><img src="${im('iconos/birrete')}" alt=""><span class="qg"><span class="qt15" style="display:block">${sj ? 'Clase de ' + esc(sj) : 'Asignatura o clase'}</span><span class="qs13" style="display:block">Días, horas y aula</span></span>${ic('right')}</button>` : ''}
   ${ofKind('list').length ? `<button type="button" class="rw qp" data-cr="rec"><img src="${im('iconos/campana')}" alt=""><span class="qg"><span class="qt15" style="display:block">Recordatorio</span><span class="qs13" style="display:block">Con día y hora</span></span>${ic('right')}</button>` : ''}
   ${ofKind('money').length ? `<button type="button" class="rw qp" data-cr="gasto"><img src="${im('iconos/cartera')}" alt=""><span class="qg"><span class="qt15" style="display:block">Gasto</span><span class="qs13" style="display:block">Importe y categoría</span></span>${ic('right')}</button>` : ''}
   <button type="button" class="nw qp" data-cr="seccion">${ic('plus')}Nueva sección del Inicio · notas, lista, textos…</button>`, 'qsheet qcr');
@@ -532,19 +679,23 @@ function crear(){
     const b = ev.target.closest('[data-cr]'); if (!b) return; vib(); const k = b.dataset.cr;
     crearOn = false; drawNav(); drawSide();
     if (k === 'apuntar') { closeSheet(); capture(); }
-    else if (k === 'carpeta') nuevaCarpeta(notesHere ? here.id : 'inicio', notesHere ? (c.sub || '') : '');
-    else if (k === 'nota') { closeSheet(); newNoteIn(noteDest.id, notesHere ? (c.sub || '') : ''); }
+    else if (k === 'carpeta') nuevaCarpeta(notesHere ? here.id : 'inicio', notesHere ? (c.sub || '') : '', sj);
+    else if (k === 'nota') { closeSheet(); newNoteIn(noteDest.id, notesHere ? (c.sub || '') : '', sj); }
+    else if (k === 'clase') { closeSheet(); nuevaClase(sj); }
     else if (k === 'rec') { closeSheet(); capture({ text: '' }); }
     else if (k === 'gasto') { closeSheet(); oldAdd(ofKind('money')[0].id); }
     else if (k === 'seccion') nuevaCarpeta('inicio', '');
   });
 }
 const KINDS_NEW = [['notes', 'Notas', 'notepad-pen'], ['list', 'Lista', 'list-checks'], ['copy', 'Textos', 'copy'], ['habits', 'Hábitos', 'flame'], ['money', 'Finanzas', 'wallet']];
-function nuevaCarpeta(f, parent = ''){
+function nuevaCarpeta(f, parent = '', subj = ''){
   if (!canWrite()) { toast('Ahora no se puede guardar', 'cloud-off'); return; }
   const dests = items().filter(x => x.kind === 'notes' && x.id !== 'bandeja');
   let col = FOLD_KEYS[(f === 'inicio' ? S.home.order.length : subsIn(f, parent).length) % 8], kind = 'notes';
-  const destH = () => [['inicio', 'Inicio · sección nueva', im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')], ...dests.map(x => [x.id, x.name, secImg(x)])].map(([x, n, i]) => `<button type="button" class="qchip qp ${x === f ? 'on' : ''}" data-dest="${esc(x)}"><img src="${i}" alt="">${esc(n)}</button>`).join('');
+  // dónde puede ir: donde estás ahora (si es una carpeta), el Inicio, tus secciones de notas y tus asignaturas
+  const uu = ofKind('uni')[0], pe = parent && S.entries.get(parent);
+  const locs = [...(pe ? [{ f, p: parent, s: subj, n: pe.title || 'Carpeta', i: carpeta(colSub(pe)) }] : []), { f: 'inicio', p: '', s: '', n: 'Inicio · sección nueva', i: im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa') }, ...dests.map(x => ({ f: x.id, p: '', s: '', n: x.name, i: secImg(x) })), ...(uu ? [{ f: uu.id, p: '', s: '', n: uu.name, i: secImg(uu) }] : []), ...(uu ? uniSubjects().map(s => ({ f: uu.id, p: '', s: s.name, n: s.name, i: carpeta(s.col) })) : [])];
+  const destH = () => locs.map((x, i) => `<button type="button" class="qchip qp ${x.f === f && x.p === parent && sk(x.s) === sk(subj) ? 'on' : ''}" data-dest="${i}"><img src="${x.i}" alt="">${esc(x.n)}</button>`).join('');
   const el = sheet(`<div class="qgrab"></div><div class="qshh"><button type="button" data-x="1">Cancelar</button><b id="qncT">${f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'}</b><button type="button" class="qgo" data-ok="1">Crear</button></div>
   <div style="display:grid;place-items:center;padding:6px 0 10px"><img id="qncI" src="${carpeta(col)}" alt="" style="width:150px;height:118px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18));transition:transform .4s var(--qs)"></div>
   <input class="qfield" id="qncN" placeholder="Nombre" maxlength="80" autocomplete="off">
@@ -554,7 +705,7 @@ function nuevaCarpeta(f, parent = ''){
   el.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
     if (d.col) { col = d.col; const I = el.querySelector('#qncI'); I.src = carpeta(col); I.style.transform = 'scale(1.08)'; setTimeout(() => { I.style.transform = ''; }, 200); el.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === b)); vib(); }
-    if (d.dest) { f = d.dest; parent = ''; el.querySelectorAll('[data-dest]').forEach(x => x.classList.toggle('on', x === b)); el.querySelector('#qncK').hidden = f !== 'inicio'; el.querySelector('#qncT').textContent = f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'; vib(); }
+    if (d.dest) { const L = locs[+d.dest]; f = L.f; parent = L.p; subj = L.s; el.querySelectorAll('[data-dest]').forEach(x => x.classList.toggle('on', x === b)); el.querySelector('#qncK').hidden = f !== 'inicio'; el.querySelector('#qncT').textContent = f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'; vib(); }
     if (d.kind) { kind = d.kind; el.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x === b)); }
     if (d.x) closeSheet();
     if (d.ok) {
@@ -566,24 +717,95 @@ function nuevaCarpeta(f, parent = ''){
         S.home.items[id] = o; S.home.order.push(id); saveHome(); scheduleRender();
         closeSheet(); vib([14, 60, 24]); toast('Sección creada', 'check'); setTimeout(() => open(id), 200); return;
       }
-      const e = mkEntry({ folder: f, t: 'sub', title: n, cat: parent || '', col });
-      closeSheet(); if (!e) return; vib([14, 60, 24]); toast('Carpeta creada en ' + S.home.items[f].name, 'check');
-      const c = cur(); if (!(c.v === 'sec' && c.id === f)) setTimeout(() => open(f), 200); else refresh();
+      const e = mkEntry({ folder: f, t: 'sub', title: n, cat: parent || '', col, subj: subj || '' });
+      closeSheet(); if (!e) return; vib([14, 60, 24]); toast('Carpeta creada en ' + ((parent && S.entries.get(parent) || {}).title || subj || S.home.items[f].name), 'check');
+      const c = cur(), aqui = c.v === 'sec' && c.id === f && (c.sub || '') === parent && sk(c.subj) === sk(subj);
+      if (aqui) refresh(); else setTimeout(() => openSub(f, e.id), 200);
     }
   });
   setTimeout(() => { const i = el.querySelector('#qncN'); i && i.focus(); }, 380);
 }
+// Mover una nota o una carpeta a cualquier sitio: secciones, carpetas de dentro, asignaturas y listas.
+function sitios(eid){
+  const e = S.entries.get(eid), folder = isSub(e), inn = x => folder && subPath(x).some(p => p.id === eid), out = [];
+  const subsOf = (f, parent, lv, ok, s) => subsIn(f, parent).filter(ok).forEach(x => { if (inn(x.id)) return; out.push({ f, p: x.id, s, n: x.title || 'Carpeta', i: carpeta(colSub(x)), lv }); subsOf(f, x.id, lv + 1, () => true, s); });
+  for (const it of items()) {
+    if (it.id === 'bandeja') continue;
+    if (it.kind === 'notes') { out.push({ f: it.id, p: '', s: '', n: it.name, i: secImg(it), lv: 0 }); subsOf(it.id, '', 1, () => true, ''); }
+    else if (it.kind === 'uni') { out.push({ f: it.id, p: '', s: '', n: it.name, i: secImg(it), lv: 0 }); subsOf(it.id, '', 1, x => !sk(x.subj), ''); for (const s of uniSubjects()) { out.push({ f: it.id, p: '', s: s.name, n: s.name, i: carpeta(s.col), lv: 1 }); subsOf(it.id, '', 2, x => sk(x.subj) === sk(s.name), s.name); } }
+    else if (it.kind === 'list' && !folder) out.push({ f: it.id, p: '', s: '', n: it.name, i: secImg(it), lv: 0 });
+  }
+  return out.map(x => ({ ...x, aqui: x.f === e.folder && x.p === effSub(e) && sk(x.s) === sk(e.subj) }));
+}
 function moverA(eid){
-  const dests = items().filter(x => x.id !== 'bandeja' && ['notes', 'list', 'uni'].includes(x.kind));
-  const el = sheet(`<div class="qgrab"></div><div class="qshh"><span></span><b>Mover a…</b><button type="button" data-x="1">Cerrar</button></div><div class="qrows">${dests.map(x => `<button type="button" class="qrow qp" data-to="${esc(x.id)}"><img src="${secImg(x)}" alt="" style="width:34px;height:34px;object-fit:contain"><span class="qg qt15">${esc(x.name)}</span>${ic('right')}</button>`).join('')}</div>`);
-  el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.x) closeSheet(); if (b.dataset.to) { closeSheet(); mover(eid, b.dataset.to); } });
+  const e = S.entries.get(eid); if (!e || !canWrite()) return; const l = sitios(eid);
+  const el = sheet(`<div class="qgrab"></div><div class="qshh"><span></span><b>Mover a…</b><button type="button" data-x="1">Cerrar</button></div><div class="qrows">${l.map((x, i) => `<button type="button" class="qrow qp" data-to="${i}" ${x.aqui ? 'disabled' : ''} style="padding-top:9px;padding-bottom:9px;margin-left:${x.lv * 22}px;width:calc(100% - ${x.lv * 22}px);${x.aqui ? 'opacity:.5' : ''}"><img src="${x.i}" alt="" style="width:30px;height:30px;object-fit:contain"><span class="qg qt15 qell">${esc(x.n)}</span>${x.aqui ? '<span class="qs13" style="margin:0">Está aquí</span>' : ''}</button>`).join('')}</div>`);
+  el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.x) closeSheet(); if (b.dataset.to) { const x = l[+b.dataset.to]; closeSheet(); mover(eid, x.f, x.p, x.s); } });
 }
-function mover(eid, to){
+function mover(eid, to, sub = '', subj = ''){
   const e = S.entries.get(eid), it = S.home.items[to]; if (!e || !it || !canWrite()) return;
-  e.folder = to; e.updated = Date.now(); e.cat = ''; e.t = '';
+  const now = Date.now();
+  if (isSub(e)) {   // la carpeta se lleva todo lo que tiene dentro
+    const all = [], add = id => { for (const x of ents(e.folder)) if (x.id !== id && effSub(x) === id && !all.includes(x)) { all.push(x); if (isSub(x)) add(x.id); } }; add(eid);
+    for (const x of all) { x.folder = to; x.subj = subj; saveEntry(x); }
+    e.folder = to; e.cat = sub; e.subj = subj; e.updated = now; saveEntry(e);
+    scheduleRender(); refresh(); vib([22]); toast('Carpeta movida', 'check'); return;
+  }
+  if (it.kind === 'uni' && !subj && !sub && e.folder === 'bandeja') subj = subjMatch((e.title || '') + ' ' + e.body)[0] || '';   // desde la Bandeja: si nombra una asignatura, va a ella
+  e.folder = to; e.updated = now; e.cat = sub; e.t = ''; e.subj = it.kind === 'uni' ? subj : '';
   if (it.kind === 'list') { const w = parseWhen(e.title || firstLine(e.body)); if (!e.title) { e.title = (w.title || firstLine(e.body)).slice(0, 300); e.body = e.body.split('\n').slice(1).join('\n'); } e.day = w.day || hoyS(); e.hs = w.hs || ''; }
-  saveEntry(e); scheduleRender(); vib([22]); toast('Movido a ' + it.name, 'check');
+  saveEntry(e); scheduleRender(); refresh(); vib([22]); toast('Movido a ' + ((sub && S.entries.get(sub) || {}).title || subj || it.name), 'check');
 }
+/* ---------- menús de cada cosa ---------- */
+function openEnt(id){   // abrir lo que sea desde el buscador o la actividad: cada cosa, en su sitio
+  const e = S.entries.get(id), it = e && S.home.items[e.folder]; if (!it) return;
+  if (isSub(e)) { openSub(e.folder, id); return; }
+  if (e.t === 'class') { openSubj(e.title.trim()); return; }
+  if (e.t === 'prof') { vib(); sticky = S.folder = e.folder; profSheet(id); return; }
+  if (e.t === 'apunte') { const s = subjMatch(e.title)[0]; if (s) openSubj(s); else open(e.folder); return; }
+  if (e.t === 'link') { const u = safeUrl(e.url); if (u) window.open(u, '_blank', 'noopener'); return; }
+  if (it.kind === 'notes' || it.kind === 'uni') { openNote(id); return; }
+  if (it.kind === 'copy') { vib(); copySnip(id); return; }
+  if (it.kind === 'dir') { vib(); goDir(id); return; }
+  if (it.kind === 'money') { vib(); sticky = S.folder = e.folder; openMoneyForm({ id }); return; }
+  if (it.kind === 'list' || it.kind === 'habits') { entMenu(id); return; }
+  open(e.folder);
+}
+function entMenu(id, btn){
+  const e = S.entries.get(id), it = e && S.home.items[e.folder]; if (!it) return; vib([22]);
+  if (isSub(e) && btn) { subMenuQ(e, btn); return; }
+  if (e.t === 'apunte' || e.t === 'prof') { sticky = S.folder = e.folder; uniEntryActions(id); return; }
+  if ((it.kind === 'notes' || it.kind === 'uni') && btn) {
+    popover(btn, [{ t: 'Abrir', i: 'right', run: () => openNote(id) }, { t: 'Mover a…', i: 'folder', run: () => moverA(id) }, { t: e.rep ? 'Quitar de arriba' : 'Fijar arriba', i: 'pin', run: () => { if (!canWrite()) return; e.rep = e.rep ? 0 : 1; saveEntry(e); scheduleRender(); refresh(); } }, { t: 'Copiar el texto', i: 'copy', run: () => copyAndTell(e.body || e.title) }, { t: 'Eliminar', i: 'trash', red: true, run: () => { sticky = S.folder = e.folder; askDeleteEntry(id); } }]);
+    return;
+  }
+  sticky = S.folder = e.folder; entryActions(id);
+}
+const subActs = e => [{ t: 'Nombre y color', i: 'edit', run: () => editCarpeta(e.id) }, { t: 'Nueva carpeta dentro', i: 'folder', run: () => nuevaCarpeta(e.folder, e.id, e.subj || '') }, { t: 'Mover a…', i: 'arrow', run: () => moverA(e.id) }, { t: 'Eliminar carpeta', i: 'trash', red: true, run: () => { sticky = S.folder = e.folder; deleteSub(e.id); } }];
+const subMenuQ = (e, btn) => popover(btn, [{ t: 'Abrir', i: 'right', run: () => openSub(e.folder, e.id) }, ...subActs(e)]);
+// Nombre y color de una carpeta o de una asignatura
+function nomColor(tit, nom, col, cb){
+  if (!canWrite()) return;
+  const el = sheet(`<div class="qgrab"></div><div class="qshh"><button type="button" data-x="1">Cancelar</button><b>${tit}</b><button type="button" class="qgo" data-ok="1">Guardar</button></div><div style="display:grid;place-items:center;padding:6px 0 10px"><img id="qeI" src="${carpeta(col)}" alt="" style="width:130px;height:100px;object-fit:contain"></div><input class="qfield" id="qeN" maxlength="80" autocomplete="off" value="${esc(nom)}"><div class="qlbl" style="margin-top:14px"><span>Color</span></div><div class="qcols">${FOLD_KEYS.map(c => `<button type="button" class="qp ${c === col ? 'on' : ''}" data-col="${c}"><img src="${carpeta(c)}" alt=""></button>`).join('')}</div>`);
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.x) closeSheet();
+    if (d.col) { col = d.col; vib(); el.querySelector('#qeI').src = carpeta(col); el.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === b)); }
+    if (d.ok) { const n = el.querySelector('#qeN').value.replace(/\s+/g, ' ').trim(); if (!n || !canWrite()) return; closeSheet(); cb(n, col); scheduleRender(); refresh(); toast('Guardado', 'check'); }
+  });
+}
+const editCarpeta = id => { const e = S.entries.get(id); if (e) nomColor('Carpeta', e.title, colSub(e), (n, c) => { e.title = n; e.col = c || ''; e.updated = Date.now(); saveEntry(e); }); };
+function editAsig(n){
+  const u = ofKind('uni')[0], d = subjData(n), s = subjGet(n);
+  nomColor('Asignatura', s.name, s.col, (nn, c) => {
+    const k = sk(n), now = Date.now();
+    for (const e of ents(u.id)) { let ch = false; if (e.t === 'class' && sk(e.title) === k) { if (e.title !== nn || (c && e.col !== c)) { e.title = nn; if (c) e.col = c; ch = true; } } else if (e.t !== 'class' && sk(e.subj) === k && e.subj !== nn) { e.subj = nn; ch = true; } if (ch) { e.updated = now; saveEntry(e); } }
+    for (const e of d.aps) if (sk(e.title) === k && e.title !== nn) { e.title = nn; e.updated = now; saveEntry(e); }
+    stack.forEach(x => { if (x.subj && sk(x.subj) === k) x.subj = nn; });
+  });
+}
+function nuevaClase(n = ''){ const u = ofKind('uni')[0]; if (!u) return; vib(); sticky = S.folder = u.id; if (cur().v !== 'hor') Sched.cuat = cuatNow(); openClassForm(); if (n) relleno('#clTitle', n); }
+function relleno(sel, v){ const i = $(sel); if (i) { i.value = v; i.dispatchEvent(new Event('input', { bubbles: true })); } }
 
 /* ---------- ordenar la barra lateral: mantener pulsado y arrastrar ---------- */
 let sd = null;
@@ -636,7 +858,8 @@ function sqMenu(el){
     if (!cf.on.includes('sec:' + id)) list.push({ t: 'Poner como widget suelto', i: 'plus', run: () => { wzSet([...cf.on, 'sec:' + id]); toast('Añadido al Inicio', 'check'); refresh(); } });
   }
   if (it.kind !== 'group') list.push({ t: 'Cambiar el color', i: 'edit', run: () => colorPick(id) });
-  list.push({ t: 'Abrir', i: 'right', run: () => open(id) });
+  if (it.kind !== 'group' && it.kind !== 'cal') list.push({ t: 'Nombre e icono', i: 'edit', run: () => openItemForm({ id }) });
+  if (id !== 'bandeja' && it.kind !== 'group') list.push({ t: it.kind === 'cal' ? 'Quitar' : 'Eliminar', i: 'trash', red: true, run: () => askDeleteItem(id) });
   popover(el, list);
 }
 function colorPick(id){
@@ -673,8 +896,18 @@ function grpOut(id){
 }
 /* ---------- toques ---------- */
 root.addEventListener('click', ev => {
-  const b = ev.target.closest('button,[data-wday]'); if (!b || !root.contains(b) || (sh && sh.contains(b)) || oldBox.contains(b)) return;
+  const b = ev.target.closest('[data-more],[data-mail],[data-ex],[data-subj],button,[data-wday]'); if (!b || !root.contains(b) || (sh && sh.contains(b)) || oldBox.contains(b)) return;
   const d = b.dataset;
+  if (d.more) { entMenu(d.more, b); return; }
+  if (d.mail) { vib(); copyAndTell(d.mail, 'Correo copiado'); return; }
+  if (d.subj) { openSubj(d.subj); return; }
+  if (d.ent) { openEnt(d.ent); return; }
+  if (d.prof) { vib(); sticky = S.folder = ofKind('uni')[0].id; profSheet(d.prof); return; }
+  if (d.cls) { vib(); sticky = S.folder = ofKind('uni')[0].id; classSheet(d.cls); return; }
+  if (d.dir) { vib(); goDir(d.dir); return; }
+  if (d.cuat) { vib(); cur().cuat = d.cuat; refresh(); return; }
+  if (d.ap) { const [id, k] = d.ap.split(':'); vib(); sticky = S.folder = ofKind('uni')[0].id; moveApunte(id, k); refresh(); return; }
+  if (d.apnew) { vib(); const e = mkEntry({ folder: ofKind('uni')[0].id, t: 'apunte', title: d.s, cat: d.apnew }); if (e) { refresh(); toast('Apuntado', 'check'); } return; }
   if (d.tab) { vib(); tab(d.tab); return; }
   if (d.grp) { open(d.grp); return; }
   if (d.open) { open(d.open); return; }
@@ -687,7 +920,7 @@ root.addEventListener('click', ev => {
   if (d.hab) { const [id, k] = d.hab.split(':'); const on = !habitSet(S.entries.get(id) || {}).has(k); b.classList.toggle('on', on); b.classList.toggle('qdn', on); vib(on ? [14, 60, 24] : [10]); toggleHabitDay(id, k); setTimeout(refresh, 450); return; }
   if (d.copy) { vib(); copySnip(d.copy); return; }
   if (d.move) { const [e, to] = d.move.split(':'); mover(e, to); return; }
-  if (d.ex) { vib(); const u = ofKind('uni')[0]; if (u) { S.folder = u.id; examSheet(u, +d.ex); } return; }
+  if (d.ex) { vib(); const u = ofKind('uni')[0]; if (u) { sticky = S.folder = u.id; examSheet(u, +d.ex); } return; }
   if (d.mov) { vib(); S.folder = cur().id; openMoneyForm({ id: d.mov }); return; }
   if (d.ym) { cur().ym = d.ym; vib(); refresh(); return; }
   if (d.wmv) { const [i, dir] = d.wmv.split(':').map(Number), on = wzConf().on, j = i + dir; if (j < 0 || j >= on.length) return; [on[i], on[j]] = [on[j], on[i]]; wzSet(on); vib(); refresh(); return; }
@@ -705,18 +938,27 @@ root.addEventListener('click', ev => {
   else if (a === 'wzgo') { wzEdit = true; tab('inicio'); }
   else if (a === 'vib') { lsS(K_VIB, !vibOn()); vib(); refresh(); }
   else if (a === 'oldsettings') { vib(); openSettings(); }
-  else if (a === 'newnote') { newNoteIn(d.f, d.c || ''); }
-  else if (a === 'newfolder') { vib(); nuevaCarpeta(d.f, d.p || ''); }
+  else if (a === 'newnote') { newNoteIn(d.f, d.c || '', d.s || ''); }
+  else if (a === 'newfolder') { vib(); nuevaCarpeta(d.f, d.p || '', d.s || ''); }
+  else if (a === 'hor') openHor();
+  else if (a === 'hoy') { const k = ofKind('cal')[0]; if (k) open(k.id); else { vib(); go({ v: 'hoy' }); } }
+  else if (a === 'uclass') nuevaClase(d.s || '');
+  else if (a === 'uapunte') { vib(); sticky = S.folder = ofKind('uni')[0].id; openApunteForm(); }
+  else if (a === 'uprof') { vib(); sticky = S.folder = ofKind('uni')[0].id; openProfForm(); if (d.s) relleno('#pfSubj', d.s); }
   else if (a === 'moveother') { vib(); moverA(d.e); }
   else if (a === 'ingreso') { vib(); S.folder = d.f; openMoneyForm({ inc: true, focus: true }); }
   else if (a === 'grpedit') { vib(); openGroupForm({ id: d.g }); }
   else if (a === 'secmenu') {
     vib([22]); const c = cur(), it = S.home.items[c.id]; if (!it) return;
+    if (c.sub && S.entries.get(c.sub)) { popover(b, subActs(S.entries.get(c.sub))); return; }
+    if (c.subj) { popover(b, [{ t: 'Nombre y color', i: 'edit', run: () => editAsig(c.subj) }, { t: 'Añadir clase', i: 'cal', run: () => nuevaClase(c.subj) }, { t: 'Nueva carpeta', i: 'folder', run: () => nuevaCarpeta(it.id, '', c.subj) }, { t: 'Ver horario', i: 'clock', run: openHor }]); return; }
     popover(b, [
-      { t: 'Abrir la vista completa', i: 'ext', run: () => openOld(() => openFolder(it.id)) },
-      { t: 'Cambiar el color', i: 'edit', run: () => colorPick(it.id) },
-      { t: 'Apuntar algo', i: 'plus', run: () => capture() },
-      { t: 'Ordenar el Inicio', i: 'grid', run: () => { wzEdit = true; tab('inicio'); } },
+      ...(it.kind === 'uni' ? [{ t: 'Ver horario', i: 'clock', run: openHor }, { t: 'Calendario de exámenes', i: 'cal', run: () => chooseUniCal(it) }, { t: 'Actualizar exámenes', i: 're', run: () => { if (Cal.usable()) { Cal.refresh(true); toast('Actualizando…', 'refresh-cw'); } else toast('Disponible en la versión conectada a Google', 'info'); } }] : []),
+      ...(it.kind === 'notes' && it.id !== 'bandeja' ? [{ t: 'Nueva carpeta', i: 'folder', run: () => nuevaCarpeta(it.id, '') }] : []),
+      { t: 'Nombre e icono', i: 'edit', run: () => openItemForm({ id: it.id }) },
+      { t: 'Cambiar el color', i: 'grid', run: () => colorPick(it.id) },
+      ...(['list', 'habits', 'copy', 'dir'].includes(it.kind) && ents(it.id).length > 1 ? [{ t: 'Reordenar', i: 'down', run: () => openOld(() => { openFolder(it.id); startEditing(it.id); }) }] : []),
+      ...(it.id !== 'bandeja' ? [{ t: 'Eliminar la sección', i: 'trash', red: true, run: () => askDeleteItem(it.id) }] : []),
     ]);
   }
 });
@@ -724,6 +966,7 @@ root.addEventListener('input', ev => {
   const t = ev.target;
   if (t.dataset.qglobal) { query = t.value; const r = $q('.qscr:last-child #qres'); if (r) r.innerHTML = resultados(query.trim().toLowerCase()); }
   if (t.dataset.qsec) { const v = t.value.toLowerCase(); $$q('.qscr:last-child [data-note], .qscr:last-child .qcard .qrow, .qscr:last-child .qfold>button[data-sub]').forEach(x => { x.style.display = x.textContent.toLowerCase().includes(v) ? '' : 'none'; }); }
+  if (t.dataset.qdeep) { const [f, s] = t.dataset.qdeep.split(':'), v = norm(t.value.trim()), sc = t.closest('.qscr'), a = sc.querySelector('.qsr'), z = sc.querySelector('.qsb'); a.hidden = !v; z.hidden = !!v; a.innerHTML = v ? buscarEn(f, s, v) : ''; }
   if (t.dataset.blur) { const L = look(); L.blur = +t.value; lsS(K_LOOK, L); applyLook(); const v = $q('#qblurv'); if (v) v.textContent = t.value + ' px'; }
 });
 root.addEventListener('submit', ev => {
@@ -740,6 +983,8 @@ V3 = {
   folderClosed(){ if (oldOn) closeOld(); },
   noteClosed(){ if (oldOn && oldNote) { setTimeout(() => { if (Editor.id) return; closeFolder(); }, 10); } },
   isOld: () => oldOn,
+  newNote: () => newCtx || {},
+  edit(scope){ if (oldOn || !scope || scope === 'home' || !S.home.items[scope]) return false; openOld(() => { openFolder(scope); S.editing = scope; render(); }); return true; },
 };
 applyLook();
 draw('fade');

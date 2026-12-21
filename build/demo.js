@@ -1,0 +1,12 @@
+  const uid = Object.values(home.items).find(i => i.kind === 'uni').id;
+  [['Estructural teoría', 1, '09:00', '11:00'], ['Estructural teoría', 3, '09:00', '11:00'], ['Estructural problemas', 2, '11:00', '13:00'], ['Control Automático', 1, '11:30', '13:30'], ['Control Automático', 4, '09:00', '11:00'], ['Elasticidad y Resistencia de Materiales', 5, '10:00', '12:00']].forEach(([title, dow, hs, he], i) => add(uid, { t: 'class', title, dow, hs, he, cat: '1', room: 'Aula ' + (i + 1), col: ['cielo', 'cielo', 'menta', 'melocoton', 'melocoton', 'lila'][i] }));
+  add(uid, { t: 'class', title: 'Máquinas Eléctricas', dow: 2, hs: '09:00', he: '11:00', cat: '2', col: 'arena' });
+  add(uid, { t: 'prof', title: 'Profesora de Ejemplo', subj: 'Control Automático', mail: 'ejemplo@us.es' });
+  add(uid, { t: 'apunte', title: 'Control Automático', cat: 'papa' });
+  const t1 = add(uid, { t: 'sub', title: 'Tema 1', subj: 'Control Automático', col: 'cielo' });
+  add(uid, { title: 'Bode', body: 'Pasos para dibujarlo', subj: 'Control Automático', cat: t1.id });
+  add(uid, { title: 'Dudas de clase', body: 'Preguntar lo del margen de fase', subj: 'Control Automático' });
+  add(uid, { title: 'Nota suelta', body: 'Sin asignatura' });
+  home.items.sitios = { id: 'sitios', kind: 'dir', name: 'Dirigir', desc: 'Sitios', icon: 'navigation', url: '', color: 'cielo' }; home.order.push('sitios');
+  add('sitios', { title: 'Escuela', body: 'Camino de los Descubrimientos, Sevilla', cat: 'transit' });
+  add('sitios', { title: 'Estación', body: 'Santa Justa, Sevilla', cat: 'driving' });

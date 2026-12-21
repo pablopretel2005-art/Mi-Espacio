@@ -314,3 +314,22 @@ html.light #login,html.light .lockscr{background:#ebebed!important}
 .qd::before{display:none}
 .qd .qscr{bottom:0}
 html.qdesk,html.qdesk body{background:#000!important}
+
+/* ---------- revisión de sentido: menús ···, asignaturas, horario, hoy, dirigir ---------- */
+.qmore{display:inline-grid;place-items:center;width:36px;height:36px;margin:-8px -8px -8px 0;border-radius:50%;color:var(--qsub);flex:none;cursor:pointer}
+.qmore:hover{background:var(--qtrack)}.qmore .ni{width:18px;height:18px}
+.qfold>button,.qfc{position:relative}
+.qfold>button>.qmore,.qfc>.qmore{position:absolute;top:8px;right:8px;margin:0;z-index:2}
+.qlnk{display:inline-flex;align-items:center;gap:3px;font-size:13.5px!important;color:var(--qsub)!important}.qlnk .ni{width:14px;height:14px}
+.qrow.qghost{background:transparent;color:var(--qsub)!important;font-size:14px}.qrow.qghost .ni{width:17px;height:17px}
+.qini{width:40px;height:40px;border-radius:50%;background:var(--qtrack);display:grid;place-items:center;font-size:14px;font-weight:500;flex:none}.qini .ni{width:18px;height:18px}
+.qhero{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;padding:16px 16px 16px 20px!important}
+.qhero .qdial,.qhero .face{display:grid}
+.qrow>.ni{width:17px;height:17px;color:var(--qsub);flex:none}
+.qec{width:4px;height:30px;border-radius:4px;flex:none}
+.qdl [data-ex],.qdl [data-more]{cursor:pointer}
+.qwt>.ni{width:20px;height:20px}
+.qdir{background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb);border-radius:24px}
+.q .sched{border-radius:26px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb)}
+.qdrow>.qstack{min-width:0}
+.q [hidden]{display:none!important}
