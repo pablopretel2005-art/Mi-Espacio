@@ -14,7 +14,9 @@ html.light{
   --bg:transparent;--card:var(--qcard);--card-hi:var(--qinner);--raised:var(--qrow);--sheet:var(--qsheet);--field:var(--qrow);--line:var(--qline);--text:var(--qtext);--muted:var(--qsub);--faint:var(--qfaint);--panel:var(--qsheet);
 }
 html,body{background:var(--qpage)!important}
-html{min-height:100%;min-height:-webkit-fill-available}
+/* iPhone (app de inicio, barra «black-translucent»): el documento mide la pantalla menos la barra de estado y abajo queda negro. Se alarga con ese alto. */
+html,body{height:calc(100% + env(safe-area-inset-top,0px))!important;min-height:calc(100vh + env(safe-area-inset-top,0px))}
+html.qdesk,html.qdesk body{height:100%!important;min-height:0}
 body{letter-spacing:-.15px}
 html.light:not(.sbdef) body::before{display:none}
 #dock{display:none!important}
