@@ -3,8 +3,9 @@
  *   import { abrir, precargar } from './lector.js';
  *   abrir({ en, datos, nombre, sub, guardado, alGuardar, alCerrar });
  *
- * en: elemento donde se pinta · datos: Uint8Array del PDF (el lector se lo queda)
- * guardado: false enseña el botón «Guardar», que llama a alGuardar(); si devuelve true, el botón desaparece.
+ * en: elemento donde se pinta · datos: Uint8Array del PDF (el lector se lo queda) o función async que lo da;
+ *   recibe pon(texto) para contar cómo va y puede fallar con { aviso: 'texto para la pantalla' }.
+ * guardado: false enseña el botón «Guardar», que llama a alGuardar(pon); si devuelve true, el botón desaparece.
  *
  * Para que vaya ligero:
  *  - pdf.js lee y dibuja en segundo plano (dos workers); aquí solo se mueven las hojas.
@@ -21,7 +22,7 @@ const ICO = {
 const ico = n => `<svg class="li" viewBox="0 0 24 24" aria-hidden="true">${ICO[n]}</svg>`;
 const tactil = matchMedia('(pointer:coarse)').matches;
 const TOPE = tactil ? 4.5e6 : 9e6;      // píxeles por hoja
-const HUECO = 12, ARRIBA = 74, ABAJO = 92, ZMAX = 6;
+const HUECO = 12, ARRIBA = 74, ZMAX = 6;
 const MINI_ANCHO = 200, MINIS = 160;    // miniaturas que se recuerdan
 const lim = (v, a, b) => Math.min(b, Math.max(a, v));
 const plano = s => { let o = ''; for (const c of s) { const p = c.normalize('NFD')[0].toLowerCase(); o += p.length === c.length ? p : c; } return o; };
@@ -70,7 +71,7 @@ export function abrir({ en, datos, nombre = 'Documento', sub = '', guardado = tr
     fit = Math.max(120, Math.min(W - (W < 700 ? 16 : 64), 940));
     let y = ARRIBA; tops.length = N;
     for (let i = 0; i < N; i++) { tops[i] = y; y += alto(i) + HUECO; }
-    altoBase = y - HUECO + ABAJO;
+    altoBase = y - HUECO + H - $('.lec-bot').offsetTop + 14;
   }
   const alto = i => fit * dims[i].h / dims[i].w;
   const enY = y => { let a = 0, b = N - 1; while (a < b) { const m = (a + b + 1) >> 1; if (tops[m] <= y) a = m; else b = m - 1; } return a; };
@@ -428,7 +429,7 @@ export function abrir({ en, datos, nombre = 'Documento', sub = '', guardado = tr
     else if (a === 'sig') mover(1); else if (a === 'ant') mover(-1);
     else if (a === 'noche') noche(!el.classList.contains('noche'));
     else if (a === 'mas') zoom(z * 1.25); else if (a === 'menos') zoom(z / 1.25); else if (a === 'ajustar') zoom(1);
-    else if (a === 'guardar') { b.disabled = true; let ok = false; try { ok = await alGuardar?.(); } catch {} b.disabled = false; if (ok) b.hidden = true; }
+    else if (a === 'guardar') { const h = b.innerHTML, st = $('.lec-tt span'), s = st.textContent; b.disabled = true; let ok = false; try { ok = await alGuardar?.(t => { b.textContent = t; }); } catch {} b.disabled = false; b.innerHTML = h; if (ok) { b.hidden = true; st.textContent = 'Guardado'; } else st.textContent = s; }
   });
   function tecla(e){
     if (!vivo || !el.isConnected) return;
@@ -447,6 +448,8 @@ export function abrir({ en, datos, nombre = 'Documento', sub = '', guardado = tr
     else if (k === 'PageUp' || k === ' ') { e.preventDefault(); scr.scrollBy({ top: -H * .86, behavior: 'smooth' }); }
     else if (k === 'ArrowDown' || k === 'ArrowUp') { if (document.activeElement !== scr) { e.preventDefault(); scr.scrollBy({ top: k === 'ArrowDown' ? 70 : -70 }); } }
   }
+  // lo de dentro del lector no llega a la app de debajo (gestos, atajos, toques)
+  for (const t of ['click', 'pointerdown', 'contextmenu', 'touchstart', 'touchmove', 'touchend', 'touchcancel', 'keydown', 'input', 'submit']) el.addEventListener(t, e => e.stopPropagation(), { passive: true });
   document.addEventListener('keydown', tecla, true);
   const ro = new ResizeObserver(() => {
     if (!N || !vivo || (scr.clientWidth === W && scr.clientHeight === H)) return;
@@ -467,7 +470,9 @@ export function abrir({ en, datos, nombre = 'Documento', sub = '', guardado = tr
   }
   (async () => {
     try {
-      pdfjs = await precargar(); if (!vivo) return;
+      const pon = t => { if (vivo) msg.firstChild.textContent = t; };
+      const [l, d] = await Promise.all([precargar(), typeof datos === 'function' ? datos(pon) : datos]); if (!vivo) return;
+      pdfjs = l; datos = d; medidas.t0 = performance.now(); pon('Abriendo…');
       tarea = pdfjs.getDocument({ data: datos, wasmUrl: BASE + 'wasm/', standardFontDataUrl: BASE + 'fonts/', useSystemFonts: false, isEvalSupported: false, enableXfa: false, maxImageSize: tactil ? 4e7 : 1e8, verbosity: 0 });
       datos = null;
       tarea.onPassword = (p, r) => pideClave(p, r === pdfjs.PasswordResponses.INCORRECT_PASSWORD);
@@ -476,7 +481,7 @@ export function abrir({ en, datos, nombre = 'Documento', sub = '', guardado = tr
       const p1 = await pdf.getPage(1); if (!vivo) return;
       const m = p => { const v = p.getViewport({ scale: 1 }); return { w: v.width, h: v.height }; };
       const d1 = m(p1); dims = Array.from({ length: N }, () => d1);
-      medir(); colocar(); $('.lec-bot').hidden = false; pagina();
+      $('.lec-bot').hidden = false; medir(); colocar(); pagina();
       const g = leeLS('lector.pos', []).find(x => x[0] === huella); if (g && (g[1] || g[2] > .1)) aAncla({ i: lim(g[1], 0, N - 1), f: g[2] });
       ultY = scr.scrollTop; mirar(); scr.focus({ preventScroll: true });
       // el tamaño real de cada hoja se mira por detrás; casi siempre son todas iguales
@@ -492,7 +497,7 @@ export function abrir({ en, datos, nombre = 'Documento', sub = '', guardado = tr
     } catch (e) {
       if (!vivo) return;
       console.warn(e);
-      aviso('No se puede abrir', e?.name === 'InvalidPDFException' ? 'El archivo está dañado o no es un PDF.' : 'Algo ha fallado al leer el archivo. Ciérralo y prueba otra vez.');
+      aviso('No se puede abrir', e?.aviso ? e.aviso + '.' : e?.name === 'InvalidPDFException' ? 'El archivo está dañado o no es un PDF.' : 'Algo ha fallado al leer el archivo. Ciérralo y prueba otra vez.');
     }
   })();
   function cerrar(){
