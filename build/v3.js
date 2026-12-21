@@ -185,7 +185,7 @@ function draw(how){
   const html = screen(c);
   const old = view.lastElementChild;
   if (how === 'stay' && old) { const st = old.scrollTop; if (old.__h !== html) { old.innerHTML = html; old.__h = html; old.scrollTop = st; } drawNav(); drawSide(); return; }
-  const el = document.createElement('div'); el.className = 'qscr'; el.innerHTML = html; el.__h = html;
+  const el = document.createElement('div'); el.className = 'qscr enc'; setTimeout(() => el.classList.remove('enc'), 1700); el.innerHTML = html; el.__h = html;
   if (how === 'push') el.classList.add('in'); else if (how === 'fade' || !how) el.classList.add('fade');
   if (how === 'pop' && old) { el.classList.add('under'); view.insertBefore(el, old); requestAnimationFrame(() => { el.classList.remove('under'); old.classList.add('in'); setTimeout(() => old.remove(), 500); }); }
   else { view.append(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('in', 'fade'); if (old) { if (how === 'push') old.classList.add('under'); else old.style.opacity = 0; setTimeout(() => old.remove(), 500); } })); }
@@ -265,11 +265,22 @@ function examenes(){ const u = ofKind('uni')[0]; if (!u) return null; try { if (
 const exTipo = ev => /entrega|trabajo|pr[aá]ctica|memoria/i.test(ev.t || '') ? 'Entrega' : 'Examen';
 const exDias = ev => Math.max(0, relDays(evDay0(ev)));
 const exCuando = ev => { const n = exDias(ev); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`; };
-function examList(max = 6, subj = ''){
+// Nombre del examen: el de su asignatura si solo encaja con una; si no, el del calendario sin el «1c» de delante.
+const exTit = ev => cap(String(ev.t || 'Examen').replace(/^\d+\s*[cCºª°]+\.?\s*(?=[A-ZÁÉÍÓÚÑ])/, '').trim());
+const exNom = ev => { const m = subjMatch(ev.t || ''); return m.length === 1 ? m[0] : exTit(ev); };
+const exFecha = ev => { const d = new Date(evDay0(ev) + 'T12:00'); return `${DIA_L[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}`; };
+/* ---------- ruleta: el cristal con una luz dentro ---------- */
+// f va de 0 (sin luz) a 1 (anillo entero). La luz crece, se ensancha y brilla más cuanto menos queda.
+function ruleta(n, f, sub = '', cls = ''){
+  const a = Math.round(f * 360), e = f >= 1 ? 0 : Math.min(34, a * .4), t = String(n);
+  return `<span class="qrul ${cls} ${f >= 1 ? 'llena' : ''}" style="--a:${a}deg;--e:${e.toFixed(0)}deg;--f:${f.toFixed(2)}">${f > 0 ? '<i class="qhalo"></i>' : ''}<img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt="">${f > 0 ? '<i class="qluz"></i><i class="qluz nuc"></i>' : ''}<span class="qnum${t.length > 2 ? ' lar' : ''}"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></span>`;
+}
+const luzDias = dd => dd <= 0 ? 1 : Math.max(.1, 1 - Math.min(1, dd / 60));   // a 60 días o más, solo un punto de luz
+function examList(max = 6, subj = '', desde = 0){
   const x = examenes(); if (!x) return '';
-  const l = (subj ? x.list.map((ev, i) => [ev, i]).filter(([ev]) => subjMatch(ev.t).includes(subj)) : x.list.map((ev, i) => [ev, i])).slice(0, max);
-  if (subj && !l.length) return '';
-  return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">${subj ? 'Exámenes y entregas' : 'Próximos exámenes'}</span><span>${subj ? l.length : x.list.length || ''}</span></div><div class="qrows">${l.length ? l.map(([ev, i]) => { const d = new Date(evDay0(ev) + 'T12:00'); return `<button type="button" class="qrow qp" data-ex="${i}"><span style="width:44px;text-align:center;flex:none;line-height:1.05"><b style="display:block;font-size:20px;font-weight:500">${d.getDate()}</b><span class="qs13" style="margin:0">${MESES[d.getMonth()].slice(0, 3)}</span></span><span class="qg"><span class="qt15 qell" style="display:block">${esc(ev.t || '(Sin título)')}</span><span class="qs13" style="display:block">${esc(ev.loc || (ev.all ? 'Todo el día' : new Date(ev.s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })))}</span></span><span class="qpc s" style="flex:none">${exCuando(ev)}</span></button>`; }).join('') : `<div class="qs13" style="padding:4px 8px 8px">${x.ok ? 'No hay nada próximo en tu calendario «Universidad».' : 'Buscando tu calendario de Google… Si no aparece, elige cuál es desde ··· arriba.'}</div>`}</div></div>`;
+  const l = (subj ? x.list.map((ev, i) => [ev, i]).filter(([ev]) => subjMatch(ev.t).includes(subj)) : x.list.map((ev, i) => [ev, i])).slice(desde, desde + max);
+  if ((subj || desde) && !l.length) return '';
+  return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">${subj ? 'Exámenes y entregas' : desde ? 'Después' : 'Cuánto queda'}</span><span>${subj || desde ? l.length : x.list.length || ''}</span></div><div class="qrows">${l.length ? l.map(([ev, i]) => { const dd = exDias(ev); return `<button type="button" class="qrow qp" data-ex="${i}"><span class="qdd2"><b>${dd ? dd : 'Hoy'}</b>${dd ? `<small>${dd === 1 ? 'día' : 'días'}</small>` : ''}</span><span class="qg"><span class="qt15 q2l">${esc(subj ? exTit(ev) : exNom(ev))}</span><span class="qs13" style="display:block">${exTipo(ev)} · ${exFecha(ev)}</span></span>${ic('right')}</button>`; }).join('') : `<div class="qs13" style="padding:4px 8px 8px">${x.ok ? 'No hay nada próximo en tu calendario «Universidad».' : 'Buscando tu calendario de Google… Si no aparece, elige cuál es desde ··· arriba.'}</div>`}</div></div>`;
 }
 function clasesHoy(){ const now = new Date(), dow = ((now.getDay() + 6) % 7) + 1, hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`; const cl = allClasses(cuatNow()).filter(e => e.dow === dow).sort((a, b) => a.hs.localeCompare(b.hs)); return { cl, nx: cl.find(e => e.he > hm), hm }; }
 function widget(k){
@@ -289,10 +300,9 @@ function widget(k){
   if (k === 'uni') {
     const u = ofKind('uni')[0]; if (!u) return '';
     const { cl, nx } = clasesHoy(), notas = ents(u.id).filter(e => !e.t).length, ex = (examenes() || { list: [] }).list[0], dd = ex ? exDias(ex) : 0;
-    const L = 2 * Math.PI * 42, frac = ex ? Math.max(.04, 1 - Math.min(1, dd / 60)) : 0;
-    return `<div class="qbike"><button type="button" class="tp qp" data-open="${esc(u.id)}"><span><span style="font-size:20px;font-weight:500;letter-spacing:-.6px;display:flex;align-items:center;gap:8px"><img src="${im('iconos/birrete')}" alt="" style="width:34px;height:34px;object-fit:contain">${esc(u.name)}</span><span class="qs13" style="display:block">${ex ? `${esc(ex.t || 'Examen')} · ${exCuando(ex).toLowerCase()}` : `${notas} ${notas === 1 ? 'nota' : 'notas'} · ${cl.length} ${cl.length === 1 ? 'clase' : 'clases'} hoy`}</span></span>${ex || nx ? `<span class="qchip qchipx" ${ex ? 'data-ex="0"' : `data-subj="${esc(nx.title.trim())}"`} style="height:32px;background:var(--qrow)">${ic('doc')}<span class="qell">${esc(ex ? ex.t || 'Examen' : nx.title)}</span></span>` : ''}</button>
+    return `<div class="qbike"><button type="button" class="tp qp" data-open="${esc(u.id)}"><span><span style="font-size:20px;font-weight:500;letter-spacing:-.6px;display:flex;align-items:center;gap:8px"><img src="${im('iconos/birrete')}" alt="" style="width:34px;height:34px;object-fit:contain">${esc(u.name)}</span><span class="qs13" style="display:block">${ex ? `${esc(exNom(ex))} · ${exCuando(ex).toLowerCase()}` : `${notas} ${notas === 1 ? 'nota' : 'notas'} · ${cl.length} ${cl.length === 1 ? 'clase' : 'clases'} hoy`}</span></span>${ex || nx ? `<span class="qchip qchipx" ${ex ? 'data-ex="0"' : `data-subj="${esc(nx.title.trim())}"`} style="height:32px;background:var(--qrow)">${ic('doc')}<span class="qell">${esc(ex ? exTipo(ex) : nx.title)}</span></span>` : ''}</button>
     <div class="pn"><button type="button" class="qp" data-open="${esc(u.id)}"><img src="${im('carpetas/carpeta-azul')}" alt="" style="width:128px;height:108px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))"></button>
-    <button type="button" class="qp" ${ex ? 'data-ex="0" aria-label="Ver el próximo examen"' : 'data-act="hor" aria-label="Ver el horario"'}><div class="qdial"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qline)" stroke-width="5"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qtext)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(L * frac).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1">${ex ? `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${dd}</b><span class="qs13">${dd === 1 ? 'día' : 'días'}</span>` : `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${cl.length}</b><span class="qs13">clases</span>`}</div></div></div></button></div></div>`;
+    <button type="button" class="qp" ${ex ? 'data-ex="0" aria-label="Ver el próximo examen"' : 'data-act="hor" aria-label="Ver el horario"'}>${ex ? ruleta(dd, luzDias(dd)) : ruleta(cl.length, 0, 'clases')}</button></div></div>`;
   }
   if (k.startsWith('sec:')) { const it = S.home.items[k.slice(4)]; return it ? square(it) : ''; }
   if (k === 'secciones') {
@@ -557,10 +567,10 @@ function bandeja(){
 }
 function uniM(it){
   const sueltas = notesIn(it.id, '').filter(e => !sk(e.subj)), sf = subsIn(it.id, '').filter(e => !sk(e.subj)), subs = uniSubjects();
-  return `<div class="qstack">${examHero()}
+  return `<div class="qstack">${examHero()}${examList(6, '', 1)}
   <div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Asignaturas</b><span>${subs.length || ''}</span></div>
   <div class="qfold">${subs.map((s, i) => `<button type="button" class="qp" data-subj="${esc(s.name)}"><img src="${carpeta(s.col || FOLD_KEYS[i % 8])}" alt=""><div class="qt15" style="margin-top:6px">${esc(s.name)}</div><div class="qs13">${esc(subjSub(s))}</div></button>`).join('')}<button type="button" class="qadd qp" data-act="uclass">${ic('plus')}<span class="qs13" style="margin:0">Añadir asignatura</span></button></div>
-  ${examList(8)}${widget('clases')}${cuatriInv()}${apuntesCard(it)}${profsCard(it)}
+  ${examenes() && examenes().list.length ? '' : examList()}${widget('clases')}${cuatriInv()}${apuntesCard(it)}${profsCard(it)}
   ${sueltas.length || sf.length ? `<div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Sin asignatura</b><span>${sueltas.length + sf.length}</span></div>${sf.length ? `<div class="qfold">${sf.map((x, i) => foldCard(it.id, x, i)).join('')}</div>` : ''}${sueltas.map(noteCard).join('')}` : ''}</div>`;
 }
 /* ---------- asignaturas ---------- */
@@ -611,8 +621,8 @@ const cuatriInv = () => { const s = semestre(), n = Math.round(s.p * 24); return
 // El examen que toca, con los días que quedan: toda la tarjeta lo abre. Con una asignatura, solo los suyos.
 function examHero(subj = ''){
   const all = (examenes() || { list: [] }).list, x = subj ? subjData(subj).exs[0] : all.length ? { ev: all[0], i: 0 } : null; if (!x) return '';
-  const dd = exDias(x.ev), L = 2 * Math.PI * 42, d = new Date(evDay0(x.ev) + 'T12:00');
-  return `<button type="button" class="qcard qp qhero" data-ex="${x.i}"><span class="qg"><span class="qs13" style="display:block;margin:0">${exTipo(x.ev) === 'Entrega' ? 'Próxima entrega' : 'Próximo examen'}</span><span style="display:block;font-size:20px;font-weight:500;letter-spacing:-.6px;margin-top:3px">${esc(x.ev.t || 'Examen')}</span><span class="qs13" style="display:block;margin-top:4px">${DIA_L[d.getDay()]} ${d.getDate()} de ${MESES[d.getMonth()]}${x.ev.loc ? '<br>' + esc(x.ev.loc) : ''}</span></span><span class="qdial"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><span class="face"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qline)" stroke-width="5"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qtext)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(L * Math.max(.04, 1 - Math.min(1, dd / 60))).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><span style="text-align:center;line-height:1"><b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${dd}</b><span class="qs13">${dd === 1 ? 'día' : 'días'}</span></span></span></span></button>`;
+  const dd = exDias(x.ev), tipo = exTipo(x.ev);
+  return `<button type="button" class="qcard qp qhero" data-ex="${x.i}"><span class="qg"><span class="qs13" style="display:block;margin:0">${dd > 1 ? `Quedan ${dd} días` : dd ? 'Es mañana' : 'Es hoy'}</span><span class="qhn2">${esc(subj ? exTit(x.ev) : exNom(x.ev))}</span><span class="qs13" style="display:block;margin-top:5px">${tipo} · ${exFecha(x.ev)}${x.ev.loc ? '<br>' + esc(x.ev.loc) : ''}</span></span>${ruleta(dd, luzDias(dd))}</button>`;
 }
 const apCard = (n, d) => `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/libreta')}" alt="">Dónde están los apuntes</span></div>${d.aps.length ? d.aps.map(e => (d.aps.length > 1 ? `<div class="qs13" style="padding:4px 8px">${esc(e.title)}</div>` : '') + apSeg(e)).join('') : apSeg(null, n)}</div>`;
 function asigM(it, n){
@@ -661,8 +671,6 @@ function dirigir(it){
 }
 
 /* ================= SECCIONES · ordenador (como la versión 3) ================= */
-let TICKS = ''; for (let i = 0; i < 64; i++) { const a = i / 64 * 2 * Math.PI - Math.PI / 2; TICKS += `<line x1="${(50 + 43 * Math.cos(a)).toFixed(2)}" y1="${(50 + 43 * Math.sin(a)).toFixed(2)}" x2="${(50 + 48 * Math.cos(a)).toFixed(2)}" y2="${(50 + 48 * Math.sin(a)).toFixed(2)}"/>`; }
-TICKS = `<g stroke="var(--qfaint)" stroke-width=".9" stroke-linecap="round" opacity=".7">${TICKS}</g>`;
 function dHead(it, title, sub, chips, btn, img){
   return `<div class="qgp qdh"><div><h1><img src="${img || secImg(it)}" alt="">${esc(title)}</h1>${sub ? `<div class="qsubt">${esc(sub)}</div>` : ''}</div><div class="qacts">${chips.map(([i, t]) => `<span class="qpc">${ic(i)}${esc(t)}</span>`).join('')}${btn || ''}<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button></div></div>`;
 }
@@ -681,19 +689,18 @@ function cuatriPanel(){
 }
 function clasePanel(uid){
   const { cl, nx } = clasesHoy(), now = new Date();
-  const mins = nx ? (+nx.hs.slice(0, 2) * 60 + +nx.hs.slice(3)) - (now.getHours() * 60 + now.getMinutes()) : 0, L = 2 * Math.PI * 36, fr = nx ? Math.max(.04, Math.min(1, 1 - Math.max(0, mins) / 240)) : 0;
+  const mins = nx ? (+nx.hs.slice(0, 2) * 60 + +nx.hs.slice(3)) - (now.getHours() * 60 + now.getMinutes()) : 0, f = nx ? Math.max(.1, Math.min(1, 1 - Math.max(0, mins) / 240)) : 0;
   return `<div class="qgp qdp" style="align-items:center;justify-content:space-between"><div class="qtt2" style="align-self:stretch">Próxima clase</div>
-  <div class="qbd"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100">${TICKS}<circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtrack)" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtext)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(L * fr).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1">${nx ? (mins <= 0 ? `<div style="font-size:34px;font-weight:500;letter-spacing:-1.2px">Ahora</div>` : mins < 60 ? `<div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${mins}</div><div class="qs13" style="margin-top:4px">minutos</div>` : `<div style="font-size:40px;font-weight:500;letter-spacing:-1.5px">${esc(nx.hs)}</div><div class="qs13" style="margin-top:4px">hoy</div>`) : `<div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${cl.length}</div><div class="qs13" style="margin-top:4px">clases hoy</div>`}</div></div></div>
+  ${nx ? (mins <= 0 ? ruleta('Ahora', 1, '', 'gr') : mins < 60 ? ruleta(mins, f, 'min', 'gr') : ruleta(nx.hs, f, '', 'gr')) : ruleta(cl.length, 0, 'clases hoy', 'gr')}
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${nx ? `<span class="qpc s">${ic('doc')}${esc(nx.title)}${nx.room ? ' · ' + esc(nx.room) : ''}</span>` : `<span class="qpc s">${ic('clock')}Sin más clases hoy</span>`}<button type="button" class="qpc s qp" data-act="hor">${ic('arrow')}Ver horario</button></div></div>`;
 }
 function examPanel(uid){
   const ex = (examenes() || { list: [] }).list[0];
   if (!ex) return clasePanel(uid);
-  const sj = subjMatch(ex.t)[0] || '';
-  const dd = exDias(ex), L = 2 * Math.PI * 36, fr = Math.max(.04, 1 - Math.min(1, dd / 60));
-  return `<div class="qgp qdp" style="align-items:center;justify-content:space-between"><div class="qtt2" style="align-self:stretch">${exTipo(ex) === 'Entrega' ? 'Próxima entrega' : 'Próximo examen'}</div>
-  <button type="button" class="qbd qp" data-ex="0" aria-label="Ver el examen"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100">${TICKS}<circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtrack)" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtext)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(L * fr).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1"><div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${dd}</div><div class="qs13" style="margin-top:4px">${dd === 1 ? 'día' : 'días'}</div></div></div></button>
-  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="qpc s qp" data-ex="0">${ic('doc')}<span class="qell" style="max-width:180px">${esc(ex.t || 'Examen')}</span></button>${sj ? `<button type="button" class="qpc s qp" data-subj="${esc(sj)}">${ic('arrow')}Ir a la asignatura</button>` : ''}</div></div>`;
+  const sj = subjMatch(ex.t)[0] || '', dd = exDias(ex);
+  return `<div class="qgp qdp" style="align-items:center;justify-content:space-between"><div class="qtt2" style="align-self:stretch">${dd > 1 ? `Quedan ${dd} días` : dd ? 'Es mañana' : 'Es hoy'}</div>
+  <button type="button" class="qp" data-ex="0" aria-label="${esc(exNom(ex))}: ${exCuando(ex).toLowerCase()}. Ver el examen">${ruleta(dd, luzDias(dd), '', 'gr')}</button>
+  <div style="text-align:center"><div style="font-size:20px;font-weight:500;letter-spacing:-.5px">${esc(exNom(ex))}</div><div class="qs13">${exTipo(ex)} · ${exFecha(ex)}</div>${sj ? `<button type="button" class="qpc s qp" data-subj="${esc(sj)}" style="margin-top:12px">${ic('arrow')}Ir a la asignatura</button>` : ''}</div></div>`;
 }
 function grupo(gid){
   const g = S.home.items[gid]; if (!g) return '';

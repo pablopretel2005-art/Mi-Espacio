@@ -147,10 +147,6 @@ html.light:not(.sbdef) body::before{display:none}
 .qbike .pn{display:flex;gap:6px;margin-top:6px}
 .qbike .pn>*{flex:1 1 0;min-width:0;display:grid;place-items:center;padding:12px;background:var(--qinner)}
 .qbike .pn>:first-child{border-radius:10px 10px 10px 27px}.qbike .pn>:last-child{border-radius:10px 10px 27px 10px}
-.qdial{width:128px;height:128px;position:relative;display:grid;place-items:center;flex:none}
-.qdial>img{position:absolute;left:-7%;top:-6%;width:114%;height:114%;object-fit:contain;pointer-events:none}
-.qdial .face{width:88px;height:88px;border-radius:50%;background:var(--qrow);position:relative;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--qline)}
-.qdial svg{position:absolute;inset:4px;width:calc(100% - 8px);height:calc(100% - 8px)}
 .qwt{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:500;color:var(--qtext)}
 .qwt img{width:30px;height:30px;object-fit:contain}
 .qctl{position:absolute;top:-16px;right:8px;display:none;gap:5px;z-index:3}
@@ -281,10 +277,6 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 .qpills{position:relative;display:flex;gap:5px;padding-top:24px}
 .qpills span{flex:1;height:34px;border-radius:99px}
 .qpills b{position:absolute;top:0;height:26px;padding:0 10px;display:flex;align-items:center;border-radius:99px;background:var(--qrow);box-shadow:inset 0 0 0 1px var(--qline),0 2px 8px rgba(0,0,0,.1);font-size:13px;font-weight:600;transform:translateX(-50%)}
-.qbd{width:200px;height:200px;position:relative;display:grid;place-items:center;flex:none;align-self:center}
-.qbd>img{position:absolute;left:-14%;top:-12%;width:128%;height:128%;object-fit:contain;pointer-events:none}
-.qbd .face{width:142px;height:142px;transform:translateY(-6px);border-radius:50%;background:var(--qrow);position:relative;display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--qline)}
-.qbd svg{position:absolute;inset:6px;width:calc(100% - 12px);height:calc(100% - 12px)}
 .qact{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:22px;background:var(--qrow);text-align:left;width:100%}
 .qact img{width:38px;height:38px;object-fit:contain;flex:none}
 .qact .tx{flex:1;min-width:0;font-size:13px;color:var(--qsub)}
@@ -324,7 +316,6 @@ html.qdesk,html.qdesk body{background:#000!important}
 .qrow.qghost{background:transparent;color:var(--qsub)!important;font-size:14px}.qrow.qghost .ni{width:17px;height:17px}
 .qini{width:40px;height:40px;border-radius:50%;background:var(--qtrack);display:grid;place-items:center;font-size:14px;font-weight:500;flex:none}.qini .ni{width:18px;height:18px}
 .qhero{display:flex!important;align-items:center;gap:12px;width:100%;text-align:left;padding:16px 16px 16px 20px!important}
-.qhero .qdial,.qhero .face{display:grid}
 .qrow>.ni{width:17px;height:17px;color:var(--qsub);flex:none}
 .qec{width:4px;height:30px;border-radius:4px;flex:none}
 .qdl [data-ex],.qdl [data-more]{cursor:pointer}
@@ -372,3 +363,28 @@ html.qdesk,html.qdesk body{background:#000!important}
 .qasa{width:48px;height:44px;display:grid;place-items:center;color:var(--qsub)!important;cursor:grab;touch-action:none;flex:none}
 .qord.lifted .qasa{cursor:grabbing}
 .qd .qchips{margin:0 -14px;padding-left:14px;padding-right:14px}
+
+/* ruleta: la luz va dibujada (sin filtros, para que el iPhone no sufra) dentro del aro de cristal */
+@property --a{syntax:"<angle>";inherits:true;initial-value:0deg}
+.qrul{--s:132px;--luz:255,176,0;--nuc:255,226,120;position:relative;display:grid;place-items:center;width:var(--s);height:var(--s);flex:none}
+.qrul.gr{--s:210px;margin:4px 0 10px}
+.qrul>img{position:absolute;left:-2.2%;top:-2.2%;width:104.8%;max-width:none;height:auto;pointer-events:none}
+.qluz,.qhalo{position:absolute;inset:0;border-radius:50%;pointer-events:none}
+.qluz{--m:radial-gradient(closest-side,transparent 56%,rgba(0,0,0,.35) 68%,rgba(0,0,0,.95) 80%,rgba(0,0,0,.45) 91%,transparent 100%);
+  background:conic-gradient(from calc(var(--e) * -.5),rgba(var(--luz),0),rgb(var(--luz)) var(--e),rgb(var(--luz)) calc(var(--a) - var(--e)*.6),rgba(var(--luz),0) calc(var(--a) + var(--e)*.6));
+  -webkit-mask-image:var(--m);mask-image:var(--m);mix-blend-mode:screen;opacity:calc(.6 + .4*var(--f))}
+.qluz.nuc{--luz:var(--nuc);--m:radial-gradient(closest-side,transparent 68%,rgba(0,0,0,.35) 75%,#000 81%,rgba(0,0,0,.35) 87%,transparent 94%);opacity:calc(.3 + .6*var(--f))}
+.qhalo{inset:-16%;background:radial-gradient(closest-side,rgba(var(--luz),.5) 62%,rgba(var(--luz),0) 100%);opacity:calc(.1 + .6*var(--f)*var(--f))}
+.qrul.llena .qluz{background:rgb(var(--luz))}
+html.light .qrul{--luz:255,190,0;--nuc:255,232,130}
+html.light .qluz{mix-blend-mode:normal}
+.qnum{position:relative;text-align:center;line-height:1;color:var(--qtext)}
+.qnum b{display:block;font-size:calc(var(--s)*.27);font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
+.qnum.lar b{font-size:calc(var(--s)*.18)}
+.qnum small{display:block;margin-top:4px;font-size:12.5px;color:var(--qsub)}
+.enc .qluz,.enc .qhalo{animation:qluz 1.3s var(--qe) both}
+@keyframes qluz{from{--a:0deg;opacity:0}}
+.qhn2{display:block;margin-top:3px;font-size:21px;font-weight:500;letter-spacing:-.6px;line-height:1.15;overflow-wrap:anywhere}
+.qdd2{width:46px;flex:none;text-align:center;line-height:1}
+.qdd2 b{display:block;font-size:23px;font-weight:500;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
+.qdd2 small{display:block;margin-top:3px;font-size:12px;color:var(--qsub)}

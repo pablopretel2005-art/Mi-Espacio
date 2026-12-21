@@ -20,6 +20,7 @@ Versión 3 «Carpetas de cristal»: Inter, telas de fondo, tarjetas translúcida
 - Barra: Inicio, Buscar, Crear (+), Hoy, Ajustes.
 - Hoy: clases, calendario, exámenes y recordatorios de 7 días, y «Más adelante».
 - Universidad: las asignaturas no se guardan como tales; salen del título de las clases y del campo `subj` de notas, carpetas (`t:'sub'`) y profesores. Los exámenes vienen de Google Calendar y se emparejan por el nombre (`subjMatch`).
+- Ruleta de los días (`ruleta()`): el cristal con una luz amarilla dentro, dibujada con CSS. Crece según se acerca la fecha: un punto a 60 días o más, el anillo entero el mismo día. Solo lleva el número; la asignatura y la fecha van al lado.
 - Pantalla que aún usa el diseño antiguo dentro del marco: el editor de notas. Los formularios (gasto, título de Por ver, personas…) son los del motor con los colores nuevos.
 - Finanzas: las gráficas las calcula el motor (`monthsChart`, `daysChart`); `grafica()` solo cambia el marco y los colores. «Te quedan» descuenta lo pendiente de cobrar este mes.
 - Reordenar (`ordenar()`): se arrastra por el asa. Vale para listas, hábitos, textos, Dirigir y las secciones del Inicio («Ordenar el Inicio» › «Ordenar tus secciones»). Los recordatorios con hora van siempre por hora.
@@ -30,5 +31,4 @@ Versión 3 «Carpetas de cristal»: Inter, telas de fondo, tarjetas translúcida
 - Decidir si teoría y problemas de una asignatura se juntan.
 - Micrófono (dictado): falla.
 - Flecha de Dirigir: Pablo hará la imagen con Gemini; recortar, 8 colores y comprimir.
-- Animación de la ruleta, al final y aparte.
 - Al terminar: pasar `/nuevo/` a la dirección principal y borrar la versión anterior.
