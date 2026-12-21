@@ -66,6 +66,11 @@ function vib(p = [10]){ if (!vibOn()) return; try { if (navigator.vibrate) { nav
 const root = document.createElement('div'); root.className = 'q'; root.id = 'q';
 root.innerHTML = `<div class="qf" id="qf"><div class="qtela" id="qtela"></div><div class="qvelo"></div><aside class="qside" id="qside"></aside><div class="qmain" id="qmain"><div class="qview" id="qview"></div></div><div id="qold"><div class="qbg" id="qbg"></div><div class="qbv"></div></div><nav class="qnav" id="qnav"></nav></div>`;
 document.body.prepend(root);
+// Alto real de la pantalla: en el iPhone, como app de la pantalla de inicio, 100vh se queda corto
+// (le resta la barra de estado) y dejaba una franja negra abajo. Se mide y se ajusta a mano.
+function fitH(){ let h = window.innerHeight; try { if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) h = Math.max(h, screen.height); } catch (e) {} document.documentElement.style.setProperty('--qvh', h + 'px'); }
+fitH(); window.addEventListener('resize', fitH); window.addEventListener('orientationchange', () => setTimeout(fitH, 300));
+if (window.visualViewport) visualViewport.addEventListener('resize', fitH);
 const $q = s => root.querySelector(s), $$q = s => [...root.querySelectorAll(s)];
 const view = $q('#qview'), nav = $q('#qnav'), side = $q('#qside'), oldBox = $q('#qold');
 oldBox.append($('#app'));

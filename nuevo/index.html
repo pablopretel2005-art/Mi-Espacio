@@ -1064,7 +1064,7 @@ html.light:not(.sbdef) body::before{display:none}
 #dock{display:none!important}
 #app #sHome{visibility:hidden}
 /* ---------- marco ---------- */
-.q{position:fixed;left:0;right:0;top:0;height:100vh;height:100lvh;z-index:5;color:var(--qtext);font-family:var(--font);-webkit-font-smoothing:antialiased}
+.q{position:fixed;left:0;right:0;top:0;height:var(--qvh,100vh);z-index:5;color:var(--qtext);font-family:var(--font);-webkit-font-smoothing:antialiased}
 :where(.q) button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :where(.q) input,:where(.q) textarea{font:inherit;color:inherit}
 .qf{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 6px);bottom:0;border-radius:38px 38px 0 0;overflow:hidden;overflow:clip;background:var(--qpage);isolation:isolate}
@@ -1202,7 +1202,7 @@ html.light:not(.sbdef) body::before{display:none}
 .qctl button{width:32px;height:32px;border-radius:50%;background:var(--qsel)!important;color:var(--qselt)!important;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .qctl .ni{width:16px;height:16px;stroke-width:2.4}
 /* ---------- barra de abajo (móvil) ---------- */
-.qnav{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.14);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);transition:transform .5s var(--qs);z-index:20}
+.qnav{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.14);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);transition:transform .5s var(--qs);z-index:20}
 .qnav.qup{z-index:45}
 .qnav.hide{transform:translateX(-50%) translateY(130px)}
 .qnav .qtb{width:58px;height:50px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--qsub)!important;transition:background-color .25s,color .25s}
@@ -1215,9 +1215,9 @@ html:not(.light) .qnav .qtb.on{background:rgba(255,255,255,.12)}
 .qnav .bb .ni{position:relative;width:22px;height:22px;stroke-width:2.4;transition:transform .45s var(--qs);color:var(--qtext)}
 .qnav .qadd.open .ni{transform:rotate(45deg)}
 /* ---------- hojas, menús ---------- */
-.qscrim{position:fixed;inset:0;background:rgba(0,0,0,.24);opacity:0;transition:opacity .3s;z-index:40}
+.qscrim{position:absolute;inset:0;background:rgba(0,0,0,.24);opacity:0;transition:opacity .3s;z-index:40}
 .qscrim.show{opacity:1}
-.qsheet{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-height:88%;overflow:auto;border-radius:34px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 -10px 40px rgba(0,0,0,.18);padding:10px 18px 22px;transform:translateY(110%);transition:transform .5s var(--qs);z-index:41}
+.qsheet{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-height:88%;overflow:auto;border-radius:34px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 -10px 40px rgba(0,0,0,.18);padding:10px 18px 22px;transform:translateY(110%);transition:transform .5s var(--qs);z-index:41}
 .qsheet.show{transform:none}
 .qgrab{width:38px;height:5px;border-radius:9px;background:var(--qline);margin:0 auto 12px}
 .qshh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -6717,6 +6717,11 @@ function vib(p = [10]){ if (!vibOn()) return; try { if (navigator.vibrate) { nav
 const root = document.createElement('div'); root.className = 'q'; root.id = 'q';
 root.innerHTML = `<div class="qf" id="qf"><div class="qtela" id="qtela"></div><div class="qvelo"></div><aside class="qside" id="qside"></aside><div class="qmain" id="qmain"><div class="qview" id="qview"></div></div><div id="qold"><div class="qbg" id="qbg"></div><div class="qbv"></div></div><nav class="qnav" id="qnav"></nav></div>`;
 document.body.prepend(root);
+// Alto real de la pantalla: en el iPhone, como app de la pantalla de inicio, 100vh se queda corto
+// (le resta la barra de estado) y dejaba una franja negra abajo. Se mide y se ajusta a mano.
+function fitH(){ let h = window.innerHeight; try { if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) h = Math.max(h, screen.height); } catch (e) {} document.documentElement.style.setProperty('--qvh', h + 'px'); }
+fitH(); window.addEventListener('resize', fitH); window.addEventListener('orientationchange', () => setTimeout(fitH, 300));
+if (window.visualViewport) visualViewport.addEventListener('resize', fitH);
 const $q = s => root.querySelector(s), $$q = s => [...root.querySelectorAll(s)];
 const view = $q('#qview'), nav = $q('#qnav'), side = $q('#qside'), oldBox = $q('#qold');
 oldBox.append($('#app'));
