@@ -211,6 +211,14 @@ function inicio(){
 const COL8 = ['#7fd1ae', '#8fb8ef', '#f3a98c', '#b9a7f0', '#ecd38b', '#f0a6c8', '#9ad0e6', '#c7c7cc'];
 const catName = c => { const x = CATS.find(z => z.k === c); return x ? x.n : cap(c || 'otros'); };
 function semestre(now = new Date()){ const y = now.getFullYear(), c2 = cuatNow(now) === '2'; const a = c2 ? new Date(y, 1, 1) : new Date(now.getMonth() >= 7 ? y : y - 1, 8, 10), b = c2 ? new Date(y, 5, 30) : new Date(now.getMonth() >= 7 ? y + 1 : y, 0, 31); return { a, b, c2, p: Math.max(0, Math.min(1, (now - a) / (b - a))) }; }
+function examenes(){ const u = ofKind('uni')[0]; if (!u) return null; try { if (!V3._calAsked) { V3._calAsked = 1; Cal.maybe(); } } catch (e) {} const c = uniCal(u); if (!c || !c.found || !c.ev) return { u, list: [], ok: !!c }; return { u, ok: true, list: c.ev.filter(ev => evDay1(ev) >= hoyS()) }; }
+const exDias = ev => Math.max(0, relDays(evDay0(ev)));
+const exCuando = ev => { const n = exDias(ev); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`; };
+function examList(max = 6){
+  const x = examenes(); if (!x) return '';
+  const l = x.list.slice(0, max);
+  return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">Próximos exámenes</span><span>${x.list.length || ''}</span></div><div class="qrows">${l.length ? l.map((ev, i) => { const d = new Date(evDay0(ev) + 'T12:00'); return `<button type="button" class="qrow qp" data-ex="${i}"><span style="width:44px;text-align:center;flex:none;line-height:1.05"><b style="display:block;font-size:20px;font-weight:500">${d.getDate()}</b><span class="qs13" style="margin:0">${MESES[d.getMonth()].slice(0, 3)}</span></span><span class="qg"><span class="qt15 qell" style="display:block">${esc(ev.t || '(Sin título)')}</span><span class="qs13" style="display:block">${esc(ev.loc || (ev.all ? 'Todo el día' : new Date(ev.s).toLocaleTimeString('es-ES', { hour: '2-digit', minute: '2-digit' })))}</span></span><span class="qpc s" style="flex:none">${exCuando(ev)}</span></button>`; }).join('') : `<div class="qs13" style="padding:4px 8px 8px">${x.ok ? 'No hay nada próximo en tu calendario «Universidad».' : 'Buscando tu calendario de Google…'}</div>`}</div></div>`;
+}
 function clasesHoy(){ const now = new Date(), dow = ((now.getDay() + 6) % 7) + 1, hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`; const cl = allClasses(cuatNow()).filter(e => e.dow === dow).sort((a, b) => a.hs.localeCompare(b.hs)); return { cl, nx: cl.find(e => e.he > hm), hm }; }
 function widget(k){
   const hoy = hoyS(), now = new Date();
@@ -227,12 +235,11 @@ function widget(k){
   }
   if (k === 'uni') {
     const u = ofKind('uni')[0]; if (!u) return '';
-    const { cl, nx, hm } = clasesHoy(), notas = ents(u.id).filter(e => !e.t).length;
-    const mins = nx ? (+nx.hs.slice(0, 2) * 60 + +nx.hs.slice(3)) - (now.getHours() * 60 + now.getMinutes()) : 0;
-    const L = 2 * Math.PI * 42, frac = nx ? Math.max(.04, Math.min(1, 1 - Math.max(0, mins) / 240)) : 0;
-    return `<div class="qbike"><button type="button" class="tp qp" data-open="${esc(u.id)}"><span><span style="font-size:20px;font-weight:500;letter-spacing:-.6px;display:flex;align-items:center;gap:8px"><img src="${im('iconos/birrete')}" alt="" style="width:34px;height:34px;object-fit:contain">${esc(u.name)}</span><span class="qs13" style="display:block">${notas} ${notas === 1 ? 'nota' : 'notas'} · ${cl.length} ${cl.length === 1 ? 'clase' : 'clases'} hoy</span></span>${nx ? `<span class="qchip" style="height:32px;background:var(--qrow)">${ic('doc')}${esc(nx.title)}</span>` : ''}</button>
+    const { cl, nx } = clasesHoy(), notas = ents(u.id).filter(e => !e.t).length, ex = (examenes() || { list: [] }).list[0], dd = ex ? exDias(ex) : 0;
+    const L = 2 * Math.PI * 42, frac = ex ? Math.max(.04, 1 - Math.min(1, dd / 60)) : 0;
+    return `<div class="qbike"><button type="button" class="tp qp" data-open="${esc(u.id)}"><span><span style="font-size:20px;font-weight:500;letter-spacing:-.6px;display:flex;align-items:center;gap:8px"><img src="${im('iconos/birrete')}" alt="" style="width:34px;height:34px;object-fit:contain">${esc(u.name)}</span><span class="qs13" style="display:block">${ex ? `${esc(ex.t || 'Examen')} · ${exCuando(ex).toLowerCase()}` : `${notas} ${notas === 1 ? 'nota' : 'notas'} · ${cl.length} ${cl.length === 1 ? 'clase' : 'clases'} hoy`}</span></span>${ex || nx ? `<span class="qchip qchipx" style="height:32px;background:var(--qrow)">${ic('doc')}<span class="qell">${esc(ex ? ex.t || 'Examen' : nx.title)}</span></span>` : ''}</button>
     <div class="pn"><button type="button" class="qp" data-open="${esc(u.id)}"><img src="${im('carpetas/carpeta-azul')}" alt="" style="width:128px;height:108px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))"></button>
-    <div><div class="qdial"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qline)" stroke-width="5"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qtext)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(L * frac).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1">${nx ? (mins <= 0 ? `<b style="font-size:18px;font-weight:500">Ahora</b>` : mins < 60 ? `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${mins}</b><span class="qs13">min</span>` : `<b style="display:block;font-size:26px;font-weight:500;letter-spacing:-1px">${esc(nx.hs)}</b><span class="qs13">próxima</span>`) : `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${cl.length}</b><span class="qs13">clases</span>`}</div></div></div></div></div></div>`;
+    <div><div class="qdial"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qline)" stroke-width="5"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qtext)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(L * frac).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1">${ex ? `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${dd}</b><span class="qs13">${dd === 1 ? 'día' : 'días'}</span>` : `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${cl.length}</b><span class="qs13">clases</span>`}</div></div></div></div></div></div>`;
   }
   if (k === 'secciones') {
     if (isDesk()) return `<div class="qcard"><div class="qlbl"><span>Tus secciones</span></div><div class="qfold" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${topItems().map(it => `<button type="button" class="qp" data-open="${esc(it.id)}" style="background:var(--qinner);box-shadow:none"><img src="${secImg(it)}" alt="" style="height:64px"><div class="qt15" style="margin-top:6px">${esc(it.name)}</div><div class="qs13">${esc(it.desc || '')}</div></button>`).join('')}</div></div>`;
@@ -352,7 +359,7 @@ function bandeja(){
 function uniM(it){
   const { cl } = clasesHoy(), s = semestre(), n = Math.round(s.p * 24);
   const ns = notesIn(it.id).slice(0, 6);
-  return `<div class="qstack">${widget('uni')}<button type="button" class="qinv qp" data-oldf="${esc(it.id)}"><div style="display:flex;justify-content:space-between;font-size:16px;font-weight:500;margin-bottom:14px"><span>Cuatrimestre</span><span>${Math.round(s.p * 100)}%</span></div><div class="qdots">${Array.from({ length: 24 }, (_, i) => `<span class="${i < n ? '' : 'off'}"></span>`).join('')}</div></button>${widget('clases')}
+  return `<div class="qstack">${widget('uni')}<button type="button" class="qinv qp" data-oldf="${esc(it.id)}"><div style="display:flex;justify-content:space-between;font-size:16px;font-weight:500;margin-bottom:14px"><span>Cuatrimestre</span><span>${Math.round(s.p * 100)}%</span></div><div class="qdots">${Array.from({ length: 24 }, (_, i) => `<span class="${i < n ? '' : 'off'}"></span>`).join('')}</div></button>${examList(8)}${widget('clases')}
   <button type="button" class="qbtn alt qp" data-oldf="${esc(it.id)}" style="width:100%">Horario, profesores, apuntes y enlaces</button>
   ${ns.length ? `<div class="qlbl" style="margin-top:4px"><span>Últimas notas</span></div>${ns.map(noteCard).join('')}` : ''}
   <div class="qcenter"><button type="button" class="qbtn qp" data-act="newnote" data-f="${esc(it.id)}" data-c="">${ic('plus')}Nueva nota</button></div></div>`;
@@ -384,6 +391,14 @@ function clasePanel(uid){
   <div class="qbd"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100">${TICKS}<circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtrack)" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtext)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(L * fr).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1">${nx ? (mins <= 0 ? `<div style="font-size:34px;font-weight:500;letter-spacing:-1.2px">Ahora</div>` : mins < 60 ? `<div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${mins}</div><div class="qs13" style="margin-top:4px">minutos</div>` : `<div style="font-size:40px;font-weight:500;letter-spacing:-1.5px">${esc(nx.hs)}</div><div class="qs13" style="margin-top:4px">hoy</div>`) : `<div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${cl.length}</div><div class="qs13" style="margin-top:4px">clases hoy</div>`}</div></div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center">${nx ? `<span class="qpc s">${ic('doc')}${esc(nx.title)}${nx.room ? ' · ' + esc(nx.room) : ''}</span>` : `<span class="qpc s">${ic('clock')}Sin más clases hoy</span>`}<button type="button" class="qpc s qp" data-oldf="${esc(uid)}">${ic('arrow')}Ver horario</button></div></div>`;
 }
+function examPanel(uid){
+  const ex = (examenes() || { list: [] }).list[0];
+  if (!ex) return clasePanel(uid);
+  const dd = exDias(ex), L = 2 * Math.PI * 36, fr = Math.max(.04, 1 - Math.min(1, dd / 60));
+  return `<div class="qgp qdp" style="align-items:center;justify-content:space-between"><div class="qtt2" style="align-self:stretch">Próximo examen</div>
+  <div class="qbd"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100">${TICKS}<circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtrack)" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtext)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(L * fr).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1"><div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${dd}</div><div class="qs13" style="margin-top:4px">${dd === 1 ? 'día' : 'días'}</div></div></div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="qpc s qp" data-ex="0">${ic('doc')}<span class="qell" style="max-width:180px">${esc(ex.t || 'Examen')}</span></button><button type="button" class="qpc s qp" data-oldf="${esc(uid)}">${ic('arrow')}Ver apuntes</button></div></div>`;
+}
 function uniSubjects(){ const u = ofKind('uni')[0]; if (!u) return []; const set = new Map(); for (const e of ents(u.id)) { const n = (e.t === 'class' ? e.title : e.subj || '').trim(); if (n && !set.has(n.toLowerCase())) set.set(n.toLowerCase(), { name: n, col: e.col }); } return [...set.values()]; }
 function dSec(id, sub){
   const it = S.home.items[id]; if (!it) return '';
@@ -394,7 +409,7 @@ function dSec(id, sub){
     const subjCards = subs.map((s, i) => { const n = ents(id).filter(e => (e.subj || '').toLowerCase() === s.name.toLowerCase() || (e.t === 'class' && e.title.toLowerCase() === s.name.toLowerCase())).length; return `<button type="button" class="qgp qfc qp" data-oldf="${esc(id)}"><img src="${carpeta(s.col || FOLD_KEYS[i % 8])}" alt="" draggable="false"><div class="nm">${esc(s.name)}</div><span class="qpc s">${ic('doc')}${n} ${n === 1 ? 'cosa' : 'cosas'}</span></button>`; }).join('');
     return `<div class="qdsec">${dHead(it, it.name, it.desc || '', [['doc', notas + (notas === 1 ? ' nota' : ' notas')], ['clock', cl.length + (cl.length === 1 ? ' clase hoy' : ' clases hoy')], ['bell', hoyN + ' hoy']], btn('Nueva nota', `data-act="newnote" data-f="${esc(id)}" data-c=""`))}
     <div class="qhn"><span class="lb">Asignaturas · ${subs.length}</span>${subs.length > 3 ? `<span class="ar"><button type="button" data-hs="-1">${ic('back')}</button><button type="button" data-hs="1">${ic('right')}</button></span>` : ''}</div><div class="qhrow">${subjCards}<button type="button" class="qgp qfc qadd qp" data-add="${esc(id)}">${ic('plus')}<span class="nm">Añadir clase o apunte</span></button></div>
-    <div class="qdrow">${cuatriPanel()}${clasePanel(id)}${actividad(id)}</div></div>`;
+    <div class="qdrow">${cuatriPanel()}${examPanel(id)}${examList(6).replace('class="qcard"', 'class="qgp qdp" style="gap:8px;padding:22px 18px"')}</div>${widget('clases') ? `<div class="qdrow two"><div>${widget('clases')}</div>${actividad(id)}</div>` : ''}</div>`;
   }
   if (it.kind === 'notes' && id !== 'bandeja') {
     const subE = sub ? S.entries.get(sub) : null, subs = subsIn(id, sub || ''), ns = notesIn(id, sub || '');
@@ -577,6 +592,7 @@ root.addEventListener('click', ev => {
   if (d.hab) { const [id, k] = d.hab.split(':'); const on = !habitSet(S.entries.get(id) || {}).has(k); b.classList.toggle('on', on); b.classList.toggle('qdn', on); vib(on ? [14, 60, 24] : [10]); toggleHabitDay(id, k); setTimeout(refresh, 450); return; }
   if (d.copy) { vib(); copySnip(d.copy); return; }
   if (d.move) { const [e, to] = d.move.split(':'); mover(e, to); return; }
+  if (d.ex) { vib(); const u = ofKind('uni')[0]; if (u) { S.folder = u.id; examSheet(u, +d.ex); } return; }
   if (d.mov) { vib(); S.folder = cur().id; openMoneyForm({ id: d.mov }); return; }
   if (d.ym) { cur().ym = d.ym; vib(); refresh(); return; }
   if (d.wmv) { const [i, dir] = d.wmv.split(':').map(Number), on = wzConf().on, j = i + dir; if (j < 0 || j >= on.length) return; [on[i], on[j]] = [on[j], on[i]]; wzSet(on); vib(); refresh(); return; }
