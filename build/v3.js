@@ -108,7 +108,7 @@ function tab(v){ exitOld(); wzEdit = false; crearClose(); stack = [{ v }]; S.fol
 function open(id){
   const it = S.home.items[id]; if (!it) return; vib();
   if (it.kind === 'link') { const u = safeUrl(it.url); if (u) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.click(); } return; }
-  if (it.kind === 'group') { openOld(() => openGroup(id)); return; }
+  if (it.kind === 'group') { exitOld(); if (isDesk()) { stack = [{ v: 'grp', id }]; draw('fade'); } else go({ v: 'grp', id }); return; }
   if (it.kind === 'cal') { const u = ofKind('uni')[0]; if (u) open(u.id); return; }
   if (!['notes', 'list', 'money', 'habits', 'copy', 'uni'].includes(it.kind)) { openOld(() => openFolder(id)); return; }
   exitOld();
@@ -186,6 +186,7 @@ function screen(c){
   if (c.v === 'avisos') return avisos();
   if (c.v === 'ajustes') return ajustes();
   if (c.v === 'sec') return isDesk() ? dSec(c.id, c.sub) : mSec(c.id, c.sub);
+  if (c.v === 'grp') return grupo(c.id);
   return '';
 }
 const backBar = (extra = '') => (isDesk() && stack.length < 2) ? '' : `<div class="qtop"><button type="button" class="qrb qp" data-act="back" aria-label="Atrás">${ic('back')}</button><div class="qr">${extra}</div></div>`;
@@ -193,7 +194,7 @@ const backBar = (extra = '') => (isDesk() && stack.length < 2) ? '' : `<div clas
 /* ================= INICIO ================= */
 const WZ_ALL = { semana: 'Semana', cuatri: 'Cuatrimestre', uni: 'Universidad', secciones: 'Tus secciones', recordatorios: 'Recordatorios', gastos: 'Gastos del mes', bandeja: 'Bandeja', racha: 'Hábitos de hoy', textos: 'Textos rápidos', clases: 'Clases de hoy' };
 const WZ_DEF = ['semana', 'cuatri', 'uni', 'secciones', 'recordatorios', 'gastos', 'bandeja', 'racha', 'textos'];
-function wzConf(){ const o = lsG(K_WZ, null); let on = (o && Array.isArray(o.on) ? o.on : WZ_DEF).filter(k => WZ_ALL[k]); if (o && Array.isArray(o.on) && !o.v3) on = WZ_DEF.filter(k => on.includes(k) || k === 'secciones'); return { on: [...new Set(on)], off: Object.keys(WZ_ALL).filter(k => !on.includes(k)) }; }
+function wzConf(){ const o = lsG(K_WZ, null); let on = (o && Array.isArray(o.on) ? o.on : WZ_DEF).filter(k => WZ_ALL[k] || (k.startsWith('sec:') && S.home.items[k.slice(4)])); if (o && Array.isArray(o.on) && !o.v3) on = WZ_DEF.filter(k => on.includes(k) || k === 'secciones'); return { on: [...new Set(on)], off: Object.keys(WZ_ALL).filter(k => !on.includes(k)) }; }
 const wzSet = on => lsS(K_WZ, { on, v3: 1 });
 let wzDay = '';
 function inicio(){
@@ -203,8 +204,12 @@ function inicio(){
     ? `<div class="qhead" style="padding-top:6px"><div><div class="qdd" style="font-size:19px">${fecha}</div></div><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${ic(wzEdit ? 'check' : 'grid')}${wzEdit ? 'Listo' : 'Ordenar widgets'}</button></div>`
     : `<div class="qhead"><div><div class="qdd">${fecha}</div><h1>Mi espacio</h1></div><button type="button" class="qpp qp" data-tab="ajustes" aria-label="Ajustes"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""></button></div>`;
   if (S.banner) h += '';
-  h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div class="w ${['bandeja'].includes(k) ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k])} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
-  if (wzEdit) h += `<div class="qcard" style="margin-top:16px"><div class="qlbl"><span>Widgets que no están en el Inicio</span></div><div class="qrows">${cf.off.length ? cf.off.map(k => `<button type="button" class="qrow qp" data-wshow="${k}"><span class="qg qt15">${esc(WZ_ALL[k])}</span><span class="qchip on" style="height:32px">${ic('plus')}Añadir</span></button>`).join('') : '<div class="qs13" style="padding:4px 8px 8px">Están todos puestos.</div>'}</div></div>`;
+  h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div class="w ${k === 'bandeja' || k.startsWith('sec:') ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k] || 'Sección')} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
+  if (wzEdit) {
+    const secs = items().filter(it => it.kind !== 'group' && !cf.on.includes('sec:' + it.id));
+    h += `<div class="qcard" style="margin-top:16px"><div class="qlbl"><span>Widgets que no están en el Inicio</span></div><div class="qrows">${cf.off.length ? cf.off.map(k => `<button type="button" class="qrow qp" data-wshow="${k}"><span class="qg qt15">${esc(WZ_ALL[k])}</span><span class="qchip on" style="height:32px">${ic('plus')}Añadir</span></button>`).join('') : '<div class="qs13" style="padding:4px 8px 8px">Están todos puestos.</div>'}</div></div>`;
+    h += `<div class="qcard" style="margin-top:12px"><div class="qlbl"><span>Secciones como cuadrado suelto</span></div><div class="qrows">${secs.map(it => `<button type="button" class="qrow qp" data-wshow="sec:${esc(it.id)}"><img src="${secImg(it)}" alt="" style="width:30px;height:30px;object-fit:contain"><span class="qg qt15">${esc(it.name)}</span><span class="qchip on" style="height:32px">${ic('plus')}Añadir</span></button>`).join('') || '<div class="qs13" style="padding:4px 8px 8px">Ya están todas.</div>'}</div><div class="qs13" style="padding:10px 8px 2px">Para agrupar secciones en una carpeta, mantén pulsado un cuadrado.</div></div>`;
+  }
   if (!isDesk()) h += `<div class="qcenter"><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${ic(wzEdit ? 'check' : 'grid')}${wzEdit ? 'Listo' : 'Ordenar el Inicio'}</button></div>`;
   return h;
 }
@@ -241,7 +246,9 @@ function widget(k){
     <div class="pn"><button type="button" class="qp" data-open="${esc(u.id)}"><img src="${im('carpetas/carpeta-azul')}" alt="" style="width:128px;height:108px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18))"></button>
     <div><div class="qdial"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qline)" stroke-width="5"/><circle cx="50" cy="50" r="42" fill="none" stroke="var(--qtext)" stroke-width="5" stroke-linecap="round" stroke-dasharray="${(L * frac).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1">${ex ? `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${dd}</b><span class="qs13">${dd === 1 ? 'día' : 'días'}</span>` : `<b style="display:block;font-size:30px;font-weight:500;letter-spacing:-1.2px">${cl.length}</b><span class="qs13">clases</span>`}</div></div></div></div></div></div>`;
   }
+  if (k.startsWith('sec:')) { const it = S.home.items[k.slice(4)]; return it ? square(it) : ''; }
   if (k === 'secciones') {
+    return `<div class="qsqs-grid">${topItems().map(square).join('')}</div>`;
     if (isDesk()) return `<div class="qcard"><div class="qlbl"><span>Tus secciones</span></div><div class="qfold" style="grid-template-columns:repeat(auto-fill,minmax(150px,1fr))">${topItems().map(it => `<button type="button" class="qp" data-open="${esc(it.id)}" style="background:var(--qinner);box-shadow:none"><img src="${secImg(it)}" alt="" style="height:64px"><div class="qt15" style="margin-top:6px">${esc(it.name)}</div><div class="qs13">${esc(it.desc || '')}</div></button>`).join('')}</div></div>`;
     return `<div class="qchips">${topItems().map(it => `<button type="button" class="qchip qp" data-open="${esc(it.id)}"><img src="${secImg(it)}" alt="">${esc(it.name)}</button>`).join('')}</div>`;
   }
@@ -276,6 +283,15 @@ function widget(k){
     return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">Clases de hoy</span><span>${cl.length}</span></div><div class="qrows">${cl.length ? cl.map(e => `<div class="qrow"><span class="qs13" style="margin:0;width:42px">${esc(e.hs)}</span><span class="qg"><span class="qt15" style="display:block">${esc(e.title)}</span>${e.room ? `<span class="qs13" style="display:block">${esc(e.room)}</span>` : ''}</span></div>`).join('') : '<div class="qrow"><span class="qg qt15">Hoy no tienes clase</span></div>'}</div></div>`;
   }
   return '';
+}
+function square(it){
+  if (!it) return '';
+  if (it.kind === 'group') {
+    const ch = (it.children || []).map(x => S.home.items[x]).filter(Boolean);
+    return `<button type="button" class="qsq qp" data-grp="${esc(it.id)}" data-sq="${esc(it.id)}"><span class="qsqg">${ch.slice(0, 4).map(c => `<img src="${secImg(c)}" alt="">`).join('')}</span><span class="qsqn">${esc(it.name)}</span><span class="qsqs">${ch.length} ${ch.length === 1 ? 'sección' : 'secciones'}</span></button>`;
+  }
+  const n = countOf(it);
+  return `<button type="button" class="qsq qp" data-open="${esc(it.id)}" data-sq="${esc(it.id)}"><img class="qsqi" src="${secImg(it)}" alt="">${n ? `<span class="qsqb">${n}</span>` : ''}<span class="qsqn">${esc(it.name)}</span><span class="qsqs">${esc(it.desc || ({ notes: 'Notas', list: 'Lista', money: 'Finanzas', habits: 'Hábitos', copy: 'Textos', uni: 'Universidad', media: 'Por ver', split: 'Compartidos', dir: 'Sitios', link: 'Enlace', cal: 'Calendario' })[it.kind] || '')}</span></button>`;
 }
 function remRow(e){
   const hoy = hoyS(), late = !e.done && remDay(e) < hoy;
@@ -399,6 +415,13 @@ function examPanel(uid){
   <div class="qbd"><img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt=""><div class="face"><svg viewBox="0 0 100 100">${TICKS}<circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtrack)" stroke-width="4"/><circle cx="50" cy="50" r="36" fill="none" stroke="var(--qtext)" stroke-width="4" stroke-linecap="round" stroke-dasharray="${(L * fr).toFixed(1)} ${L.toFixed(1)}" transform="rotate(-90 50 50)"/></svg><div style="text-align:center;line-height:1"><div style="font-size:46px;font-weight:500;letter-spacing:-1.5px">${dd}</div><div class="qs13" style="margin-top:4px">${dd === 1 ? 'día' : 'días'}</div></div></div></div>
   <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:center"><button type="button" class="qpc s qp" data-ex="0">${ic('doc')}<span class="qell" style="max-width:180px">${esc(ex.t || 'Examen')}</span></button><button type="button" class="qpc s qp" data-oldf="${esc(uid)}">${ic('arrow')}Ver apuntes</button></div></div>`;
 }
+function grupo(gid){
+  const g = S.home.items[gid]; if (!g) return '';
+  const ch = (g.children || []).map(x => S.home.items[x]).filter(Boolean);
+  return `${backBar(`<button type="button" class="qrb qp" data-act="grpedit" data-g="${esc(gid)}" aria-label="Editar grupo">${ic('edit')}</button>`)}<div class="qsh"><span class="qsqg" style="width:52px;height:52px;flex:none">${ch.slice(0, 4).map(c => `<img src="${secImg(c)}" alt="">`).join('')}</span><div><div class="qsh2k">Grupo · ${ch.length} ${ch.length === 1 ? 'sección' : 'secciones'}</div><h2>${esc(g.name)}</h2></div></div>
+  <div class="qsqs-grid">${ch.map(square).join('')}</div>${ch.length ? '' : '<div class="qempty"><b>Grupo vacío</b>Mantén pulsada una sección del Inicio y elige «Añadir a un grupo».</div>'}
+  <div class="qcenter"><button type="button" class="qbtn alt qp" data-act="grpedit" data-g="${esc(gid)}">${ic('edit')}Editar el grupo</button></div>`;
+}
 function uniSubjects(){ const u = ofKind('uni')[0]; if (!u) return []; const set = new Map(); for (const e of ents(u.id)) { const n = (e.t === 'class' ? e.title : e.subj || '').trim(); if (n && !set.has(n.toLowerCase())) set.set(n.toLowerCase(), { name: n, col: e.col }); } return [...set.values()]; }
 function dSec(id, sub){
   const it = S.home.items[id]; if (!it) return '';
@@ -474,7 +497,10 @@ function sheet(html, cls = 'qsheet'){
 function popover(btn, list){
   const r = btn.getBoundingClientRect(), fr = $q('#qf').getBoundingClientRect();
   const el = sheet(list.map((x, i) => `<button type="button" data-pi="${i}" class="${x.red ? 'red' : ''}">${esc(x.t)}${ic(x.i)}</button>`).join(''), 'qpop');
-  el.style.top = (r.bottom - fr.top + 8) + 'px'; el.style.right = Math.max(8, fr.right - r.right) + 'px';
+  const w = 240, left = Math.max(8, Math.min(fr.width - w - 8, r.right - fr.left - w)), below = r.bottom - fr.top + 8, h = list.length * 46 + 12;
+  el.style.width = w + 'px'; el.style.left = left + 'px'; el.style.right = 'auto';
+  el.style.top = (below + h > fr.height - 20 ? Math.max(8, r.top - fr.top - h - 8) : below) + 'px';
+  el.style.transformOrigin = (left + w / 2 < r.left - fr.left + r.width / 2 ? '100%' : '0%') + ' 0';
   scrim.style.background = 'transparent';
   el.addEventListener('click', ev => { const b = ev.target.closest('[data-pi]'); if (b) { closeSheet(); vib(); list[+b.dataset.pi].run(); } });
 }
@@ -577,11 +603,52 @@ root.addEventListener('pointerdown', ev => { const r = ev.target.closest('.qhrow
 window.addEventListener('pointermove', ev => { if (!hd) return; const dx = ev.clientX - hd.x; if (Math.abs(dx) > 4) { hd.moved = true; hd.r.classList.add('drag'); } hd.r.scrollLeft = hd.s - dx; });
 window.addEventListener('pointerup', () => { if (!hd) return; const h = hd; hd = null; h.r.classList.remove('drag'); if (h.moved) { const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 60); } });
 
+let lp = null;
+root.addEventListener('pointerdown', ev => {
+  const el = ev.target.closest('[data-sq]'); if (!el || wzEdit) return;
+  lp = { el, x: ev.clientX, y: ev.clientY, t: setTimeout(() => { lp && (lp.fired = true); sqMenu(el); }, 450) };
+});
+window.addEventListener('pointermove', ev => { if (lp && !lp.fired && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 8) { clearTimeout(lp.t); lp = null; } });
+window.addEventListener('pointerup', () => { if (!lp) return; clearTimeout(lp.t); if (lp.fired) { const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 80); } lp = null; });
+root.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-sq]')) ev.preventDefault(); });
+function sqMenu(el){
+  const id = el.dataset.sq, it = S.home.items[id]; if (!it || !canWrite()) return; vib([22]);
+  el.classList.add('qlift'); setTimeout(() => el.classList.remove('qlift'), 500);
+  const inG = groupOf(id), groups = topItems().filter(x => x.kind === 'group' && x.id !== id), cf = wzConf();
+  const list = [];
+  if (it.kind === 'group') list.push({ t: 'Editar el grupo', i: 'edit', run: () => openGroupForm({ id }) });
+  else {
+    list.push({ t: 'Crear un grupo con esta', i: 'grid', run: () => openGroupForm({ pre: [id] }) });
+    if (groups.length) list.push({ t: 'Añadir a un grupo…', i: 'arrow', run: () => grpPick(id, groups) });
+    if (inG) list.push({ t: 'Sacar del grupo', i: 'ext', run: () => grpOut(id) });
+    if (!cf.on.includes('sec:' + id)) list.push({ t: 'Poner como widget suelto', i: 'plus', run: () => { wzSet([...cf.on, 'sec:' + id]); toast('Añadido al Inicio', 'check'); refresh(); } });
+  }
+  list.push({ t: 'Abrir', i: 'right', run: () => open(id) });
+  popover(el, list);
+}
+function grpPick(id, groups){
+  const el = sheet(`<div class="qgrab"></div><div class="qshh"><span></span><b>Añadir a un grupo</b><button type="button" data-x="1">Cerrar</button></div><div class="qrows">${groups.map(g => `<button type="button" class="qrow qp" data-g="${esc(g.id)}"><span class="qsqg" style="width:34px;height:34px;flex:none">${(g.children || []).slice(0, 4).map(c => S.home.items[c] ? `<img src="${secImg(S.home.items[c])}" alt="">` : '').join('')}</span><span class="qg qt15">${esc(g.name)}</span>${ic('right')}</button>`).join('')}</div>`);
+  el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.x) closeSheet(); if (b.dataset.g) { closeSheet(); grpIn(id, b.dataset.g); } });
+}
+function grpIn(id, gid){
+  const g = S.home.items[gid]; if (!g || !canWrite()) return;
+  const old = groupOf(id); if (old) old.children = old.children.filter(x => x !== id);
+  S.home.order = S.home.order.filter(x => x !== id);
+  if (!g.children.includes(id)) g.children.push(id);
+  saveHome(); scheduleRender(); vib([14, 60, 24]); toast('Dentro de ' + g.name, 'check');
+}
+function grpOut(id){
+  const g = groupOf(id); if (!g || !canWrite()) return;
+  g.children = g.children.filter(x => x !== id);
+  const at = S.home.order.indexOf(g.id); S.home.order.splice(at + 1, 0, id);
+  saveHome(); scheduleRender(); vib([22]); toast('Fuera del grupo', 'check');
+}
 /* ---------- toques ---------- */
 root.addEventListener('click', ev => {
   const b = ev.target.closest('button,[data-wday]'); if (!b || !root.contains(b) || (sh && sh.contains(b)) || oldBox.contains(b)) return;
   const d = b.dataset;
   if (d.tab) { vib(); tab(d.tab); return; }
+  if (d.grp) { open(d.grp); return; }
   if (d.open) { open(d.open); return; }
   if (d.sub) { const [f, s] = d.sub.split(':'); openSub(f, s); return; }
   if (d.note) { openNote(d.note); return; }
@@ -614,6 +681,7 @@ root.addEventListener('click', ev => {
   else if (a === 'newfolder') { vib(); nuevaCarpeta(d.f, d.p || ''); }
   else if (a === 'moveother') { vib(); moverA(d.e); }
   else if (a === 'ingreso') { vib(); S.folder = d.f; openMoneyForm({ inc: true, focus: true }); }
+  else if (a === 'grpedit') { vib(); openGroupForm({ id: d.g }); }
   else if (a === 'secmenu') {
     vib([22]); const c = cur(), it = S.home.items[c.id]; if (!it) return;
     popover(b, [

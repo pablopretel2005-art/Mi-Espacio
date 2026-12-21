@@ -289,3 +289,17 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 .qng{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;align-content:start}
 .qng .qnote{background:var(--qrow);box-shadow:none}
 @media (prefers-reduced-motion:reduce){.q *,.q *::before,.q *::after{transition-duration:.01ms!important;animation:none!important}}
+
+/* cuadrados de secciones (como apps) y grupos */
+.qsqs-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.qd .qsqs-grid{grid-template-columns:repeat(auto-fill,minmax(170px,1fr))}
+.qsq{position:relative;aspect-ratio:1/1;border-radius:30px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb),var(--qshadow);padding:16px;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;text-align:left;width:100%;transition:transform .38s var(--qs),box-shadow .3s}
+.qsqi{position:absolute;top:14px;left:12px;width:62px;height:62px;object-fit:contain;filter:drop-shadow(0 8px 14px rgba(0,0,0,.16))}
+.qsqb{position:absolute;top:16px;right:16px;min-width:26px;height:26px;padding:0 8px;border-radius:99px;background:var(--qsel);color:var(--qselt);font-size:13px;font-weight:600;display:grid;place-items:center}
+.qsqn{font-size:17px;font-weight:500;letter-spacing:-.4px;line-height:1.2;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qsqs{font-size:13px;color:var(--qsub);margin-top:2px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.qsqg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:6px;border-radius:18px;background:var(--qinner);width:76px;height:76px;margin-bottom:auto}
+.qsqg img{width:100%;height:100%;object-fit:contain}
+.qsq .qsqg{position:absolute;top:14px;left:14px}
+.qlift{transform:scale(1.05)!important;box-shadow:0 20px 40px rgba(0,0,0,.25)!important}
+.qsh2k{font-size:13.5px;color:var(--qsub)}
