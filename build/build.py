@@ -1,0 +1,29 @@
+# Construye nuevo/index.html: el index.html de siempre (el motor) + la capa nueva (build/v3.css y build/v3.js)
+import re, sys
+src = open('index.html').read()
+css = open('build/v3.css').read().replace('IMGROOT', '..')
+js = open('build/v3.js').read().replace('IMGROOT', '..')
+s = src
+def rep(a, b, n=1):
+    global s
+    assert a in s, 'no encuentro: ' + a[:70]
+    s = s.replace(a, b, n)
+# barra de estado siempre negra y app a pantalla completa (el marco negro arriba)
+rep("if (t === 'claro' || (t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) {", "if (false) {")
+rep('<title>Mi espacio</title>', '<title>Mi espacio</title>\n<meta name="robots" content="noindex">')
+rep('<link rel="apple-touch-icon" id="appleIcon" href="icon-180.png">', '<link rel="apple-touch-icon" id="appleIcon" href="../icon-180.png">')
+rep('<link rel="icon" type="image/png" id="favIcon" href="icon-192.png">', '<link rel="icon" type="image/png" id="favIcon" href="../icon-192.png">')
+rep('<link rel="manifest" href="manifest.webmanifest">\n', '')
+rep('</style>\n</head>', '</style>\n<style id="v3">\n' + css + '\n</style>\n</head>')
+# enganches con el motor
+rep("function render(){\n  if (Drag.active) return;\n  renderHome();\n  if (S.folder) renderFolder();\n}", "function render(){\n  if (Drag.active) return;\n  renderHome();\n  if (S.folder) renderFolder();\n  if (V3) V3.render();\n}")
+rep("  renderHome();\n  const back = G.back; G.back = null;", "  renderHome();\n  if (V3) V3.folderClosed();\n  const back = G.back; G.back = null;")
+rep("  Split.off(); renderDock();\n  scheduleRender();\n}", "  Split.off(); renderDock();\n  scheduleRender();\n  if (V3) V3.noteClosed();\n}")
+# el grupo (carpeta con varias secciones) se cierra: vuelve a la app nueva
+# la versión nueva no instala su propia copia sin conexión mientras está en /nuevo/
+rep("navigator.serviceWorker.register('sw.js')", "Promise.resolve()")
+rep("\nboot();\n})();", "\n" + js + "\nboot();\n})();")
+if '--prueba' in sys.argv: s = s.replace('const PRUEBA = false;', 'const PRUEBA = true;')
+out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'nuevo/index.html'
+open(out, 'w').write(s)
+print('ok', out, len(s))
