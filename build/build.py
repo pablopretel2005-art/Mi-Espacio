@@ -2,7 +2,8 @@
 import re, sys
 src = open('index.html').read()
 css = open('build/v3.css').read().replace('IMGROOT', '..')
-js = open('build/v3.js').read().replace('IMGROOT', '..')
+import datetime
+js = open('build/v3.js').read().replace('IMGROOT', '..').replace('VERSIONTAG', datetime.datetime.utcnow().strftime('%d-%m %H:%M'))
 s = src
 def rep(a, b, n=1):
     global s
@@ -10,7 +11,7 @@ def rep(a, b, n=1):
     s = s.replace(a, b, n)
 # barra de estado siempre negra y app a pantalla completa (el marco negro arriba)
 rep("if (t === 'claro' || (t === 'auto' && matchMedia('(prefers-color-scheme: light)').matches)) {", "if (false) {")
-rep('<title>Mi espacio</title>', '<title>Mi espacio</title>\n<meta name="robots" content="noindex">')
+rep('<title>Mi espacio</title>', '<title>Mi espacio</title>\n<meta name="robots" content="noindex">\n<meta http-equiv="Cache-Control" content="no-cache">')
 rep('<link rel="apple-touch-icon" id="appleIcon" href="icon-180.png">', '<link rel="apple-touch-icon" id="appleIcon" href="../icon-180.png">')
 rep('<link rel="icon" type="image/png" id="favIcon" href="icon-192.png">', '<link rel="icon" type="image/png" id="favIcon" href="../icon-192.png">')
 rep('<link rel="manifest" href="manifest.webmanifest">\n', '')

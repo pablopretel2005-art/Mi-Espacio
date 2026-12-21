@@ -28,6 +28,7 @@ try { var t = JSON.parse(localStorage.getItem('miespacio.tema.v1') || 'null');
 <link rel="icon" type="image/png" id="favIcon" href="../icon-192.png">
 <title>Mi espacio</title>
 <meta name="robots" content="noindex">
+<meta http-equiv="Cache-Control" content="no-cache">
 <style>
 :root{
   /* Mi espacio: negro puro, tarjetas #191919, iconos blancos tipo Lucide.
@@ -7151,7 +7152,7 @@ function ajustes(){
     <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${vibOn() ? 'Encendidas' : 'Apagadas'}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
-  </div></div>`;
+  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 15:07</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */
