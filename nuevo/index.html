@@ -1380,6 +1380,45 @@ html.qdesk,html.qdesk body{background:#000!important}
 .qdrow>.qstack{min-width:0}
 .q [hidden]{display:none!important}
 
+/* filas con dos toques (abrir y hacer), cifras, gráficas y reordenar */
+.qduo{padding-top:0;padding-bottom:0}
+.qduo .qmain1{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:13px 0;text-align:left}
+.qduo .qmore{margin:0 -8px 0 -6px}
+.qini svg{width:18px;height:18px}
+.q2l{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qok{width:44px;height:44px;background:var(--qtrack);box-shadow:none}.qok svg{width:18px;height:18px}
+.qmain1 .stars{margin-top:5px}
+.qpres{display:block;width:100%;margin-top:14px;text-align:left}
+.qcif{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--qline)}
+.qcif span{display:block;font-size:12.5px;color:var(--qsub)}
+.qcif b{display:block;margin-top:3px;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.qgraf svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.qgraf svg text{font-family:var(--font);font-size:12px;fill:var(--qsub)}
+.qgraf svg text.on{fill:var(--qtext);font-weight:500}
+.qgraf svg text.vl{fill:var(--qtext);font-size:13px;font-weight:600}
+.qgraf .gl{stroke:var(--qline);stroke-width:1}
+.qgraf .bud{stroke:var(--qsub);stroke-width:1.5;stroke-dasharray:4 4;fill:none}
+.qgraf .bon{fill:var(--qtext)}.qgraf .boff{fill:var(--qfaint);opacity:.6}
+.qgraf .uon{fill:var(--qtext);opacity:.35}.qgraf .uoff{fill:var(--qfaint);opacity:.3}
+.qgraf .hit,.qgraf .ov{fill:transparent;cursor:pointer}
+.qgraf .lc{fill:none;stroke:var(--qtext);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.qgraf .lp{fill:none;stroke:var(--qfaint);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.qgraf .la{fill:var(--qtext);opacity:.07}
+.qgraf .dot{fill:var(--qtext)}.qgraf .dotp{fill:var(--qsub)}
+.qgraf .xhl{stroke:var(--qsub);stroke-width:1}
+.qgraf .cread{min-height:21px;margin:0 0 8px;font-size:13.5px;color:var(--qsub)}
+.qgraf .cread b,.qgraf .legend b{color:var(--qtext);font-weight:500}
+.qgraf .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:12.5px;color:var(--qsub)}
+.qgraf .legend i.kc{background:var(--qtext)}.qgraf .legend i.kp{background:var(--qfaint)}
+.qgraf .legend i.kb{border-top-color:var(--qsub)}.qgraf .legend i.ku{background:var(--qfaint)}
+.qordw{max-width:640px}
+.qord{padding:6px 4px 6px 14px;min-height:56px;transition:transform .3s var(--qe);user-select:none;-webkit-user-select:none}
+.qord img{width:34px;height:34px;object-fit:contain;flex:none;pointer-events:none}
+.qord.lifted{transition:none;position:relative;z-index:5;box-shadow:0 12px 28px rgba(0,0,0,.28)}
+.qasa{width:48px;height:44px;display:grid;place-items:center;color:var(--qsub)!important;cursor:grab;touch-action:none;flex:none}
+.qord.lifted .qasa{cursor:grabbing}
+.qd .qchips{margin:0 -14px;padding-left:14px;padding-right:14px}
+
 </style>
 </head>
 <body>
@@ -6685,7 +6724,7 @@ function boot(){
 /* ===================== Mi espacio · versión 3: la carrocería nueva =====================
    Todo lo de aquí dibuja la app nueva encima del motor de siempre (S, saveEntry, saveHome,
    toggleTodo, openMoneyForm…). Los datos y su formato no cambian. Lo que todavía no tiene
-   pantalla propia (notas, horario, por ver, gastos compartidos…) se abre con las pantallas
+   pantalla propia (el editor de notas) se abre con las pantallas
    del motor, ya con el estilo nuevo, dentro del mismo marco. */
 var V3 = null;
 (function(){
@@ -6706,7 +6745,7 @@ const QI = {
   arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>', grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>', trash: '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
   pin: '<path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
-  edit: '<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>', ext: '<path d="M7 17 17 7M8 7h9v9"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>',
+  edit: '<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>', ext: '<path d="M7 17 17 7M8 7h9v9"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', asa: '<path d="M5 9h14M5 15h14"/>',
 };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'];
@@ -6784,7 +6823,7 @@ const items = () => S.home.order.flatMap(id => { const it = S.home.items[id]; re
 const topItems = () => S.home.order.map(id => S.home.items[id]).filter(Boolean);
 const ofKind = k => items().filter(it => it.kind === k);
 const ents = fid => folderEntries(fid);
-const rems = () => ofKind('list').flatMap(it => ents(it.id));
+const rems = () => ofKind('list').flatMap(it => sortedSnips(it.id));   // a igual hora manda el orden puesto a mano
 const remDay = e => e.day || hoyS();
 const pend = () => rems().filter(e => !e.done);
 const notesIn = (fid, sub) => ents(fid).filter(e => !e.t && (sub === undefined || effSub(e) === sub)).sort((a, b) => (b.rep || 0) - (a.rep || 0) || b.updated - a.updated);
@@ -6792,7 +6831,7 @@ const notesIn = (fid, sub) => ents(fid).filter(e => !e.t && (sub === undefined |
 const colSub = e => e.col || FOLD_KEYS[Math.max(0, subsIn(e.folder, effSub(e)).findIndex(x => x.id === e.id)) % 8];
 const subsIn = (fid, parent = '') => ents(fid).filter(e => isSub(e) && effSub(e) === parent).sort((a, b) => (a.pos || 0) - (b.pos || 0) || a.created - b.created);
 // El número de cada sección: lo que queda por hacer (recordatorios, hábitos de hoy, bandeja) o las notas que hay. En el resto no sale número.
-const countOf = it => it.kind === 'list' ? ents(it.id).filter(e => !e.done && remDay(e) <= hoyS()).length : it.kind === 'group' ? (it.children || []).length : it.kind === 'habits' ? ents(it.id).filter(e => !e.t && !habitSet(e).has(dkey(new Date()))).length : it.kind === 'notes' ? ents(it.id).filter(e => !e.t).length : 0;
+const countOf = it => it.kind === 'list' ? ents(it.id).filter(e => !e.done && remDay(e) <= hoyS()).length : it.kind === 'group' ? (it.children || []).length : it.kind === 'habits' ? ents(it.id).filter(e => !e.t && !habitSet(e).has(dkey(new Date()))).length : it.kind === 'notes' ? ents(it.id).filter(e => !e.t).length : it.kind === 'media' ? ents(it.id).filter(e => e.dow !== 2).length : 0;
 function mkEntry(o){
   if (!canWrite()) { toast('Ahora no se puede guardar', 'cloud-off'); return null; }
   const now = Date.now(); let min = 0; for (const e of ents(o.folder)) if (e.pos < min) min = e.pos;
@@ -6811,7 +6850,7 @@ function open(id){
   if (it.kind === 'link') { const u = safeUrl(it.url); if (u) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.click(); } return; }
   if (it.kind === 'group') { exitOld(); if (isDesk()) { stack = [{ v: 'grp', id }]; draw('fade'); } else go({ v: 'grp', id }); return; }
   if (it.kind === 'cal') { tab('hoy'); return; }
-  if (!['notes', 'list', 'money', 'habits', 'copy', 'uni', 'dir'].includes(it.kind)) { openOld(() => openFolder(id)); return; }
+  if (!['notes', 'list', 'money', 'habits', 'copy', 'uni', 'dir', 'media', 'split'].includes(it.kind)) { openOld(() => openFolder(id)); return; }
   exitOld(); sticky = null;
   const c = cur(), v = { v: 'sec', id };
   if (c.v === v.v && c.id === id && !c.sub && !c.subj) { draw('stay'); return; }      // ya estás aquí
@@ -6859,6 +6898,7 @@ function oldAdd(fid){ S.folder = fid; const it = S.home.items[fid]; S.moneyMonth
 
 /* ---------- dibujar ---------- */
 function draw(how){
+  if (how === 'stay' && od && od.on) { od.late = true; return; }
   applyLook();
   // si la carpeta o la sección en la que estabas ya no existe, sube a la de encima
   if (S.ready || S.mode === 'local') while (stack.length > 1 && ((cur().sub && !S.entries.has(cur().sub)) || (cur().id && !S.home.items[cur().id]))) stack.pop();
@@ -6913,6 +6953,7 @@ function screen(c){
   if (c.v === 'hor') return horario(c);
   if (c.v === 'hoy') return hoyScr(c);
   if (c.v === 'grp') return grupo(c.id);
+  if (c.v === 'ord') return ordenar(c.id);
   return '';
 }
 const backBar = (extra = '') => (isDesk() && stack.length < 2) ? '' : `<div class="qtop"><button type="button" class="qrb qp" data-act="back" aria-label="Atrás">${ic('back')}</button><div class="qr">${extra}</div></div>`;
@@ -6932,6 +6973,7 @@ function inicio(){
   if (S.banner) h += '';
   h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div class="w ${k === 'bandeja' || k.startsWith('sec:') ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k] || 'Sección')} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
   if (wzEdit) {
+    h += `<button type="button" class="qrow qp" data-act="ordsec" style="margin-top:16px"><span class="qg"><span class="qt15" style="display:block">Ordenar tus secciones</span><span class="qs13" style="display:block">En qué orden salen los cuadrados</span></span>${ic('right')}</button>`;
     const secs = items().filter(it => it.kind !== 'group' && !cf.on.includes('sec:' + it.id));
     h += `<div class="qcard" style="margin-top:16px"><div class="qlbl"><span>Widgets que no están en el Inicio</span></div><div class="qrows">${cf.off.length ? cf.off.map(k => `<button type="button" class="qrow qp" data-wshow="${k}"><span class="qg qt15">${esc(WZ_ALL[k])}</span><span class="qchip on" style="height:32px">${ic('plus')}Añadir</span></button>`).join('') : '<div class="qs13" style="padding:4px 8px 8px">Están todos puestos.</div>'}</div></div>`;
     h += `<div class="qcard" style="margin-top:12px"><div class="qlbl"><span>Secciones como cuadrado suelto</span></div><div class="qrows">${secs.map(it => `<button type="button" class="qrow qp" data-wshow="sec:${esc(it.id)}"><img src="${secImg(it)}" alt="" style="width:30px;height:30px;object-fit:contain"><span class="qg qt15">${esc(it.name)}</span><span class="qchip on" style="height:32px">${ic('plus')}Añadir</span></button>`).join('') || '<div class="qs13" style="padding:4px 8px 8px">Ya están todas.</div>'}</div><div class="qs13" style="padding:10px 8px 2px">Para agrupar secciones en una carpeta, mantén pulsado un cuadrado.</div></div>`;
@@ -6997,7 +7039,7 @@ function widget(k){
     return `<div class="qinv" style="height:100%;display:flex;flex-direction:column;gap:8px;padding:16px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:30px;font-weight:500;letter-spacing:-1px;line-height:1.1">${n}</div><div style="font-size:13px;color:var(--qinvs)">en la Bandeja</div></div><img src="${im('iconos/bandeja')}" alt="" style="width:48px;height:48px;object-fit:contain"></div><button type="button" class="qp" ${has ? 'data-open="bandeja"' : 'data-act="apuntar"'} style="margin-top:auto;height:36px;border-radius:99px;background:var(--qinvt);color:var(--qinv)!important;font-size:13.5px;font-weight:500">${n ? 'Ordenar' : 'Apuntar'}</button></div>`;
   }
   if (k === 'racha') {
-    const hs = ofKind('habits').flatMap(it => ents(it.id)).filter(e => !e.t), key = dkey(now); if (!hs.length) return '';
+    const hs = ofKind('habits').flatMap(it => sortedSnips(it.id)).filter(e => !e.t), key = dkey(now); if (!hs.length) return '';
     const done = hs.filter(e => habitSet(e).has(key)).length;
     return `<div class="qcard"><button type="button" class="qlbl qp" data-open="${esc(hs[0].folder)}"><span class="qwt"><img src="${im('estados/brote-' + Math.min(5, 1 + Math.round(done / hs.length * 4)))}" alt="">Hábitos de hoy</span><span>${done} de ${hs.length}</span></button><div class="qrows">${hs.slice(0, 5).map(e => `<button type="button" class="qrow qp ${habitSet(e).has(key) ? 'qdn' : ''}" data-hab="${esc(e.id)}:${key}"><span class="qchk" style="--c:var(--qok)"><span class="qo"></span><img src="${im('estados/hecho')}" alt=""></span><span class="qg qt15 qtt">${esc(e.title)}</span></button>`).join('')}</div></div>`;
   }
@@ -7069,12 +7111,14 @@ function secBody(it, sub, subj){
   if (it.kind === 'habits') return habitos(it);
   if (it.kind === 'copy') return textos(it);
   if (it.kind === 'dir') return dirigir(it);
+  if (it.kind === 'media') return porVer(it);
+  if (it.kind === 'split') return compartidos(it);
   if (it.kind === 'uni' && !sub) return subj ? asigM(it, subj) : uniM(it);
   if (id === 'bandeja') return bandeja();
   return `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar en ${esc(sub ? 'esta carpeta' : it.name)}" data-qdeep="${esc(id)}:${esc(sub || '')}"></div><div class="qsr" hidden></div><div class="qsb">${carpetasNotas(id, sub, subj).h}</div>`;
 }
 function lista(it){
-  const all = ents(it.id), hoy = hoyS();
+  const all = sortedSnips(it.id), hoy = hoyS();
   const today = all.filter(e => remDay(e) <= hoy && (!e.done || ymd(new Date(e.done)) === hoy)).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.hs || '99').localeCompare(b.hs || '99'));
   const next = all.filter(e => !e.done && remDay(e) > hoy).sort((a, b) => remDay(a).localeCompare(remDay(b)) || (a.hs || '').localeCompare(b.hs || ''));
   let h = '';
@@ -7088,20 +7132,136 @@ function lista(it){
 }
 function finanzas(it){
   const ym = cur().ym || curYM(), st = monthStats(it.id, ym), b = it.budget || 0, cs = [...st.cats.entries()].sort((x, y) => y[1] - x[1]), mx = cs.length ? cs[0][1] : 1;
-  const [y, m] = ym.split('-').map(Number), dLeft = ym === curYM() ? new Date(y, m, 0).getDate() - new Date().getDate() : 0;
+  const [y, m] = ym.split('-').map(Number), hoy = hoyS(), esMes = ym === curYM(), past = ym < curYM(), dNow = +hoy.slice(8), N = daysIn(ym), pym = addYM(ym, -1);
   const months = [-2, -1, 0, 1].map(n => { const d = new Date(y, m - 1 + n, 1); return ymd(d).slice(0, 7); });
   const movs = moneyList(it.id).filter(e => ymOf(e.day) === ym).sort((a, b) => b.day.localeCompare(a.day) || b.updated - a.updated);
   const two = isDesk() ? 'qtwo' : 'qstack';
-  return `<div class="qchips" style="margin-bottom:12px">${months.map(k => `<button type="button" class="qchip qp ${k === ym ? 'on' : ''}" data-ym="${k}">${cap(MESES[+k.slice(5) - 1])}</button>`).join('')}</div>
-  <div class="${two}"><div class="qstack"><div class="qcard" style="padding:18px"><div class="qs13" style="margin:0">Gastado ${ym === curYM() ? 'este mes' : 'en ' + MESES[m - 1]}</div><div style="font-size:42px;font-weight:500;letter-spacing:-1.8px;margin-top:4px">${money(st.spent)}${b ? ` <span style="font-size:15px;color:var(--qsub);letter-spacing:0">de ${money(b)}</span>` : ''}</div>
-  ${b ? `<div class="qbar" style="margin-top:14px"><i style="width:${Math.min(100, st.spent / b * 100)}%;background:var(--qtext)"></i></div><div style="display:flex;justify-content:space-between;margin-top:8px" class="qs13"><span>${b - st.spent >= 0 ? 'Te quedan ' + money(b - st.spent) : 'Te pasas ' + money(st.spent - b)}</span><span>${dLeft ? dLeft + ' días' : ''}</span></div>` : ''}${st.inc ? `<div class="qs13" style="margin-top:8px">Ingresos: ${money(st.inc)}</div>` : ''}</div>
-  ${cs.length ? `<div class="qcard"><div class="qlbl"><b>En qué se va</b></div>${cs.map(([c, v], i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 6px;font-size:15px"><span style="width:9px;height:9px;border-radius:50%;background:${COL8[i % 8]}"></span><span class="qg">${esc(catName(c))}</span><span class="qbar" style="width:90px;height:6px"><i style="width:${v / mx * 100}%;background:${COL8[i % 8]}"></i></span><span style="width:78px;text-align:right">${money(v)}</span></div>`).join('')}</div>` : ''}</div>
+  // comparación con el mes anterior (este mes, a la misma altura del mes)
+  const prev = esMes ? spentUntil(it.id, pym, dNow) : past ? spentUntil(it.id, pym, 31) : 0, dif = st.spent - prev;
+  const cmp = prev > 0 ? `<div class="qs13" style="margin-top:6px">${dif ? `${money(Math.abs(dif))} ${dif > 0 ? 'más' : 'menos'}` : 'Lo mismo'} que en ${MESES[+pym.slice(5) - 1]}${esMes ? ' a estas alturas' : ''}</div>` : '';
+  const left = b - st.spent - st.soon, dLeft = N - dNow + 1;
+  const pres = b ? `<button type="button" class="qpres qp" data-act="budget" aria-label="Presupuesto de ${esc(money(b))}. Toca para cambiarlo"><span class="qbar"><i style="width:${Math.min(100, st.spent / b * 100)}%;background:${left < 0 ? 'var(--qdanger)' : 'var(--qtext)'}"></i>${st.soon ? `<i style="width:${Math.max(0, Math.min(100 - st.spent / b * 100, st.soon / b * 100))}%;background:var(--qfaint)"></i>` : ''}</span><span class="qs13" style="display:flex;justify-content:space-between;gap:10px;margin-top:8px"><span>${left >= 0 ? 'Te quedan ' + money(left) : 'Te pasas ' + money(-left)}</span><span>${esMes && left > 0 ? `unos ${money(Math.floor(left / dLeft))} al día` : ''}</span></span>${st.soon ? `<span class="qs13" style="display:block">Cuenta ${money(st.soon)} que aún no se han cobrado</span>` : ''}</button>` : `<button type="button" class="qpc qp" data-act="budget" style="margin-top:14px">${ic('plus')}Poner un presupuesto</button>`;
+  // cifras: con ingresos, el balance; sin ellos, la previsión (un gasto grande puntual no se extrapola)
+  const media = money(Math.round(st.spent / (esMes ? dNow : N))), base = st.maxVar > st.variable * .35 ? st.variable - st.maxVar : st.variable;
+  const prevision = esMes && dNow >= 5 && st.nVar >= 5 && N > dNow ? st.spent + st.soon + Math.round(base / dNow * (N - dNow)) : 0;
+  const cifras = st.inc ? [['Ingresos', money(st.inc)], ['Balance', (st.inc < st.spent ? '−' : '+') + money(Math.abs(st.inc - st.spent))], ['Media al día', media]] : [['Media al día', media], prevision ? ['Previsión', '≈ ' + money0(prevision)] : ['Gastos', st.nOut], ['El mayor', st.max ? money(st.max.amt) : '—']];
+  const fijos = ents(it.id).filter(e => e.rep).sort((a, b) => +a.day.slice(8) - +b.day.slice(8) || a.created - b.created), totF = fijos.reduce((s, e) => s + (e.inc ? 0 : e.amt), 0);
+  const mov = (e, sub) => `<div class="qrow qduo"><button type="button" class="qp qmain1" data-mov="${esc(e.id)}"><span class="qg"><span class="qt15 qell" style="display:block">${esc(e.title || catInfo(e.cat, e.inc).n)}</span><span class="qs13 qell" style="display:block">${sub}</span></span><span class="qt15">${e.inc ? '+' : '−'}${money(e.amt)}</span></button>${dots(e.id)}</div>`;
+  return `<div class="qchips" style="margin-bottom:12px">${months.map(k => `<button type="button" class="qchip qp ${k === ym ? 'on' : ''}" data-ym="${k}">${cap(MESES[+k.slice(5) - 1])}${k.slice(0, 4) !== hoy.slice(0, 4) ? ' ' + k.slice(0, 4) : ''}</button>`).join('')}${months.includes(curYM()) ? '' : `<button type="button" class="qchip qp" data-ym="${curYM()}">Volver a hoy</button>`}</div>
+  <div class="${two}"><div class="qstack"><div class="qcard" style="padding:18px"><div class="qs13" style="margin:0">Gastado ${esMes ? 'este mes' : 'en ' + MESES[m - 1]}</div><div style="font-size:42px;font-weight:500;letter-spacing:-1.8px;margin-top:4px">${money(st.spent)}${b ? ` <span style="font-size:15px;color:var(--qsub);letter-spacing:0">de ${money(b)}</span>` : ''}</div>${cmp}${pres}${cifrasH(cifras)}</div>
+  ${cs.length ? `<div class="qcard"><div class="qlbl"><b>En qué se va</b></div>${cs.map(([c, v], i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 6px;font-size:15px"><span style="width:9px;height:9px;border-radius:50%;background:${COL8[i % 8]}"></span><span class="qg">${esc(catName(c))}</span><span class="qbar" style="width:90px;height:6px"><i style="width:${v / mx * 100}%;background:${COL8[i % 8]}"></i></span><span style="width:78px;text-align:right">${money(v)}</span></div>`).join('')}</div>` : ''}
+  ${grafica(it, ym)}</div>
   <div class="qstack"><div style="display:flex;gap:10px"><button type="button" class="qbtn qp" style="flex:1" data-add="${esc(it.id)}">${ic('plus')}Gasto</button><button type="button" class="qbtn alt qp" style="flex:1" data-act="ingreso" data-f="${esc(it.id)}">${ic('plus')}Ingreso</button></div>
-  <div class="qcard"><div class="qlbl"><b>Movimientos</b><span>${movs.length}</span></div><div class="qrows">${movs.length ? movs.map(e => `<button type="button" class="qrow qp" data-mov="${esc(e.id)}"><div class="qg"><div class="qt15 qell">${esc(e.title || catName(e.cat))}</div><div class="qs13">${esc(catName(e.cat))} · ${cuando(e.day)}</div></div><span class="qt15">${e.inc ? '+' : '−'}${money(e.amt)}</span></button>`).join('') : '<div class="qs13" style="padding:4px 8px 8px">Nada este mes.</div>'}</div></div>
-  <button type="button" class="qbtn alt qp" data-oldf="${esc(it.id)}" style="width:100%">Gastos fijos, gráficas y más</button></div></div>`;
+  <div class="qcard"><div class="qlbl"><b>Movimientos</b><span>${movs.length}</span></div><div class="qrows">${movs.length ? movs.map(e => mov(e, `${esc(catInfo(e.cat, e.inc).n)} · ${cuando(e.day)}${e.day > hoy ? ' · pendiente' : e.src ? ' · fijo' : ''}`)).join('') : '<div class="qs13" style="padding:4px 8px 8px">Nada este mes.</div>'}</div></div>
+  <div class="qcard"><div class="qlbl"><b>Fijos de cada mes</b><span>${totF ? money(totF) + ' al mes' : ''}</span></div><div class="qrows">${fijos.map(e => mov(e, `Día ${+e.day.slice(8)} de cada mes`)).join('')}<button type="button" class="qrow qp" data-act="fijo" style="background:transparent;color:var(--qsub)!important;font-size:14px">${ic('plus')}${fijos.length ? 'Añadir otro' : 'Alquiler, Spotify, el gimnasio…'}</button></div></div></div></div>`;
 }
+const cifrasH = l => `<div class="qcif">${l.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+// Las gráficas las calcula el motor (monthsChart, daysChart); aquí solo cambian el marco y los colores.
+let qG = null;   // la gráfica «día a día» que se ve, para leerla con el dedo
+function grafica(it, ym){
+  if (!moneyList(it.id).length) return '';
+  const dd = S.chart === 'days', vw = view.clientWidth || window.innerWidth;
+  const W = Math.max(240, Math.round(isDesk() ? (vw - 28 - 14) / 2 - 36 : vw - 36 - 36));
+  const svgH = (dd ? daysChart : monthsChart)(it, ym, W).replace(/id="(m\w+)"/g, 'data-g="$1"');
+  if (dd) qG = Chart.days;
+  return `<div class="qcard qgraf" style="padding:18px"><div class="qlbl" style="padding:0 0 12px"><b>Evolución</b><span>${dd ? cap(MESES[+ym.slice(5) - 1]) + ', día a día' : 'Toca un mes para verlo'}</span></div><div class="qseg" style="margin-bottom:14px"><button type="button" class="${dd ? '' : 'on'}" data-graf="months" aria-pressed="${!dd}">Por meses</button><button type="button" class="${dd ? 'on' : ''}" data-graf="days" aria-pressed="${dd}">Día a día</button></div>${svgH}</div>`;
+}
+function leerGraf(ev, off){
+  const el = ev.target.closest && ev.target.closest('.qgraf svg[data-chart="days"]'), G = qG; if (!el || !G) return;
+  const g = k => el.parentNode.querySelector(`[data-g="${k}"]`), rd = g('mRead');
+  if (off) { g('mXh').setAttribute('display', 'none'); rd.innerHTML = G.dflt; return; }
+  const r = el.getBoundingClientRect(); if (!r.width) return;
+  const d = Math.max(1, Math.min(G.N, Math.round(((ev.clientX - r.left) * G.W / r.width - G.x0) / (G.x1 - G.x0) * G.N))), x = G.sx(d);
+  const pt = (k, on, y) => { const c = g(k); c.setAttribute('display', on ? 'inline' : 'none'); if (on) { c.setAttribute('cx', x); c.setAttribute('cy', y); } };
+  g('mXl').setAttribute('x1', x); g('mXl').setAttribute('x2', x);
+  pt('mXc', d <= G.last, d <= G.last && G.sy(G.cum[d])); pt('mXp', d <= G.pDraw, d <= G.pDraw && G.sy(G.pAt(d)));
+  g('mXh').setAttribute('display', 'inline');
+  rd.innerHTML = `Día ${d}: <b>${d <= G.last ? esc(money(G.cum[d])) : '—'}</b>${d <= G.pDraw ? ` · ${esc(G.pName)}: ${esc(money(G.pAt(d)))}` : ''}`;
+}
+root.addEventListener('pointerdown', ev => leerGraf(ev));
+root.addEventListener('pointermove', ev => { if (ev.pointerType === 'mouse' || ev.buttons) leerGraf(ev); });
+root.addEventListener('pointerout', ev => { if (ev.pointerType === 'mouse') leerGraf(ev, true); });
+
+/* ---------- por ver y por leer ---------- */
+function porVer(it){
+  const l = ents(it.id), k = S.mediaTab, n = [0, 1, 2].map(x => l.filter(e => (e.dow || 0) === x).length);
+  const nuevo = isDesk() ? '' : `<div class="qcenter"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Apuntar algo</button></div>`;
+  if (!l.length) return `<div class="qempty"><img src="${secImg(it)}" alt=""><b>Nada apuntado todavía</b>Guarda las películas, series, libros o cursos que te recomiendan.</div>${nuevo}`;
+  const arr = l.filter(e => (e.dow || 0) === k).sort((a, b) => k === 2 ? b.done - a.done || b.updated - a.updated : b.created - a.created);
+  const row = e => { const ty = mediaType(e.cat), sub = [ty.n, e.subj].filter(Boolean).join(' · ');
+    return `<div class="qrow qduo"><button type="button" class="qp qmain1" data-media="${esc(e.id)}"><span class="qini">${svg(ty.i)}</span><span class="qg"><span class="qt15 q2l">${esc(e.title)}</span><span class="qs13 qell" style="display:block">${esc(sub)}</span>${k === 2 && e.goal ? starsHTML(Math.min(5, e.goal)) : ''}</span></button>${k === 2 ? '' : `<button type="button" class="qrb qp qok" data-madv="${esc(e.id)}" aria-label="${k ? 'Terminar' : 'Empezar'} ${esc(e.title)}">${k ? ic('check') : svg('play')}</button>`}${dots(e.id)}</div>`; };
+  return `<div class="qseg" style="margin-bottom:12px">${MEDIA_ST.map((t, i) => `<button type="button" class="${i === k ? 'on' : ''}" data-mst="${i}" aria-pressed="${i === k}">${t}${n[i] ? ` · ${n[i]}` : ''}</button>`).join('')}</div>
+  ${arr.length ? `<div class="qcard"><div class="qrows">${arr.map(row).join('')}</div></div>` : `<div class="qempty"><b>${['Nada pendiente', 'Nada a medias', 'Nada terminado'][k]}</b>${['Apunta lo próximo que quieras ver o leer.', 'Cuando empieces algo, aparecerá aquí.', 'Lo que termines se guarda aquí con tu nota.'][k]}</div>`}${nuevo}`;
+}
+/* ---------- gastos compartidos ---------- */
+const avatar = n => `<span class="qini">${esc(initials(n))}</span>`;
+function compartidos(it){
+  if (!(it.people || []).length) return `<div class="qempty"><img src="${secImg(it)}" alt=""><b>¿Con quién compartes gastos?</b>Añade a tus compañeros de piso o de viaje. Tú ya estás.<button type="button" class="qbtn qp" data-act="people" style="margin-top:8px">${ic('plus')}Añadir personas</button></div>`;
+  const c = splitCalc(it), mine = c.bal[ME], movs = ents(it.id).filter(e => e.amt).sort((a, b) => (b.day || '').localeCompare(a.day || '') || b.created - a.created);
+  const mov = e => { const p = splitParts(e, c.mem), dia = e.day ? ' · ' + cuando(e.day) : '';
+    return `<div class="qrow qduo"><button type="button" class="qp qmain1" data-split="${esc(e.id)}"><span class="qg"><span class="qt15 qell" style="display:block">${esc(e.inc ? payText({ from: e.subj, to: e.room }).replace('Pagas a', 'Pagaste a').replace('te paga', 'te pagó').replace(' paga a ', ' pagó a ') : e.title || 'Gasto')}</span><span class="qs13 qell" style="display:block">${esc(e.inc ? 'Cuentas saldadas' + dia : `${e.subj === ME ? 'Pagaste tú' : 'Pagó ' + e.subj} · ${p.length === c.mem.length ? 'entre todos' : 'entre ' + p.length}${dia}`)}</span></span><span class="qt15">${money(e.amt)}</span></button>${dots(e.id)}</div>`; };
+  return `<div class="${isDesk() ? '' : 'qstack'} ${isDesk() ? 'qtwo' : ''}"><div class="qstack"><div class="qcard" style="padding:18px"><div class="qs13" style="margin:0">${mine > 0 ? 'Te deben' : mine < 0 ? 'Debes' : c.n ? 'Estáis en paz' : 'Tu saldo'}</div><div style="font-size:42px;font-weight:500;letter-spacing:-1.8px;margin-top:4px;color:${mine > 0 ? 'var(--qok)' : mine < 0 ? 'var(--qdanger)' : 'inherit'}">${money(Math.abs(mine))}</div>${cifrasH([['Entre todos', money(c.total)], ['Gastos', c.n], ['Personas', c.mem.length]])}</div>
+  ${c.pays.length ? `<div class="qcard"><div class="qlbl"><b>Para quedar en paz</b><span>${c.pays.length} ${c.pays.length === 1 ? 'pago' : 'pagos'}</span></div><div class="qrows">${c.pays.map((p, i) => `<div class="qrow">${avatar(p.from === ME ? p.to : p.from)}<span class="qg"><span class="qt15 q2l">${esc(payText(p))}</span><span class="qs13" style="display:block">${money(p.amt)}</span></span><button type="button" class="qrb qp qok" data-pay="${i}" aria-label="Marcar como pagado: ${esc(payText(p))}">${ic('check')}</button></div>`).join('')}</div></div>` : ''}</div>
+  <div class="qstack"><div style="display:flex;gap:10px">${isDesk() ? '' : `<button type="button" class="qbtn qp" style="flex:1" data-add="${esc(it.id)}">${ic('plus')}Gasto</button>`}<button type="button" class="qbtn alt qp" style="flex:1" data-act="people">${ic('user')}Personas</button></div>
+  <div class="qcard"><div class="qlbl"><b>Movimientos</b><span>${movs.length || ''}</span></div><div class="qrows">${movs.map(mov).join('') || '<div class="qs13" style="padding:4px 8px 8px">Apunta el primer gasto y aquí verás quién debe a quién.</div>'}</div></div></div></div>`;
+}
+
+/* ---------- reordenar: arrastrar por el asa (o flechas del teclado) ---------- */
+// Sin id: las secciones del Inicio. Los recordatorios se ordenan dentro de cada día, y solo los que no tienen hora.
+function ordGrupos(id){
+  if (!id) return [{ t: '', l: topItems().map(x => ({ id: x.id, t: x.name, s: x.kind === 'group' ? 'Grupo' : x.desc || '', i: x.kind === 'group' ? carpeta(x.color) : secImg(x) })) }];
+  const it = S.home.items[id], l = sortedSnips(id).filter(e => !e.t), f = e => ({ id: e.id, t: (e.title || '').trim() || firstLine(e.body) || 'Sin nombre', s: e.title && it.kind !== 'list' ? firstLine(e.body) : '' });
+  if (it.kind !== 'list') return [{ t: '', l: l.map(f) }];
+  const by = new Map(); l.filter(e => !e.done && !e.hs).forEach(e => { const k = remDay(e) <= hoyS() ? hoyS() : remDay(e); if (!by.has(k)) by.set(k, []); by.get(k).push(f(e)); });
+  return [...by.entries()].sort((a, b) => a[0].localeCompare(b[0])).filter(x => x[1].length > 1).map(([k, v]) => ({ t: cuando(k), l: v }));
+}
+function ordenar(id){
+  const it = id ? S.home.items[id] : null, gs = ordGrupos(id);
+  return `<div class="qtop"><button type="button" class="qrb qp" data-act="back" aria-label="Atrás">${ic('back')}</button><button type="button" class="qbtn qp" data-act="back">${ic('check')}Listo</button></div>
+  <div class="qsh"><img src="${it ? secImg(it) : im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt=""><div style="min-width:0"><div class="k">Ordenar</div><h2>${esc(it ? it.name : 'Tus secciones')}</h2></div></div>
+  <div class="qs13" style="padding:0 6px 12px;font-size:13.5px">${gs.length ? `Arrastra desde ${ic('asa', 'width:15px;height:15px;display:inline-block;vertical-align:-3px')} para mover.${it && it.kind === 'list' ? ' Los que tienen hora van por hora.' : ''} Se guarda solo.` : 'No hay nada que ordenar: los recordatorios con hora van por hora.'}</div>
+  <div class="qstack qordw">${gs.map(g => `<div class="qcard">${g.t ? `<div class="qlbl"><b>${esc(g.t)}</b></div>` : ''}<div class="qrows" data-ordl="${esc(id || '')}">${g.l.map(x => `<div class="qrow qord" data-oid="${esc(x.id)}">${x.i ? `<img src="${x.i}" alt="">` : ''}<span class="qg"><span class="qt15 qell" style="display:block">${esc(x.t)}</span>${x.s ? `<span class="qs13 qell" style="display:block">${esc(x.s)}</span>` : ''}</span><button type="button" class="qasa" data-asa="1" aria-label="Mover ${esc(x.t)}. Usa las flechas arriba y abajo">${ic('asa')}</button></div>`).join('')}</div></div>`).join('')}</div>`;
+}
+let od = null;
+function ordGuarda(box, from, to){
+  const ids = [...box.children].map(x => x.dataset.oid), id = ids[from]; if (from === to || !canWrite()) { if (from !== to) toast('Ahora no se puede guardar', 'cloud-off'); return; }
+  ids.splice(from, 1); ids.splice(to, 0, id);
+  if (box.dataset.ordl) onSnipDrop(ids, id);
+  else { S.home.order = [...ids, ...S.home.order.filter(x => !ids.includes(x))]; saveHome(); side.__h = ''; }
+  scheduleRender();
+}
+function ordMueve(){
+  if (!od) return; const { el, its, rects, from, sc } = od, dy = od.y - od.y0 + sc.scrollTop - od.s0, h = rects[from].height + 6, cy = rects[from].top + rects[from].height / 2 + dy;
+  let to = 0; rects.forEach((r, i) => { if (i !== from && cy > r.top + r.height / 2) to++; });
+  el.style.transform = `translateY(${dy}px)`;
+  if (to !== od.to) { od.to = to; vib([6]); }
+  its.forEach((x, i) => { if (x !== el) x.style.transform = from < to && i > from && i <= to ? `translateY(${-h}px)` : from > to && i >= to && i < from ? `translateY(${h}px)` : ''; });
+}
+root.addEventListener('pointerdown', ev => {
+  const a = ev.target.closest('[data-asa]'); if (!a || od || ev.button) return; ev.preventDefault();
+  const el = a.closest('.qord'), box = el.parentNode, its = [...box.children], sc = el.closest('.qscr'), from = its.indexOf(el);
+  od = { on: true, pid: ev.pointerId, el, box, its, sc, from, to: from, rects: its.map(x => x.getBoundingClientRect()), y0: ev.clientY, y: ev.clientY, s0: sc.scrollTop };
+  try { a.setPointerCapture(ev.pointerId); } catch (e) {}
+  el.classList.add('lifted'); vib([22]);
+  const auto = () => { if (!od) return; const r = sc.getBoundingClientRect(), v = od.y < r.top + 70 ? -8 : od.y > Math.min(r.bottom, window.innerHeight) - 110 ? 8 : 0; if (v) { const p = sc.scrollTop; sc.scrollTop += v; if (sc.scrollTop !== p) ordMueve(); } requestAnimationFrame(auto); };
+  requestAnimationFrame(auto);
+});
+window.addEventListener('pointermove', ev => { if (od && ev.pointerId === od.pid) { od.y = ev.clientY; ordMueve(); } });
+const ordFin = ev => {
+  if (!od || ev.pointerId !== od.pid) return; const o = od; od = null;
+  const ok = ev.type === 'pointerup' && o.from !== o.to && o.box.isConnected;
+  if (ok) ordGuarda(o.box, o.from, o.to);
+  if (o.box.isConnected) { o.sc.__h = ''; draw('stay'); }
+};
+window.addEventListener('pointerup', ordFin); window.addEventListener('pointercancel', ordFin);
+root.addEventListener('keydown', ev => {
+  const a = ev.target.closest && ev.target.closest('[data-asa]'), k = ev.key === 'ArrowUp' ? -1 : ev.key === 'ArrowDown' ? 1 : 0; if (!a || !k) return; ev.preventDefault();
+  const el = a.closest('.qord'), box = el.parentNode, i = [...box.children].indexOf(el), id = el.dataset.oid; if (i + k < 0 || i + k >= box.children.length) return;
+  ordGuarda(box, i, i + k); draw('stay');
+  const n = $$q('.qscr:last-child [data-oid]').find(x => x.dataset.oid === id); if (n) n.querySelector('[data-asa]').focus();
+});
 function habitos(it){
-  const hs = ents(it.id).filter(e => !e.t), now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
+  const hs = sortedSnips(it.id).filter(e => !e.t), now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
   return `<div class="qstack">${hs.map(e => { const set = habitSet(e); let wk = 0; const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const x = new Date(mon); x.setDate(mon.getDate() + i); const k = dkey(x); if (set.has(k)) wk++; return `<button type="button" class="qp ${set.has(k) ? 'on' : ''} ${ymd(x) === hoyS() ? 'today' : ''}" data-hab="${esc(e.id)}:${k}" ${ymd(x) > hoyS() ? 'disabled style="opacity:.4"' : ''}>${DIAS[x.getDay()]}</button>`; }).join(''); return `<div class="qcard"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><span class="qt15" style="font-size:16px">${esc(e.title)}</span><span class="qs13" style="margin:0;display:flex;align-items:center;gap:4px">${wk}${e.goal ? ' de ' + e.goal : ''} esta semana${dots(e.id)}</span></div><div class="qhab">${days}</div></div>`; }).join('') || `<div class="qempty"><img src="${im('estados/brote-1')}" alt=""><b>Sin hábitos</b>Crea el primero.</div>`}</div>
   <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo hábito</button></div>`;
 }
@@ -7235,7 +7395,7 @@ function fRow(fid, subs, lbl, parent, subj = ''){
 }
 function actividad(fid, n = 4, sub = ''){
   const l = [...S.entries.values()].filter(e => (!fid || e.folder === fid) && (!sub || (effSub(e) && subPath(effSub(e)).some(x => x.id === sub))) && !isSub(e) && S.home.items[e.folder]).sort((a, b) => b.updated - a.updated).slice(0, n);
-  const verb = e => { const k = S.home.items[e.folder].kind; return k === 'money' ? `${e.inc ? 'Ingreso de' : 'Gasto de'} ${money(e.amt)}:` : k === 'list' ? (e.done ? 'Hiciste' : 'Apuntaste') : e.folder === 'bandeja' ? 'Llegó a la Bandeja' : e.t === 'class' ? 'Clase' : e.t === 'prof' ? 'Profesor' : e.t === 'apunte' ? 'Apuntes' : effSub(e) ? `En ${esc((S.entries.get(effSub(e)) || {}).title || '')}:` : 'Editaste'; };
+  const verb = e => { const k = S.home.items[e.folder].kind; return k === 'money' ? `${e.inc ? 'Ingreso de' : 'Gasto de'} ${money(e.amt)}:` : k === 'media' ? (e.dow === 2 ? 'Terminaste' : e.dow ? 'Empezaste' : 'Apuntaste') : k === 'split' ? `${e.inc ? 'Pago' : 'Gasto'} de ${money(e.amt)}:` : k === 'list' ? (e.done ? 'Hiciste' : 'Apuntaste') : e.folder === 'bandeja' ? 'Llegó a la Bandeja' : e.t === 'class' ? 'Clase' : e.t === 'prof' ? 'Profesor' : e.t === 'apunte' ? 'Apuntes' : effSub(e) ? `En ${esc((S.entries.get(effSub(e)) || {}).title || '')}:` : 'Editaste'; };
   return `<div class="qgp qdp" style="gap:8px;padding:22px 18px"><div class="qtt2" style="padding:0 8px 4px">Actividad</div>${l.length ? l.map(e => { const it = S.home.items[e.folder]; return `<button type="button" class="qact qp" data-ent="${esc(e.id)}"><img src="${secImg(it)}" alt=""><span class="tx">${verb(e)} <b>${esc(e.title || firstLine(e.body))}</b></span><span class="wh">${cuando(ymd(new Date(e.updated)))}</span></button>`; }).join('') : '<div class="qs13" style="padding:0 8px">Aún nada.</div>'}</div>`;
 }
 function cuatriPanel(){
@@ -7286,10 +7446,10 @@ function dSec(id, sub, subj){
     ${fRow(id, subs, 'Carpetas', sub, subj)}
     <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">${subs.length ? 'Notas sueltas' : 'Notas'}</div>${ns.length ? `<div class="qng">${ns.map(noteCard).join('')}</div>` : `<div class="qs13">${subs.length ? 'Todo está dentro de carpetas.' : 'Aún no hay notas.'}</div>`}</div>${actividad(id, 4, sub || '')}</div></div>`;
   }
-  const chips = it.kind === 'money' ? (() => { const st = monthStats(id, curYM()); return [['doc', money(st.spent) + ' este mes']].concat(it.budget ? [['clock', 'Quedan ' + money(Math.max(0, it.budget - st.spent))]] : []); })() : it.kind === 'list' ? [['bell', hoyN + ' hoy'], ['doc', ents(id).filter(e => !e.done).length + ' pendientes']] : it.kind === 'habits' ? [['doc', ents(id).filter(e => !e.t).length + ' hábitos']] : [['doc', ents(id).length + (id === 'bandeja' ? ' sin ordenar' : it.kind === 'dir' ? ' sitios' : it.kind === 'copy' ? ' textos' : ' cosas')]];
-  const b2 = it.kind === 'money' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : it.kind === 'list' ? btn('Recordatorio', `data-act="apuntar"`) : it.kind === 'habits' ? btn('Nuevo hábito', `data-add="${esc(id)}"`) : it.kind === 'copy' ? btn('Nuevo texto', `data-add="${esc(id)}"`) : it.kind === 'dir' ? btn('Nuevo sitio', `data-add="${esc(id)}"`) : btn('Apuntar', `data-act="apuntar"`);
+  const chips = it.kind === 'money' ? (() => { const st = monthStats(id, curYM()); return [['doc', money(st.spent) + ' este mes']].concat(it.budget ? [['clock', 'Quedan ' + money(Math.max(0, it.budget - st.spent - st.soon))]] : []); })() : it.kind === 'list' ? [['bell', hoyN + ' hoy'], ['doc', ents(id).filter(e => !e.done).length + ' pendientes']] : it.kind === 'habits' ? [['doc', ents(id).filter(e => !e.t).length + ' hábitos']] : it.kind === 'media' ? [['clock', ents(id).filter(e => !e.dow).length + ' por empezar'], ['doc', ents(id).filter(e => e.dow === 1).length + ' en curso']] : it.kind === 'split' ? [['doc', splitMine(it)]] : [['doc', ents(id).length + (id === 'bandeja' ? ' sin ordenar' : it.kind === 'dir' ? ' sitios' : it.kind === 'copy' ? ' textos' : ' cosas')]];
+  const b2 = it.kind === 'money' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : it.kind === 'list' ? btn('Recordatorio', `data-act="apuntar"`) : it.kind === 'habits' ? btn('Nuevo hábito', `data-add="${esc(id)}"`) : it.kind === 'copy' ? btn('Nuevo texto', `data-add="${esc(id)}"`) : it.kind === 'dir' ? btn('Nuevo sitio', `data-add="${esc(id)}"`) : it.kind === 'media' ? btn('Apuntar algo', `data-add="${esc(id)}"`) : it.kind === 'split' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : btn('Apuntar', `data-act="apuntar"`);
   const inner = secBody(it);
-  return `${backBar()}<div class="qdsec">${dHead(it, it.name, it.desc || '', chips, b2)}${it.kind === 'money' ? inner : `<div class="qdrow two"><div>${inner}</div>${actividad(id)}</div>`}</div>`;
+  return `${backBar()}<div class="qdsec">${dHead(it, it.name, it.desc || '', chips, b2)}${it.kind === 'money' || it.kind === 'split' ? inner : `<div class="qdrow two"><div>${inner}</div>${actividad(id)}</div>`}</div>`;
 }
 
 /* ================= BUSCAR · AVISOS · AJUSTES ================= */
@@ -7320,7 +7480,7 @@ function ajustes(){
     <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${vibOn() ? 'Encendidas' : 'Apagadas'}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
-  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 22:17</div>`;
+  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 22:34</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */
@@ -7452,6 +7612,8 @@ function openEnt(id){   // abrir lo que sea desde el buscador o la actividad: ca
   if (it.kind === 'copy') { vib(); copySnip(id); return; }
   if (it.kind === 'dir') { vib(); goDir(id); return; }
   if (it.kind === 'money') { vib(); sticky = S.folder = e.folder; openMoneyForm({ id }); return; }
+  if (it.kind === 'media') { vib(); sticky = S.folder = e.folder; openMediaForm(id); return; }
+  if (it.kind === 'split' && !e.inc) { vib(); sticky = S.folder = e.folder; openSplitForm(id); return; }
   if (it.kind === 'list' || it.kind === 'habits') { entMenu(id); return; }
   open(e.folder);
 }
@@ -7463,7 +7625,7 @@ function entMenu(id, btn){
     popover(btn, [{ t: 'Abrir', i: 'right', run: () => openNote(id) }, { t: 'Mover a…', i: 'folder', run: () => moverA(id) }, { t: e.rep ? 'Quitar de arriba' : 'Fijar arriba', i: 'pin', run: () => { if (!canWrite()) return; e.rep = e.rep ? 0 : 1; saveEntry(e); scheduleRender(); refresh(); } }, { t: 'Copiar el texto', i: 'copy', run: () => copyAndTell(e.body || e.title) }, { t: 'Eliminar', i: 'trash', red: true, run: () => { sticky = S.folder = e.folder; askDeleteEntry(id); } }]);
     return;
   }
-  sticky = S.folder = e.folder; entryActions(id);
+  sticky = S.folder = e.folder; if (it.kind === 'money') moneyActions(id); else entryActions(id);
 }
 const subActs = e => [{ t: 'Nombre y color', i: 'edit', run: () => editCarpeta(e.id) }, { t: 'Nueva carpeta dentro', i: 'folder', run: () => nuevaCarpeta(e.folder, e.id, e.subj || '') }, { t: 'Mover a…', i: 'arrow', run: () => moverA(e.id) }, { t: 'Eliminar carpeta', i: 'trash', red: true, run: () => { sticky = S.folder = e.folder; deleteSub(e.id); } }];
 const subMenuQ = (e, btn) => popover(btn, [{ t: 'Abrir', i: 'right', run: () => openSub(e.folder, e.id) }, ...subActs(e)]);
@@ -7580,7 +7742,7 @@ function grpOut(id){
 }
 /* ---------- toques ---------- */
 root.addEventListener('click', ev => {
-  const b = ev.target.closest('[data-more],[data-mail],[data-ex],[data-subj],button,[data-wday]'); if (!b || !root.contains(b) || (sh && sh.contains(b)) || oldBox.contains(b)) return;
+  const b = ev.target.closest('[data-more],[data-mail],[data-ex],[data-subj],button,[data-wday],rect[data-ym]'); if (!b || !root.contains(b) || (sh && sh.contains(b)) || oldBox.contains(b)) return;
   const d = b.dataset;
   if (d.more) { entMenu(d.more, b); return; }
   if (d.mail) { vib(); copyAndTell(d.mail, 'Correo copiado'); return; }
@@ -7597,7 +7759,12 @@ root.addEventListener('click', ev => {
   if (d.open) { open(d.open); return; }
   if (d.sub) { const [f, s] = d.sub.split(':'); openSub(f, s); return; }
   if (d.note) { openNote(d.note); return; }
-  if (d.oldf) { vib(); const f = d.oldf; openOld(() => openFolder(f)); return; }
+  if (d.graf) { vib(); S.chart = d.graf; refresh(); return; }
+  if (d.mst) { vib(); S.mediaTab = +d.mst; refresh(); return; }
+  if (d.madv) { vib([14, 60, 24]); S.folder = cur().id; advanceMedia(d.madv); return; }
+  if (d.media) { vib(); S.folder = cur().id; openMediaForm(d.media); return; }
+  if (d.split) { vib(); S.folder = cur().id; if ((S.entries.get(d.split) || {}).inc) entryActions(d.split); else openSplitForm(d.split); return; }
+  if (d.pay) { vib(); settlePay(cur().id, +d.pay); return; }
   if (d.add) { vib(); oldAdd(d.add); return; }
   if (d.wday) { wzDay = d.wday; vib(); refresh(); return; }
   if (d.todo) { b.classList.toggle('qdn'); const was = !!(S.entries.get(d.todo) || {}).done; vib(was ? [10] : [14, 60, 24]); toggleTodo(d.todo); setTimeout(() => { refresh(); if (!was && !pend().filter(e => remDay(e) <= hoyS()).length) toast('¡Todo hecho por hoy!', 'check'); }, 650); return; }
@@ -7631,6 +7798,10 @@ root.addEventListener('click', ev => {
   else if (a === 'uprof') { vib(); sticky = S.folder = ofKind('uni')[0].id; openProfForm(); if (d.s) relleno('#pfSubj', d.s); }
   else if (a === 'moveother') { vib(); moverA(d.e); }
   else if (a === 'ingreso') { vib(); S.folder = d.f; openMoneyForm({ inc: true, focus: true }); }
+  else if (a === 'budget') { vib(); openBudgetForm(cur().id); }
+  else if (a === 'fijo') { vib(); S.folder = cur().id; openMoneyForm({ rep: true, focus: true }); }
+  else if (a === 'people') { vib(); splitPeople(cur().id); }
+  else if (a === 'ordsec') { vib(); go({ v: 'ord' }); }
   else if (a === 'grpedit') { vib(); openGroupForm({ id: d.g }); }
   else if (a === 'secmenu') {
     vib([22]); const c = cur(), it = S.home.items[c.id]; if (!it) return;
@@ -7641,7 +7812,9 @@ root.addEventListener('click', ev => {
       ...(it.kind === 'notes' && it.id !== 'bandeja' ? [{ t: 'Nueva carpeta', i: 'folder', run: () => nuevaCarpeta(it.id, '') }] : []),
       { t: 'Nombre e icono', i: 'edit', run: () => openItemForm({ id: it.id }) },
       { t: 'Cambiar el color', i: 'grid', run: () => colorPick(it.id) },
-      ...(['list', 'habits', 'copy', 'dir'].includes(it.kind) && ents(it.id).length > 1 ? [{ t: 'Reordenar', i: 'down', run: () => openOld(() => { openFolder(it.id); startEditing(it.id); }) }] : []),
+      ...(['list', 'habits', 'copy', 'dir'].includes(it.kind) && ents(it.id).length > 1 ? [{ t: 'Reordenar', i: 'down', run: () => go({ v: 'ord', id: it.id }) }] : []),
+      ...(it.kind === 'money' ? [{ t: 'Presupuesto', i: 'clock', run: () => openBudgetForm(it.id) }, { t: 'Copiar resumen del mes', i: 'copy', run: () => copyAndTell(moneySummary(it, c.ym || curYM()), 'Resumen copiado') }] : []),
+      ...(it.kind === 'split' ? [{ t: 'Personas', i: 'user', run: () => splitPeople(it.id) }, canShare ? { t: 'Compartir las cuentas', i: 'ext', run: () => shareText('', splitSummary(it)) } : { t: 'Copiar las cuentas', i: 'copy', run: () => copyAndTell(splitSummary(it), 'Cuentas copiadas') }] : []),
       ...(it.id !== 'bandeja' ? [{ t: 'Eliminar la sección', i: 'trash', red: true, run: () => askDeleteItem(it.id) }] : []),
     ]);
   }
@@ -7668,7 +7841,7 @@ V3 = {
   noteClosed(){ if (oldOn && oldNote) { setTimeout(() => { if (Editor.id) return; closeFolder(); }, 10); } },
   isOld: () => oldOn,
   newNote: () => newCtx || {},
-  edit(scope){ if (oldOn || !scope || scope === 'home' || !S.home.items[scope]) return false; openOld(() => { openFolder(scope); S.editing = scope; render(); }); return true; },
+  edit(scope){ if (scope === 'home') { wzEdit = true; tab('inicio'); wzEdit = true; draw('stay'); return true; } if (oldOn || !S.home.items[scope]) return false; if (cur().v !== 'sec' || cur().id !== scope) open(scope); go({ v: 'ord', id: scope }); return true; },
 };
 applyLook();
 draw('fade');

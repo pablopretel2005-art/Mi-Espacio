@@ -10,3 +10,14 @@
   home.items.sitios = { id: 'sitios', kind: 'dir', name: 'Dirigir', desc: 'Sitios', icon: 'navigation', url: '', color: 'cielo' }; home.order.push('sitios');
   add('sitios', { title: 'Escuela', body: 'Camino de los Descubrimientos, Sevilla', cat: 'transit' });
   add('sitios', { title: 'Estación', body: 'Santa Justa, Sevilla', cat: 'driving' });
+  home.items.porver = { id: 'porver', kind: 'media', name: 'Por ver', desc: 'Pelis y libros', icon: 'film', url: '', color: 'melocoton' }; home.order.push('porver');
+  [['Oppenheimer', 'peli', 0, 'Netflix'], ['Severance', 'serie', 1, 'Apple TV'], ['Fundación', 'libro', 0, 'Isaac Asimov'], ['Un curso con un título bastante largo para ver cómo se parte en dos líneas', 'curso', 0, 'YouTube'], ['Interstellar', 'peli', 2, '']].forEach(([title, cat, dow, subj]) => add('porver', { title, cat, dow, subj, goal: dow === 2 ? 4 : 0, done: dow === 2 ? Date.now() : 0 }));
+  home.items.piso = { id: 'piso', kind: 'split', name: 'Piso', desc: 'Compartidos', icon: 'users', url: '', color: 'menta', people: ['Ana', 'Luis'] }; home.order.push('piso');
+  const ayer = ymd(addDays(new Date(), -1));
+  [['Compra del súper', 6240, 'Yo', ''], ['Luz', 4815, 'Ana', ''], ['Cena', 3000, 'Yo', 'Yo,Luis']].forEach(([title, amt, subj, hours]) => add('piso', { title, amt, subj, hours, day: ayer }));
+  add('piso', { title: 'Pago', amt: 500, inc: 1, subj: 'Luis', room: 'Yo', day: ayer });
+  home.items.vacio = { id: 'vacio', kind: 'split', name: 'Viaje', desc: '', icon: 'users', url: '', people: [] }; home.order.push('vacio');
+  const fz = Object.values(home.items).find(i => i.kind === 'money').id;
+  [1, 2, 3].forEach(k => [[4, 9000], [12, 6500 + k * 1500], [22, 4000]].forEach(([dd, amt]) => add(fz, { title: 'Compra', cat: 'super', amt, day: addYM(curYM(), -k) + '-' + pad(dd) })));
+  add(fz, { title: 'Spotify', cat: 'suscripciones', amt: 1099, rep: 1, day: curYM() + '-28', upto: curYM() });
+  add(fz, { title: 'Spotify', cat: 'suscripciones', amt: 1099, day: curYM() + '-28' });
