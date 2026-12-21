@@ -7,6 +7,7 @@ Web privada de Pablo (GitHub Pages). Los datos están en su hoja de Google y pas
 
 - `index.html`: la app de siempre y el motor. **No se toca** hasta que Pablo dé el visto bueno final.
 - `build/v3.css` y `build/v3.js`: toda la versión nueva.
+- `build/formularios.js` y `build/formularios.css`: los formularios de apuntar.
 - `build/build.py`: junta motor y versión nueva en `nuevo/index.html`. `python3 build/build.py`
 - Prueba con datos inventados: `python3 build/build.py /ruta/index.html --prueba` (usa `build/demo.js`). Nunca subir esa copia.
 - `nuevo/index.html`: resultado publicado en https://pablopretel2005-art.github.io/Mi-Espacio/nuevo/ . No editar a mano.
@@ -26,17 +27,18 @@ Versión 3 «Carpetas de cristal»: Inter, telas de fondo, tarjetas translúcida
 - Lista de notas (móvil): carpetas bajas (`.qfn`), notas agrupadas por fecha a partir de 4 (`porFecha`) y botón de nota nueva arriba (`.qrb-n`).
 - Editor de notas: es el del motor (`Editor`) con cabecera propia: «atrás», micrófono y ··· (`pintaNota`). En el ordenador, a partir de 1100 px, las notas del mismo sitio salen al lado (`#nLista`).
 - Dictado: `v3.js` sustituye `Voice.start`. En iPhone como app de inicio el reconocimiento de Safari puede encenderse y no devolver nada (WebKit 321436): se avisa de usar el micrófono del teclado y, tras dos fallos, se va directo a él durante una semana. Sin probar en un iPhone real.
-- Los formularios (gasto, título de Por ver, personas…) son los del motor con los colores nuevos.
+- Formularios de apuntar (`build/formularios.js` y `.css`, que `build.py` mete en `v3.js` y `v3.css`): gasto, ingreso, fijo, presupuesto, Por ver, gasto compartido y personas. Sustituyen a las funciones del motor con el mismo nombre y guardan igual. `hoja()` es la base: sube con el teclado del móvil y pregunta antes de perder lo escrito. Los demás (hábito, clase, profesor, texto, sitio, nombre e icono) siguen siendo los del motor con los colores nuevos.
 - Finanzas: las gráficas las calcula el motor (`monthsChart`, `daysChart`); `grafica()` solo cambia el marco y los colores. «Te quedan» descuenta lo pendiente de cobrar este mes.
 - Reordenar (`ordenar()`): se arrastra por el asa. Vale para listas, hábitos, textos, Dirigir y las secciones del Inicio («Ordenar el Inicio» › «Ordenar tus secciones»). Los recordatorios con hora van siempre por hora.
 - Las notas se abren desde su tarjeta (`preparaNota`, `abreNota`, `cierraNota`): en el móvil a pantalla completa; en el ordenador, hoja encima de lo que se veía. Las secciones y carpetas nacen de lo que se toca y al volver se encogen hacia allí (`entra`, `sale`).
 - Mantener pulsado y arrastrar (`data-ord`, `coge`, `guardaOrden`): widgets, cuadrados de secciones, carpetas, recordatorios sin hora, hábitos, textos y sitios. Las notas van por fecha.
 - «Atrás» vuelve siempre a la pantalla de la que se venía (`stack`), también en el ordenador. El gesto de deslizar desde el borde en las pantallas nuevas es de `v3.js` (`sw`, `swFin`) y corta el del motor, que las dejaba bloqueadas.
-- Por ver y Gastos compartidos solo se ven si ya existe una sección de ese tipo: «Nueva sección» todavía no ofrece crearlas (tampoco Dirigir ni Universidad).
+- «Nueva sección» crea notas, lista, Por ver, gastos compartidos (con sus personas), finanzas, hábitos y textos (`KINDS_NEW`). Todavía no ofrece Dirigir ni Universidad.
 
 ## Pendiente
 - Confirmar con Pablo que ya no sale la franja negra de abajo en el iPhone.
 - Decidir si teoría y problemas de una asignatura se juntan.
 - Que Pablo pruebe el dictado en su iPhone.
+- Que Pablo pruebe en su iPhone que los formularios suben bien con el teclado.
 - Flecha de Dirigir: Pablo hará la imagen con Gemini; recortar, 8 colores y comprimir.
 - Al terminar: pasar `/nuevo/` a la dirección principal y borrar la versión anterior.
