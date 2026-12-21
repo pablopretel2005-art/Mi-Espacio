@@ -11,6 +11,8 @@ Web privada de Pablo (GitHub Pages). Los datos están en su hoja de Google y pas
 - Prueba con datos inventados: `python3 build/build.py /ruta/index.html --prueba` (usa `build/demo.js`). Nunca subir esa copia.
 - `nuevo/index.html`: resultado publicado en https://pablopretel2005-art.github.io/Mi-Espacio/nuevo/ . No editar a mano.
 - `img/` y `fuentes/`: imágenes comprimidas (webp) e Inter.
+- `build/sw.js`: abre la app al momento y sin internet; `build.py` lo convierte en `nuevo/sw.js`, que se sube junto a `nuevo/index.html`. La app se abre con la copia guardada y, si hay versión nueva, avisa con «Actualizar». También evita que, en un navegador donde se instaló la app de siempre, `/nuevo/` enseñe la antigua.
+- Velocidad: `actualiza()` refresca una pantalla tocando solo lo que cambia (respeta lo que se está escribiendo); con `el.__h = ''` se rehace entera. `memo()` guarda los cálculos solo mientras dura un dibujado (`conMemo`): dentro de `pinta()` no se cambian datos. Las pantallas antiguas ocultas no se dibujan (cambios del motor en `build.py`).
 - La versión se ve al final de Ajustes (hora UTC).
 
 ## Diseño
