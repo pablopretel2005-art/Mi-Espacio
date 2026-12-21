@@ -333,3 +333,42 @@ html.qdesk,html.qdesk body{background:#000!important}
 .q .sched{border-radius:26px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb)}
 .qdrow>.qstack{min-width:0}
 .q [hidden]{display:none!important}
+
+/* filas con dos toques (abrir y hacer), cifras, gráficas y reordenar */
+.qduo{padding-top:0;padding-bottom:0}
+.qduo .qmain1{flex:1;min-width:0;display:flex;align-items:center;gap:12px;padding:13px 0;text-align:left}
+.qduo .qmore{margin:0 -8px 0 -6px}
+.qini svg{width:18px;height:18px}
+.q2l{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qok{width:44px;height:44px;background:var(--qtrack);box-shadow:none}.qok svg{width:18px;height:18px}
+.qmain1 .stars{margin-top:5px}
+.qpres{display:block;width:100%;margin-top:14px;text-align:left}
+.qcif{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-top:16px;padding-top:14px;border-top:1px solid var(--qline)}
+.qcif span{display:block;font-size:12.5px;color:var(--qsub)}
+.qcif b{display:block;margin-top:3px;font-size:15px;font-weight:500;font-variant-numeric:tabular-nums}
+.qgraf svg{display:block;width:100%;height:auto;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.qgraf svg text{font-family:var(--font);font-size:12px;fill:var(--qsub)}
+.qgraf svg text.on{fill:var(--qtext);font-weight:500}
+.qgraf svg text.vl{fill:var(--qtext);font-size:13px;font-weight:600}
+.qgraf .gl{stroke:var(--qline);stroke-width:1}
+.qgraf .bud{stroke:var(--qsub);stroke-width:1.5;stroke-dasharray:4 4;fill:none}
+.qgraf .bon{fill:var(--qtext)}.qgraf .boff{fill:var(--qfaint);opacity:.6}
+.qgraf .uon{fill:var(--qtext);opacity:.35}.qgraf .uoff{fill:var(--qfaint);opacity:.3}
+.qgraf .hit,.qgraf .ov{fill:transparent;cursor:pointer}
+.qgraf .lc{fill:none;stroke:var(--qtext);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.qgraf .lp{fill:none;stroke:var(--qfaint);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.qgraf .la{fill:var(--qtext);opacity:.07}
+.qgraf .dot{fill:var(--qtext)}.qgraf .dotp{fill:var(--qsub)}
+.qgraf .xhl{stroke:var(--qsub);stroke-width:1}
+.qgraf .cread{min-height:21px;margin:0 0 8px;font-size:13.5px;color:var(--qsub)}
+.qgraf .cread b,.qgraf .legend b{color:var(--qtext);font-weight:500}
+.qgraf .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;font-size:12.5px;color:var(--qsub)}
+.qgraf .legend i.kc{background:var(--qtext)}.qgraf .legend i.kp{background:var(--qfaint)}
+.qgraf .legend i.kb{border-top-color:var(--qsub)}.qgraf .legend i.ku{background:var(--qfaint)}
+.qordw{max-width:640px}
+.qord{padding:6px 4px 6px 14px;min-height:56px;transition:transform .3s var(--qe);user-select:none;-webkit-user-select:none}
+.qord img{width:34px;height:34px;object-fit:contain;flex:none;pointer-events:none}
+.qord.lifted{transition:none;position:relative;z-index:5;box-shadow:0 12px 28px rgba(0,0,0,.28)}
+.qasa{width:48px;height:44px;display:grid;place-items:center;color:var(--qsub)!important;cursor:grab;touch-action:none;flex:none}
+.qord.lifted .qasa{cursor:grabbing}
+.qd .qchips{margin:0 -14px;padding-left:14px;padding-right:14px}

@@ -20,7 +20,10 @@ Versión 3 «Carpetas de cristal»: Inter, telas de fondo, tarjetas translúcida
 - Barra: Inicio, Buscar, Crear (+), Hoy, Ajustes.
 - Hoy: clases, calendario, exámenes y recordatorios de 7 días, y «Más adelante».
 - Universidad: las asignaturas no se guardan como tales; salen del título de las clases y del campo `subj` de notas, carpetas (`t:'sub'`) y profesores. Los exámenes vienen de Google Calendar y se emparejan por el nombre (`subjMatch`).
-- Pantallas que aún usan el diseño antiguo dentro del marco: editor de notas, Por ver, gastos compartidos, reordenar y las gráficas de Finanzas.
+- Pantalla que aún usa el diseño antiguo dentro del marco: el editor de notas. Los formularios (gasto, título de Por ver, personas…) son los del motor con los colores nuevos.
+- Finanzas: las gráficas las calcula el motor (`monthsChart`, `daysChart`); `grafica()` solo cambia el marco y los colores. «Te quedan» descuenta lo pendiente de cobrar este mes.
+- Reordenar (`ordenar()`): se arrastra por el asa. Vale para listas, hábitos, textos, Dirigir y las secciones del Inicio («Ordenar el Inicio» › «Ordenar tus secciones»). Los recordatorios con hora van siempre por hora.
+- Por ver y Gastos compartidos solo se ven si ya existe una sección de ese tipo: «Nueva sección» todavía no ofrece crearlas (tampoco Dirigir ni Universidad).
 
 ## Pendiente
 - Confirmar con Pablo que ya no sale la franja negra de abajo en el iPhone.
