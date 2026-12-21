@@ -1475,57 +1475,195 @@ nMas.addEventListener('click', () => {
 });
 
 /* ================= DICTADO ================= */
+// Un panel abajo: onda con la voz, un círculo con la luz ámbar (pausa y seguir), «Deshacer» y «Listo».
 // El iPhone, con la app en la pantalla de inicio, a veces enciende el micrófono y no devuelve nunca texto ni error
-// (fallo de Apple, WebKit 321436). El motor daba por bueno que se encendiera y se quedaba escuchando para siempre.
-// Aquí solo cuenta que llegue texto: si no llega, se pasa al micrófono del teclado, que siempre funciona, y tras
-// dos fallos se va directo a él durante una semana.
+// (fallo de Apple, WebKit 321436). Aquí solo cuenta que llegue texto: si no llega, se pasa al micrófono del teclado,
+// que siempre funciona, y tras dos fallos se va directo a él durante una semana.
+// En el ordenador el dictado sigue aunque el navegador corte en los silencios; en el iPhone cada frase acaba en
+// pausa, porque volver a encenderlo sin un toque es justo lo que lo deja colgado.
 const K_DICT = 'miespacio.v3.dictado', esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-Voice.pinta = function(btn, est){
-  btn.classList.toggle('on', !!est);
-  btn.innerHTML = est ? `<span class="qondas ${est === 'oye' ? 'oye' : ''}"><i></i><i></i><i></i></span><span class="qmt">${est === 'prep' ? 'Un momento' : 'Te escucho'}</span>` : ic('mic');
-  btn.setAttribute('aria-label', est ? 'Parar de dictar' : 'Dictar'); btn.setAttribute('aria-pressed', String(!!est));
-};
-Voice.clear = function(){ clearTimeout(this.wd); if (this.btn) this.pinta(this.btn, ''); this.rec = null; this.btn = null; };
-Voice.start = function(ta, btn, after){
+const conOnda = !esIOS && !/Android/.test(navigator.userAgent);   // en el móvil, abrir el micrófono dos veces rompe el dictado
+const ESTADOS = { prep: 'Un momento…', on: 'Habla cuando quieras', oye: 'Te escucho', pausa: 'Toca la burbuja para seguir', teclado: '', error: '' };
+let dic = null;   // el dictado abierto
+
+function panelDictado(btn){
+  const p = document.createElement('div'), hoja = btn.closest('.sheet'), fila = btn.closest('.cap-row');
+  const tono = dark() ? 'oscuro' : 'claro';
+  p.className = 'qdict'; p.style.setProperty('--cap', `url("${im('cristal/capsula-' + tono)}")`); btn.style.setProperty('--burbuja', `url("${im('cristal/burbuja-' + tono)}")`); p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Dictado');
+  p.innerHTML = `<div class="qdonda" aria-hidden="true">${'<i></i>'.repeat(57)}</div>
+    <p class="qdaviso"></p>
+    <div class="qdfila">
+      <button type="button" class="qdb" data-d="deshacer" disabled>Deshacer</button>
+      <button type="button" class="qdluz" data-d="orbe"><span class="qdhalo"><i></i><i></i></span><img src="${im('cristal/burbuja-' + tono)}" alt=""><span class="qdico"></span></button>
+      <button type="button" class="qdb listo" data-d="listo">Listo</button>
+    </div>
+    <p class="qdpie"><span class="qdest" role="status"></span><span class="qdt"></span></p>`;
+  if (hoja && fila) { p.classList.add('enhoja'); fila.after(p); }
+  else { document.body.append(p); document.documentElement.classList.add('qdictando'); }
+  p.addEventListener('pointerdown', ev => ev.preventDefault());
+  p.addEventListener('click', ev => {
+    ev.stopPropagation(); const b = ev.target.closest('[data-d]'); if (!b || !dic) return; vib();
+    const a = b.dataset.d;
+    if (a === 'listo') Voice.stop();
+    else if (a === 'deshacer') deshacer();
+    else if (dic.est === 'teclado') { try { dic.ta.blur(); dic.ta.focus(); } catch (e) {} }
+    else if (dic.est === 'pausa' || dic.est === 'error') { dic.vacio = Date.now(); escucha(); }
+    else pausa();
+  });
+  return p;
+}
+function estado(est, aviso){
+  const d = dic; if (!d) return; const p = d.p; d.est = est; p.dataset.est = est;
+  p.querySelector('.qdest').textContent = ESTADOS[est]; p.querySelector('.qdaviso').textContent = aviso || '';
+  const orbe = p.querySelector('.qdluz'), parado = est === 'pausa' || est === 'error', icono = est === 'teclado' || parado ? 'mic' : 'pausa';
+  p.querySelector('.qdico').innerHTML = icono === 'mic' ? ic('mic') : '<i class="qdpausa"></i>';
+  orbe.setAttribute('aria-label', est === 'teclado' ? 'Abrir el teclado' : parado ? 'Seguir dictando' : 'Pausar');
+  d.btn.classList.toggle('on', !parado && est !== 'teclado'); d.btn.setAttribute('aria-pressed', String(!parado && est !== 'teclado'));
+  d.btn.setAttribute('aria-label', 'Cerrar el dictado');
+  if (parado || est === 'teclado') apagaOnda(); else enciendeOnda();
+  coloca();
+}
+// con el teclado abierto, el panel se queda encima de él
+function coloca(){
+  const d = dic, v = window.visualViewport; if (!d || !v || d.p.classList.contains('enhoja')) return;
+  d.p.style.setProperty('--kb', Math.max(0, innerHeight - v.height - v.offsetTop) + 'px');
+  if (isDesk() && d.ta.id === 'nBody') { const r = $('#sNote').getBoundingClientRect(); d.p.style.left = r.left + 'px'; d.p.style.right = (innerWidth - r.right) + 'px'; d.p.style.bottom = '32px'; }   // centrado bajo la nota
+}
+/* la onda: en el ordenador mide la voz de verdad; en el móvil se mueve al ritmo de lo que va entendiendo */
+function enciendeOnda(){
+  const d = dic; if (!d || d.reloj) return;
+  d.reloj = setInterval(tic, 70);
+  if (conOnda && navigator.mediaDevices && window.AudioContext) {
+    const mio = d.pide = {};
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
+      if (dic !== d || d.pide !== mio) { st.getTracks().forEach(t => t.stop()); return; }
+      const cx = new AudioContext(), an = cx.createAnalyser(); an.fftSize = 512; cx.createMediaStreamSource(st).connect(an);
+      d.audio = { st, cx, an, buf: new Uint8Array(an.fftSize) };
+    }).catch(() => {});
+  }
+}
+function apagaOnda(){
+  const d = dic; if (!d) return;
+  clearInterval(d.reloj); d.reloj = 0; d.pide = null;
+  if (d.audio) { d.audio.st.getTracks().forEach(t => t.stop()); d.audio.cx.close(); d.audio = null; }
+  d.niv.fill(0); d.golpe = 0; dibuja(0);
+}
+function dibuja(v){
+  const d = dic, n = d.barras.length, m = (n - 1) / 2;
+  d.niv.unshift(v); d.niv.length = m + 1;
+  // sale del centro hacia los lados
+  for (let i = 0; i < n; i++) { const k = Math.abs(i - m), x = (d.niv[k] || 0) * (1 - k / (m + 6)); d.barras[i].style.transform = `scaleY(${(.1 + .9 * x).toFixed(3)})`; }
+  d.p.style.setProperty('--v', v.toFixed(3));
+}
+function tic(){
+  const d = dic; if (!d) return;
+  if (!d.ta.isConnected || (d.nota && Editor.id !== d.nota)) { Voice.stop(); return; }
+  let v;
+  if (d.audio) { const a = d.audio; a.an.getByteTimeDomainData(a.buf); let s = 0; for (const x of a.buf) s += (x - 128) * (x - 128); v = Math.min(1, Math.sqrt(s / a.buf.length) / 34); }
+  else { d.golpe *= .9; v = d.est === 'prep' ? 0 : Math.min(1, d.golpe * (.45 + .55 * Math.random()) + .06 * Math.random()); }
+  dibuja(v);
+  const t = Math.floor((d.ms + Date.now() - d.desde) / 1000);
+  d.p.querySelector('.qdt').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+function pon(valor, cursor){
+  const d = dic; d.ultimo = d.ta.value = valor; try { d.ta.setSelectionRange(cursor, cursor); } catch (e) {}
+  d.ta.dispatchEvent(new Event('input', { bubbles: true })); if (d.after) d.after();
+  d.p.querySelector('[data-d="deshacer"]').disabled = valor === d.base;
+  // que lo último dicho no quede tapado por el panel
+  const sc = d.ta.id === 'nBody' && $('#nScroll');
+  if (sc && !d.resto.trim()) { const sobra = d.ta.getBoundingClientRect().bottom - d.p.getBoundingClientRect().top + 12; if (sobra > 0) sc.scrollTop += sobra; }
+}
+function deshacer(){
+  const d = dic; if (!d || d.ta.value !== d.ultimo) return;
+  const sigue = Voice.rec; if (sigue) { Voice.rec = null; try { sigue.abort(); } catch (e) {} }
+  clearTimeout(Voice.wd);
+  d.gen++;   // lo que llegue tarde ya no cuenta
+  d.hecho = d.antes; pon(d.base, d.antes.length);
+  pausa();
+}
+function suelta(){ const r = Voice.rec; Voice.rec = null; clearTimeout(Voice.wd); if (r) { try { r.stop(); } catch (e) {} } }
+function para(est, aviso){ const d = dic; if (!d) return; if (!d.parado) d.ms += Date.now() - d.desde; d.parado = true; suelta(); estado(est, aviso); }
+const pausa = aviso => para('pausa', aviso);
+function alTeclado(){
+  if (!dic) return; suelta();
+  estado('teclado', esIOS ? 'Toca el micrófono del teclado y habla' : 'Aquí no se puede dictar con este botón: usa el dictado del teclado');
+  try { dic.ta.focus({ preventScroll: true }); } catch (e) {}
+}
+// Un tramo de reconocimiento. El navegador los corta solo; lo ya escrito queda en `dic.hecho`.
+function escucha(){
+  const d = dic; if (!d) return;
+  if (d.ta.value !== d.ultimo) { d.antes = d.hecho = d.ta.value; d.base = d.ultimo = d.ta.value; d.resto = ''; }   // lo han cambiado a mano durante la pausa
+  if (d.parado) { d.desde = Date.now(); d.parado = false; }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, fallos = lsG(K_DICT, { n: 0, t: 0 });
-  const teclado = () => { toast(esIOS ? 'Toca el micrófono del teclado y habla' : 'Aquí no se puede dictar con este botón: usa el dictado del teclado', 'mic'); try { ta.focus({ preventScroll: true }); } catch (e) {} };
-  const falla = () => { if (esIOS) lsS(K_DICT, { n: fallos.n + 1, t: Date.now() }); teclado(); };
-  if (!SR || (esIOS && fallos.n >= 2 && Date.now() - fallos.t < 7 * 864e5)) { teclado(); return; }
-  let rec; try { rec = new SR(); } catch (e) { teclado(); return; }
+  if (!SR || (esIOS && fallos.n >= 2 && Date.now() - fallos.t < 7 * 864e5)) { alTeclado(); return; }
+  let rec; try { rec = new SR(); } catch (e) { alTeclado(); return; }
   rec.lang = 'es-ES'; rec.continuous = !esIOS; rec.interimResults = true; rec.maxAlternatives = 1;
-  const base = ta.value, sel = ta.selectionStart == null ? base.length : ta.selectionStart, before = base.slice(0, sel), resto = base.slice(sel);
-  const sep = before && !/\s$/.test(before) ? ' ' : '', nota = ta.id === 'nBody' ? Editor.id : null;
-  let ultimo = base, texto = false;
-  const mia = () => this.rec === rec;
-  const corta = fn => { if (!mia()) return; try { rec.abort(); } catch (e) {} this.clear(); fn(); };
-  const espera = (ms, fn) => { clearTimeout(this.wd); this.wd = setTimeout(() => corta(fn), ms); };
-  const nadie = () => esIOS ? falla() : toast('No te he oído. Toca el micrófono y habla', 'mic');
-  rec.onstart = rec.onaudiostart = () => { if (!mia() || texto) return; this.pinta(btn, 'on'); espera(8000, nadie); };
-  rec.onspeechstart = () => { if (!mia() || texto) return; this.pinta(btn, 'oye'); espera(10000, nadie); };
+  const desde = d.hecho, sep = desde && !/\s$/.test(desde) ? ' ' : '', gen = d.gen;
+  let texto = false;
+  const mia = () => Voice.rec === rec;
+  const corta = fn => { if (!mia()) return; Voice.rec = null; try { rec.abort(); } catch (e) {} fn(); };
+  const espera = (ms, fn) => { clearTimeout(Voice.wd); Voice.wd = setTimeout(() => corta(fn), ms); };
+  const falla = () => { if (esIOS) lsS(K_DICT, { n: fallos.n + 1, t: Date.now() }); alTeclado(); };
+  const nadie = () => esIOS ? falla() : pausa('No te oigo');
+  rec.onstart = rec.onaudiostart = () => { if (!mia() || texto) return; if (d.est === 'prep') estado('on'); espera(esIOS ? 8000 : 30000, nadie); };
+  rec.onspeechstart = () => { if (!mia()) return; d.golpe = .7; if (!texto) { estado('oye'); espera(esIOS ? 10000 : 30000, nadie); } };
   rec.onresult = ev => {
-    if (this.rec && !mia()) return;
-    if (ta.value !== ultimo || (nota && Editor.id !== nota)) { if (mia()) this.stop(); return; }   // has escrito a mano o has cambiado de nota: no se pisa
-    let dicho = this.join(ev.results); if (!dicho) return;
-    if (!texto) { texto = true; clearTimeout(this.wd); if (esIOS && fallos.n) lsS(K_DICT, { n: 0, t: 0 }); }
-    if (mia()) this.pinta(btn, 'oye');
-    if (!before.trim() || /[.!?\n]\s*$/.test(before)) dicho = dicho.charAt(0).toUpperCase() + dicho.slice(1);
-    ta.value = ultimo = before + sep + dicho + resto;
-    const c = (before + sep + dicho).length; try { ta.setSelectionRange(c, c); } catch (e) {}
-    ta.dispatchEvent(new Event('input', { bubbles: true })); if (after) after();
+    // tras «Listo» aún puede llegar la última palabra: se escribe si nadie ha tocado el texto
+    if (Voice.rec && !mia()) return;
+    if (d.gen !== gen) return;
+    if (d.ta.value !== d.ultimo || (d.nota && Editor.id !== d.nota)) { if (mia()) Voice.stop(); return; }
+    let dicho = Voice.join(ev.results); if (!dicho) return;
+    if (!texto) { texto = true; clearTimeout(Voice.wd); if (esIOS && fallos.n) lsS(K_DICT, { n: 0, t: 0 }); }
+    if (!desde.trim() || /[.!?\n]\s*$/.test(desde)) dicho = dicho.charAt(0).toUpperCase() + dicho.slice(1);
+    d.hecho = desde + sep + dicho; d.vacio = Date.now(); d.golpe = 1;
+    if (mia() && d.est !== 'oye') estado('oye');
+    const escribe = valor => { if (dic === d) pon(valor, d.hecho.length); else { d.ta.value = d.ultimo = valor; d.ta.dispatchEvent(new Event('input', { bubbles: true })); if (d.after) d.after(); } };
+    escribe(d.hecho + d.resto);
   };
   rec.onerror = ev => {
-    if (!mia()) return; const e = ev && ev.error; this.clear();
+    if (!mia()) return; const e = ev && ev.error;
     if (e === 'aborted' && texto) return;
-    if (e === 'no-speech') nadie();
-    else if (esIOS) falla();
-    else if (e === 'not-allowed') toast('El navegador tiene bloqueado el micrófono para esta web. Actívalo en el candado de la dirección', 'mic');
-    else if (e === 'network') toast('Para dictar hace falta internet', 'mic');
-    else if (e !== 'aborted') teclado();
+    if (e === 'no-speech') { if (esIOS) { Voice.rec = null; clearTimeout(Voice.wd); falla(); } return; }   // en el ordenador, onend vuelve a encenderlo
+    Voice.rec = null; clearTimeout(Voice.wd);
+    if (esIOS) falla();
+    else if (e === 'not-allowed') para('error', 'El micrófono está bloqueado para esta web. Actívalo en el candado de la dirección');
+    else if (e === 'network') pausa('Para dictar hace falta internet');
+    else if (e !== 'aborted') alTeclado();
+    else pausa();
   };
-  rec.onend = () => { if (mia()) { this.clear(); if (!texto) nadie(); } };
-  this.rec = rec; this.ta = ta; this.btn = btn; this.after = after; this.pinta(btn, 'prep');
-  espera(30000, teclado);   // tiempo de sobra para contestar al permiso del micrófono
-  try { rec.start(); } catch (e) { this.clear(); falla(); }
+  rec.onend = () => {
+    if (!mia()) return; Voice.rec = null; clearTimeout(Voice.wd);
+    if (esIOS) { if (texto) pausa(); else falla(); }
+    else if (Date.now() - d.vacio < 30000) setTimeout(() => { if (dic === d && !Voice.rec && d.gen === gen && (d.est === 'on' || d.est === 'oye')) escucha(); }, 150);
+    else pausa();
+  };
+  Voice.rec = rec;
+  if (d.est !== 'on' && d.est !== 'oye') estado('prep');
+  espera(30000, alTeclado);   // tiempo de sobra para contestar al permiso del micrófono
+  try { rec.start(); } catch (e) { Voice.rec = null; clearTimeout(Voice.wd); falla(); }
+}
+function cierraPanel(){
+  const d = dic; if (!d) return; apagaOnda(); dic = null;
+  d.ta.removeEventListener('focus', d.foco); d.ta.removeEventListener('input', d.tecla);
+  document.documentElement.classList.remove('qdictando');
+  d.btn.classList.remove('on'); d.btn.setAttribute('aria-label', 'Dictar'); d.btn.setAttribute('aria-pressed', 'false');
+  if (window.visualViewport) { visualViewport.removeEventListener('resize', coloca); visualViewport.removeEventListener('scroll', coloca); }
+  d.p.classList.add('fuera'); setTimeout(() => d.p.remove(), 260);
+}
+Voice.toggle = function(ta, btn, after){ if (dic) { ta.blur(); this.stop(); } else this.start(ta, btn, after); };
+Voice.stop = function(){ suelta(); cierraPanel(); };
+Voice.start = function(ta, btn, after){
+  this.stop();
+  const base = ta.value, sel = ta.selectionStart == null ? base.length : ta.selectionStart, antes = base.slice(0, sel);
+  ta.blur();   // sin teclado mientras se habla
+  const p = panelDictado(btn);
+  dic = { ta, btn, after, p, base, antes, hecho: antes, resto: base.slice(sel), ultimo: base, gen: 0, est: '', nota: ta.id === 'nBody' ? Editor.id : null,
+    ms: 0, desde: Date.now(), vacio: Date.now(), parado: false, golpe: 0, niv: [], barras: p.querySelectorAll('.qdonda i'), reloj: 0, audio: null };
+  dic.foco = () => { const mio = dic; setTimeout(() => { if (dic === mio && mio.est !== 'teclado' && document.activeElement === ta) this.stop(); }, 0); };   // si se pone a escribir, el dictado se aparta
+  dic.tecla = () => { if (dic && dic.est === 'teclado') this.stop(); };   // ya está escribiendo con el teclado
+  ta.addEventListener('focus', dic.foco); ta.addEventListener('input', dic.tecla);
+  if (window.visualViewport) { visualViewport.addEventListener('resize', coloca); visualViewport.addEventListener('scroll', coloca); }
+  vib(); estado('prep'); escucha();
 };
 nMic.removeAttribute('data-ic'); nMic.innerHTML = ic('mic');   // sin data-ic, o el motor le pone otro micrófono al arrancar
 

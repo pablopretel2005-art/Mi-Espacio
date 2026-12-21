@@ -1463,35 +1463,63 @@ html.light .qluz{mix-blend-mode:normal}
 #app .lchip.new{background:transparent;box-shadow:inset 0 0 0 1.5px var(--qline);color:var(--qsub)}
 #app .nsug{background:var(--qsheet);border-radius:26px;margin:0 0 12px;padding:8px}
 html:not(.qdesk) #nScroll:focus-within{padding-bottom:50vh}
-/* dictado: el botón se abre y dice qué está pasando */
-#app #sNote #nMic,.sheet .micbtn{width:auto;min-width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:99px;transition:background-color .25s,color .25s}
-#app #sNote #nMic.on,.sheet .micbtn.on{background:var(--qsel);color:var(--qselt);padding:0 16px;animation:none}
-.qmt{font-size:14.5px;font-weight:500;white-space:nowrap}
-.qondas{display:flex;align-items:center;gap:3px;height:18px}
-.qondas i{width:3px;height:6px;border-radius:3px;background:currentColor;opacity:.55;transition:height .2s,opacity .2s}
-.qondas.oye i{height:16px;opacity:1;animation:qonda .7s ease-in-out infinite alternate}
-.qondas.oye i:nth-child(2){animation-delay:-.35s}.qondas.oye i:nth-child(3){animation-delay:-.15s}
-@keyframes qonda{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
-@media (prefers-reduced-motion:reduce){.qondas.oye i{animation:none}}
-/* ordenador: las notas del mismo sitio, al lado */
-#nLista{display:none}
+/* dictado: la burbuja de cristal con la luz ámbar detrás, la voz en líneas finas y los botones en cápsulas de cristal */
+#app #sNote #nMic,.sheet .micbtn{transition:color .25s,box-shadow .25s}
+#app #sNote #nMic.on,.sheet .micbtn.on{background:var(--burbuja) center/100% 100%,radial-gradient(closest-side,rgba(255,176,0,.75),rgba(255,176,0,.12) 100%);color:var(--qtext);box-shadow:0 0 18px 2px rgba(255,176,0,.3);animation:none}
+.qdict{--v:0;position:fixed;z-index:190;left:8px;right:8px;margin:0 auto;max-width:440px;bottom:calc(var(--kb,0px) + max(env(safe-area-inset-bottom,0px) - 14px,10px));padding:16px 14px 14px;border-radius:38px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 18px 50px rgba(0,0,0,.3),inset 0 0 0 1px var(--qcardb);color:var(--qtext);font-family:var(--font);letter-spacing:-.15px;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;overflow:hidden;animation:qdentra .42s var(--qs) both;transition:opacity .22s,transform .25s var(--qe)}
+.qdict.enhoja{position:static;margin:12px 0 0;max-width:none;box-shadow:inset 0 0 0 1px var(--qcardb);background:var(--qcard);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:30px}
+.qdict.fuera{opacity:0!important;transform:translateY(24px) scale(.97);pointer-events:none}
+@keyframes qdentra{from{opacity:0;transform:translateY(40px) scale(.96)}}
+.qdonda{display:flex;align-items:center;justify-content:center;gap:3px;height:34px}
+.qdonda i{width:1.5px;height:34px;flex:none;border-radius:2px;background:var(--qtext);opacity:.7;transform:scaleY(.08);transition:transform .11s linear,opacity .25s}
+[data-est="pausa"] .qdonda i,[data-est="prep"] .qdonda i{opacity:.22}
+.qdaviso{margin:0;text-align:center;font-size:15px;font-weight:400;line-height:1.4;color:var(--qtext);text-wrap:balance}
+.qdaviso:not(:empty){padding:6px 8px 0}
+[data-est="teclado"] .qdonda,[data-est="error"] .qdonda{display:none}
+.qdfila{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;margin-top:4px}
+.qdb{justify-self:start;width:100%;max-width:108px;height:54px;padding:0 0 2px;background:var(--cap) center/100% 100% no-repeat;color:var(--qtext);font:500 15px/1 var(--font);letter-spacing:-.15px;transition:opacity .2s,transform .3s var(--qs)}
+.qdb:active{transform:scale(.94)}
+.qdb:disabled{opacity:.4}
+.qdb.listo{justify-self:end}
+.qdluz{position:relative;width:118px;height:120px;display:grid;place-items:center;color:var(--qtext);transition:transform .3s var(--qs)}
+.qdluz:active{transform:scale(.95)}
+.qdluz img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* la luz de detrás: dos manchas desiguales que giran despacio, para que no parezca un círculo de compás */
+.qdhalo{position:absolute;inset:0;pointer-events:none;opacity:calc(.7 + var(--v)*.3);transform:scale(calc(.94 + var(--v)*.2));transition:transform .14s linear,opacity .4s}
+.qdhalo i{position:absolute;inset:-14%;background:radial-gradient(closest-side,rgba(255,190,40,.95),rgba(255,160,0,.45) 55%,rgba(255,150,0,0));transform-origin:54% 46%;animation:qdgira 7s linear infinite}
+.qdhalo i+i{inset:-4% -26% -20% -2%;background:radial-gradient(closest-side,rgba(255,110,30,.6),rgba(255,120,30,0));transform-origin:40% 58%;animation:qdgira 11s linear infinite reverse}
+@keyframes qdgira{to{transform:rotate(360deg)}}
+.qdico{position:relative;display:grid;place-items:center}
+.qdico .ni{width:28px;height:28px;stroke-width:1.5}
+.qdpausa{display:block;width:13px;height:22px;border-left:2px solid currentColor;border-right:2px solid currentColor}
+[data-est="pausa"] .qdhalo,[data-est="error"] .qdhalo,[data-est="teclado"] .qdhalo{opacity:.22}
+[data-est="pausa"] .qdhalo i,[data-est="error"] .qdhalo i,[data-est="teclado"] .qdhalo i{animation-play-state:paused}
+[data-est="teclado"] [data-d="deshacer"]{visibility:hidden}
+.qdpie{display:flex;justify-content:center;gap:8px;margin:4px 0 0;min-height:17px;font-size:12.5px;font-weight:400;color:var(--qsub)}
+.qdt{font-variant-numeric:tabular-nums}
+[data-est="teclado"] .qdpie{display:none}
+.qdict.enhoja .qdluz{width:96px;height:98px}
+html.qdictando #app .nbody{min-height:0}
+html.qdictando #app #sNote #nScroll{padding-bottom:300px}
+html.qdictando #app #sNote #nDone{display:none}
+@media (prefers-reduced-motion:reduce){.qdict,.qdhalo i{animation:none}.qdhalo{transform:none}}
+/* la nota abierta: en el móvil ocupa la pantalla; en el ordenador es una hoja sobre lo que estabas viendo */
 .qdesk #nDone{display:none!important}
-.qdesk #qold.nota #app #sFolder{visibility:hidden}
+#qold.nota{bottom:0}
+#qold.nota #app #sFolder,#qold.nota #app #sHome{visibility:hidden}
+#qold.nota #app #sNote,#qold.nota::before,#qold.nota .qbg,#qold.nota .qbv{transition:none}
+#qold.nota.cerrando{pointer-events:none}
+#qold.nota.cerrando #app #sNote{transform:none!important;opacity:1!important;visibility:visible!important}
+.qd #qold.nota{background:rgba(0,0,0,.36)}
+.qd #qold.nota::before,.qd #qold.nota .qbg,.qd #qold.nota .qbv{display:none}
+.qd #qold.nota>#app{inset:28px max(32px,calc((100% - 780px)/2));background:var(--qpage);border-radius:30px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 0 0 1px var(--qcardb)}
 .qdesk #qold.nota #app #sNote{left:0;--pl:max(28px,calc((100% - 700px)/2));--pr:max(28px,calc((100% - 700px)/2))}
-@media (min-width:1100px){
-  .qdesk #qold.nota #nLista{position:absolute;left:0;top:0;bottom:0;width:288px;display:flex;flex-direction:column;border-radius:34px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb);padding:16px 12px 0}
-  .qdesk #qold.nota #app #sNote{left:300px}
-}
-.nlh{display:flex;align-items:center;gap:10px;padding:0 4px 12px 6px}
-.nlh img{width:32px;height:32px;object-fit:contain;flex:none}
-.nlh b{flex:1;min-width:0;font-size:17px;font-weight:500}
-.nlh .qrb{width:40px;height:40px;background:var(--qrow)}
-.nll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:4px;padding-bottom:16px}
-.nli{display:block;width:100%;flex:none;text-align:left;padding:11px 14px;border-radius:18px;color:var(--qtext)}
-.nli b{display:block;font-size:15px;font-weight:500}
-.nli span{display:block;margin-top:3px;font-size:13px;color:var(--qsub)}
-.nli.on{background:var(--qrow)}
-@media (hover:hover){.nli:not(.on):hover{background:var(--qinner)}}
+
+/* ---------- mantener pulsado y arrastrar ---------- */
+.q [data-ord],.q .qsqs-grid>.qsq{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.q [data-ord] img,.q .qsq img{-webkit-user-drag:none;-webkit-touch-callout:none}
+.q .qdrag{position:relative;z-index:20;transition:none!important;cursor:grabbing;filter:drop-shadow(0 16px 24px rgba(0,0,0,.24))}
+html.qarrastra,html.qarrastra *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
 
 /* ---------- lista de notas en el móvil: carpetas bajas, para que las notas se vean sin bajar ---------- */
 .q:not(.qd) .qfn>button{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:9px;min-height:72px;padding:11px 28px 11px 11px;text-align:left;border-radius:22px;aspect-ratio:auto}
@@ -1503,6 +1531,69 @@ html:not(.qdesk) #nScroll:focus-within{padding-bottom:50vh}
 .q:not(.qd) .qfn>button.qadd>.qs13{align-self:center;margin:0}
 .qlf{margin:14px 6px 8px}
 .qd .qrb-n{display:none}
+
+/* ---------- formularios de apuntar (formularios.js) ---------- */
+.qform{display:flex;flex-direction:column;overflow:hidden;padding:0;bottom:calc(max(env(safe-area-inset-bottom,0px) - 14px, 10px) + 80px);max-height:calc(var(--qvh,100vh) - env(safe-area-inset-top,0px) - 40px)}
+.qform.kb{bottom:calc(var(--kb) + 80px + 8px);max-height:calc(var(--vh) - 16px)}
+.qd .qform{bottom:50%;width:480px;max-height:calc(100% - 40px)}
+.qfh{display:flex;align-items:center;gap:12px;padding:16px 16px 12px 18px;flex:none}
+.qfh img{width:44px;height:44px;object-fit:contain;flex:none;filter:drop-shadow(0 6px 10px rgba(0,0,0,.16))}
+.qft{display:block;font-size:21px;font-weight:500;letter-spacing:-.6px;line-height:1.2}
+.qfb{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;padding:6px 18px 12px;display:flex;flex-direction:column;gap:18px;-webkit-mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 14px),transparent);mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 14px),transparent)}
+.qfb::-webkit-scrollbar{display:none}
+.qfb>*{flex:none;margin:0}
+.qfp{flex:none;padding:10px 18px 18px}
+.qfp .qbtn{width:100%;height:52px;font-size:16px;font-variant-numeric:tabular-nums;transition:transform .38s var(--qs),opacity .25s}
+.qfp .qbtn:disabled{opacity:.35;cursor:default}
+.kb .qfh{padding-top:12px;padding-bottom:8px}.kb .qfp{padding:8px 12px 12px}.kb .qfb{gap:14px}
+.qfl{display:flex;align-items:baseline;gap:8px;font-size:13.5px;font-weight:500;color:var(--qtext);padding:0 4px 9px}
+.qfo{font-weight:400;color:var(--qsub)}
+.qfn1{font-size:13.5px;line-height:1.45;color:var(--qsub);padding:0 4px;text-wrap:pretty}
+.qform .qfield{display:block;transition:box-shadow .2s}
+.qform .qfield:focus{box-shadow:inset 0 0 0 2px var(--qsub)}
+.qform .qfield::placeholder,.qimp input::placeholder{color:var(--qsub);opacity:1}
+.qform textarea.qfield{resize:none;line-height:1.45}
+.qfield.qfgr{font-size:18px;font-weight:500;padding:17px 18px}
+.qform .qfs{margin:10px -18px 0}
+/* importe */
+.qimp{display:flex;align-items:baseline;justify-content:center;gap:8px;padding:6px 0 2px;cursor:text;font-weight:500;letter-spacing:-2.4px}
+.qimp input{border:0;background:none;outline:none;padding:0;min-width:0;max-width:78%;text-align:right;font-size:58px;line-height:1.15;font-weight:500;letter-spacing:inherit;font-variant-numeric:tabular-nums;color:var(--qtext);caret-color:#f5b921}
+.qimp span{font-size:32px;letter-spacing:0;color:var(--qsub)}
+/* azulejos: categoría, qué es, tipo de sección */
+.qaz{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qaz button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;min-height:70px;padding:9px 2px;border-radius:20px;background:var(--qrow);font-size:12px;font-weight:500;line-height:1.15;text-align:center;transition:transform .38s var(--qs),background-color .22s,color .22s}
+.qaz svg{width:22px;height:22px;stroke-width:1.8}
+.qaz button[aria-pressed="true"]{background:var(--qsel);color:var(--qselt)}
+/* fecha */
+.qfd{display:flex;gap:8px;flex-wrap:wrap}
+.qform .qchip{height:44px;background:var(--qrow);box-shadow:none;transition:transform .38s var(--qs),background-color .22s,color .22s}
+.qform .qchip.on{background:var(--qsel);color:var(--qselt)}
+.qfd label{position:relative;cursor:pointer}
+.qfd input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer}
+.qfd label:focus-within{outline:2px solid var(--qsub);outline-offset:2px}
+/* nota de 1 a 5 */
+.qest{display:flex;gap:6px}
+.qest button{flex:1;height:50px;border-radius:18px;background:var(--qrow);display:grid;place-items:center;color:var(--qfaint)}
+.qest svg{width:24px;height:24px;fill:currentColor;stroke-width:0;transition:transform .38s var(--qs)}
+.qest .on{color:#f5b921}.qest .on svg{transform:scale(1.1)}
+html.light .qest .on{color:#e0a100}
+/* personas */
+.qgen{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.qgen button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:11px 6px 10px;border-radius:20px;background:var(--qrow);font-size:13.5px;font-weight:500;min-width:0;transition:transform .38s var(--qs),background-color .22s,color .22s}
+.qgen .qell{max-width:100%}
+.qgen small{font-size:12px;font-weight:400;opacity:.7;margin-top:-3px;font-variant-numeric:tabular-nums}
+.qgen button[aria-pressed="true"]{background:var(--qsel);color:var(--qselt)}
+.qgen button[aria-pressed="true"] .qini{background:color-mix(in srgb,var(--qselt) 12%,transparent)}
+.qadp{display:flex;align-items:center;gap:8px}
+.qadp .qok{width:50px;height:50px}
+.qpls{display:flex;flex-wrap:wrap;gap:8px}
+#qncP .qpls{margin-top:10px}
+#qncN::placeholder,#qncG::placeholder{color:var(--qsub);opacity:1}
+.qpls .qchip{height:44px;background:var(--qrow);box-shadow:none}
+.qpls .qchip button{display:grid;place-items:center;width:40px;height:44px;margin-right:-15px;color:var(--qsub)}
+.qdel{display:flex;align-items:center;justify-content:center;gap:8px;height:46px;border-radius:99px;font-size:15px;font-weight:500;color:var(--qdanger)!important}
+.qdel .ni{width:17px;height:17px}
+.qfij{position:sticky;top:-10px;z-index:2;margin:0 -18px 4px;padding:10px 18px;background:var(--qsheet)}
 
 </style>
 </head>
@@ -6939,9 +7030,9 @@ function mkEntry(o){
 }
 
 /* ---------- navegación ---------- */
-function exitOld(){ if (!oldOn) return; oldNote = false; try { if (Editor.id) closeNote(true); } catch (e) {} try { if (G.id) closeGroup(); if (S.folder) closeFolder(); } catch (e) {} oldOn = false; oldBox.classList.remove('on'); nav.classList.remove('hide'); }
+function exitOld(){ if (!oldOn) { sueltaNota(); oldBox.classList.remove('on'); return; } seco = true; oldNote = oldBox.classList.contains('nota'); try { if (Editor.id) closeNote(true); } catch (e) {} try { if (G.id) closeGroup(); if (S.folder) closeFolder(); } catch (e) {} seco = false; oldNote = false; oldOn = false; sueltaNota(); oldBox.classList.remove('on'); nav.classList.remove('hide'); }
 function go(v, how = 'push'){ exitOld(); crearClose(); sticky = null; if (isDesk()) { stack = v.root ? [v] : [...stack, v]; draw('fade'); } else { stack.push(v); draw(how); } }
-function back(){ sticky = null; if (stack.length > 1) { stack.pop(); draw(isDesk() ? 'fade' : 'pop'); } }
+function back(){ sticky = null; if (stack.length > 1) { stack.pop(); draw('pop'); } }
 let sticky = null;   // sección sobre la que se ha abierto un menú desde otra pantalla (el motor la necesita para editar)
 function tab(v){ exitOld(); sticky = null; wzEdit = false; crearClose(); stack = [{ v }]; S.folder = null; draw('fade'); }
 function open(id){
@@ -6979,25 +7070,132 @@ function openOld(fn){
 }
 const folderOf = c => c.v === 'sec' || c.v === 'hor' ? c.id : c.v === 'hoy' ? (ofKind('uni')[0] || {}).id || null : sticky;
 function closeOld(){
-  if (!oldOn) return; oldOn = false; oldNote = false; oldBox.classList.remove('on'); nav.classList.remove('hide');
+  if (!oldOn) return; const nota = oldBox.classList.contains('nota');
+  oldOn = false; oldNote = false; nav.classList.remove('hide'); if (!nota) oldBox.classList.remove('on');
   S.folder = folderOf(cur()); draw('stay');
+  if (nota) cierraNota();
 }
+
+/* ---------- la nota se abre desde donde la tocas y vuelve a su sitio ---------- */
+let notaId = '', toque = null, anim = null, seco = false;
+const PUERTAS = ['open', 'sub', 'subj', 'grp'];
+root.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-note],[data-ent],[data-open],[data-sub],[data-subj],[data-grp],button'); if (!b || oldBox.contains(b)) return;
+  toque = b.getBoundingClientRect();
+  const k = PUERTAS.find(x => b.dataset[x] !== undefined);
+  puerta = k && view.contains(b) ? { sel: `[data-${k}="${CSS.escape(b.dataset[k])}"]`, r: toque, t: Date.now() } : null;
+}, true);
+const quieto = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const caja = () => isDesk() ? $('#app') : oldBox;
+function sueltaNota(){ if (anim) { const a = anim; anim = null; a.forEach(x => x.cancel()); } oldBox.classList.remove('nota', 'cerrando'); oldBox.style.transform = ''; }
+function tarjeta(id){
+  if (!id) return null;
+  const el = view.lastElementChild && view.lastElementChild.querySelector(`[data-note="${id}"],[data-ent="${id}"]`); if (!el) return null;
+  const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight ? r : null;
+}
+function preparaNota(id){
+  const cambio = oldOn && oldBox.classList.contains('nota') && !anim;   // de una nota a otra (un enlace): sin animación
+  if (!cambio) sueltaNota();
+  notaId = id; const desde = cambio ? null : tarjeta(id) || toque; oldBox.classList.add('nota');
+  return cambio ? false : desde;
+}
+// fotogramas de «la tarjeta se convierte en la nota»: en el móvil se destapa; en el ordenador crece desde la tarjeta
+function deTarjeta(el, r){
+  const b = el.getBoundingClientRect();
+  if (!r) return { opacity: 0, transform: 'translateY(24px) scale(.96)' };
+  if (isDesk()) { const s = Math.max(.3, Math.min(.9, r.width / b.width)); return { opacity: 0, transform: `translate(${r.left + r.width / 2 - b.left - b.width / 2}px,${r.top + r.height / 2 - b.top - b.height / 2}px) scale(${s})` }; }
+  const m = v => Math.max(0, v).toFixed(0);
+  return { opacity: .2, clipPath: `inset(${m(r.top - b.top)}px ${m(b.right - r.right)}px ${m(b.bottom - r.bottom)}px ${m(r.left - b.left)}px round 24px)` };
+}
+const entera = () => isDesk() ? { opacity: 1, transform: 'none' } : { opacity: 1, clipPath: 'inset(0px 0px 0px 0px round 0px)' };
+function abreNota(desde){
+  if (desde === false || !oldOn || quieto()) return;
+  const el = caja(); if (!el.animate) return;
+  anim = [el.animate([deTarjeta(el, desde), { opacity: 1, offset: .45 }, entera()], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' })];
+  if (isDesk()) anim.push(oldBox.animate([{ backgroundColor: 'rgba(0,0,0,0)' }, {}], { duration: 300 }));
+  const mias = anim; mias[0].onfinish = () => { if (anim === mias) anim = null; };
+}
+function cierraNota(){
+  const el = caja(), id = notaId; notaId = '';
+  if (seco || quieto() || !el.animate) { sueltaNota(); oldBox.classList.remove('on'); return; }
+  oldBox.classList.add('cerrando');
+  const fin = () => { oldBox.classList.remove('on'); sueltaNota(); };
+  if (oldBox.style.transform) {   // se ha cerrado deslizando: sigue hacia fuera
+    anim = [oldBox.animate([{ transform: oldBox.style.transform }, { transform: 'translateX(105%)' }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' })];
+  } else {
+    const hasta = deTarjeta(el, tarjeta(id));
+    anim = [el.animate([entera(), { opacity: .9, offset: .55 }, { ...hasta, opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' })];
+    if (isDesk()) anim.push(oldBox.animate([{}, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 320, fill: 'forwards' }));
+  }
+  const mias = anim; mias[0].onfinish = () => { if (anim === mias) fin(); };
+}
+// En el ordenador, tocar fuera de la nota la cierra
+oldBox.addEventListener('pointerdown', ev => { if (ev.target === oldBox && oldBox.classList.contains('nota')) { ev.preventDefault(); closeNote(false); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && oldOn && oldBox.classList.contains('nota') && !scrim && !document.querySelector('.sheet.show,.dialog')) closeNote(false); });
+// En el móvil, deslizar desde el borde arrastra la nota entera y deja ver de dónde venías
+let ns = null;
+oldBox.addEventListener('touchstart', ev => {
+  ns = null; const t = ev.touches[0]; if (isDesk() || !oldBox.classList.contains('nota') || t.clientX > 28 || ev.touches.length > 1) return;
+  ev.stopPropagation(); ns = { x0: t.clientX, y0: t.clientY, x: t.clientX, t: ev.timeStamp, v: 0, on: false };
+}, { capture: true, passive: true });
+oldBox.addEventListener('touchmove', ev => {
+  if (!ns) return; const t = ev.touches[0], dx = t.clientX - ns.x0, dy = t.clientY - ns.y0;
+  if (!ns.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { ns = null; return; } if (dx < 10 || dx < Math.abs(dy)) return; ns.on = true; }
+  if (ev.cancelable) ev.preventDefault();
+  const dt = ev.timeStamp - ns.t; if (dt > 0) ns.v = (t.clientX - ns.x) / dt; ns.x = t.clientX; ns.t = ev.timeStamp;
+  oldBox.style.transform = `translate3d(${Math.max(0, dx)}px,0,0)`;
+}, { passive: false });
+const nsFin = cancel => {
+  if (!ns) return; const s = ns; ns = null; if (!s.on) return;
+  const d = s.x - s.x0;
+  if (!cancel && d > 24 && (d / oldBox.clientWidth > .34 || s.v > .45)) { vib(); closeNote(false); return; }
+  const de = oldBox.style.transform; oldBox.style.transform = ''; if (oldBox.animate) oldBox.animate([{ transform: de }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+};
+oldBox.addEventListener('touchend', () => nsFin(false)); oldBox.addEventListener('touchcancel', () => nsFin(true));
 function openNote(id){
   const e = S.entries.get(id); if (!e) return; vib(); soltarNota(); newCtx = null;
+  const desde = preparaNota(id);
   oldNote = true;
   openOld(() => { openFolder(e.folder); if (S.home.items[e.folder] && S.home.items[e.folder].kind === 'notes') S.sub = effSub(e); Editor.open(id); backLbl(e.folder, effSub(e), e.subj); pintaNota(); });
+  abreNota(desde);
 }
 let newCtx = null;   // dónde nace la nota nueva (asignatura y carpeta)
 const backLbl = (fid, sub, subj) => { const l = $('#nBackLbl'); if (l) l.textContent = (sub && S.entries.get(sub) || {}).title || subj || S.home.items[fid].name; };
 function newNoteIn(fid, sub = '', subj = ''){
-  if (!canWrite()) return; vib(); soltarNota(); oldNote = true;
-  openOld(() => { openFolder(fid); S.sub = sub || ''; newCtx = { cat: sub || '', subj: subj || '' }; newNote(); backLbl(fid, sub, subj); pintaNota(); });
+  if (!canWrite()) return; vib(); soltarNota(); const desde = preparaNota(''); oldNote = true;
+  openOld(() => { openFolder(fid); S.sub = sub || ''; newCtx = { cat: sub || '', subj: subj || '' }; newNote(); notaId = Editor.id; backLbl(fid, sub, subj); pintaNota(); });
+  abreNota(desde);
 }
 function oldAdd(fid){ S.folder = fid; const it = S.home.items[fid]; S.moneyMonth = curYM(); try { renderFolder(); } catch (e) {} $('#fAdd').click(); }
 
 /* ---------- dibujar ---------- */
+/* ---------- entrar y salir: la pantalla nace de lo que tocas y vuelve a meterse ahí ---------- */
+const MUELLE = 'cubic-bezier(.2,1.12,.32,1)';
+let puerta = null;
+function recorte(el, r){
+  const b = el.getBoundingClientRect(), m = v => Math.max(0, v).toFixed(0) + 'px';
+  const s = Math.max(.86, Math.min(.96, r.width / b.width));   // además de recortarse, se hunde un poco hacia su sitio
+  const dx = (r.left + r.width / 2 - b.left - b.width / 2) * (1 - s), dy = (r.top + r.height / 2 - b.top - b.height / 2) * (1 - s);
+  return { clipPath: `inset(${m(r.top - b.top)} ${m(b.right - r.right)} ${m(b.bottom - r.bottom)} ${m(r.left - b.left)} round 24px)`, transform: `translate(${dx.toFixed(0)}px,${dy.toFixed(0)}px) scale(${s.toFixed(3)})` };
+}
+const abierta = { clipPath: 'inset(0px 0px 0px 0px round 0px)', transform: 'translate(0px,0px) scale(1)' };
+function entra(el, old, r){
+  view.append(el);
+  el.animate([{ ...recorte(el, r) }, { ...abierta }], { duration: 440, easing: MUELLE });
+  el.animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: 440 });
+  if (old) { old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0, offset: .22 }, { opacity: 0 }], { duration: 440, fill: 'forwards' }); setTimeout(() => old.remove(), 450); }
+}
+function sale(el, old, sel, st){
+  view.append(el); el.scrollTop = st || 0; old.style.pointerEvents = 'none'; old.style.zIndex = 2;
+  const t = el.querySelector(sel), r = t && t.getBoundingClientRect(), visto = r && r.width && r.bottom > 0 && r.top < window.innerHeight;
+  const fin = visto ? recorte(old, r) : { ...abierta, transform: 'translate(0px,40px) scale(.94)' };
+  old.animate([{ ...abierta }, fin], { duration: 380, easing: MUELLE, fill: 'forwards' });
+  old.animate([{ opacity: 1 }, { opacity: 0, offset: .55 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
+  el.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1, offset: .8 }, { opacity: 1 }], { duration: 380 });
+  setTimeout(() => old.remove(), 390);
+}
 function pantalla(c, html = screen(c)){
-  const el = document.createElement('div'); el.className = 'qscr'; el.innerHTML = html; el.__h = html;
+  const el = document.createElement('div'); el.className = 'qscr'; el.innerHTML = html; el.__h = html; el.__c = c;
   let last = c.st || 0;
   el.addEventListener('scroll', () => { const y = el.scrollTop; c.st = y; if (!isDesk() && !crearOn) { if (y > last + 6 && y > 80) nav.classList.add('hide'); else if (y < last - 6) nav.classList.remove('hide'); } last = y; }, { passive: true });
   return el;
@@ -7032,7 +7230,7 @@ function iguala(a, b){   // deja los hijos de a como los de b
 // Si había una búsqueda escrita dentro de la sección, se vuelve a aplicar sobre lo recién dibujado
 const refiltra = el => el.querySelectorAll('[data-qdeep],[data-qsec]').forEach(i => { if (i.value) i.dispatchEvent(new Event('input', { bubbles: true })); });
 function draw(how){
-  if (how === 'stay' && od && od.on) { od.late = true; return; }
+  if (how === 'stay' && ((od && od.on) || (ar && ar.on))) return;
   applyLook();
   // si la carpeta o la sección en la que estabas ya no existe, sube a la de encima
   if (S.ready || S.mode === 'local') while (stack.length > 1 && ((cur().sub && !S.entries.has(cur().sub)) || (cur().id && !S.home.items[cur().id]))) stack.pop();
@@ -7043,8 +7241,13 @@ function draw(how){
   const old = view.lastElementChild;
   if (how === 'stay' && old) { const st = old.scrollTop; if (actualiza(old, html)) { old.scrollTop = st; refiltra(old); } drawNav(); drawSide(); return; }
   const el = pantalla(c, html); el.classList.add('enc'); setTimeout(() => el.classList.remove('enc'), 1700);
-  if (how === 'push') el.classList.add('in'); else if (how === 'fade' || !how) el.classList.add('fade');
-  if (how === 'pop' && old) { el.classList.add('under'); view.insertBefore(el, old); requestAnimationFrame(() => { el.classList.remove('under'); old.classList.add('in'); setTimeout(() => old.remove(), 500); }); }
+  const mueve = el.animate && !quieto(), desde = mueve && how !== 'pop' && puerta && Date.now() - puerta.t < 700 ? puerta : null;
+  const vuelve = mueve && how === 'pop' && old && old.__c && old.__c.desde;
+  puerta = null; if (desde) c.desde = desde.sel;
+  if (!desde && !vuelve) { if (how === 'pop' && isDesk()) how = 'fade'; if (how === 'push') el.classList.add('in'); else if (how === 'fade' || !how) el.classList.add('fade'); }
+  if (desde) entra(el, old, desde.r);
+  else if (vuelve) sale(el, old, vuelve, c.st);
+  else if (how === 'pop' && old) { el.classList.add('under'); view.append(el); old.style.pointerEvents = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('under'); old.classList.add('in'); setTimeout(() => old.remove(), 500); })); }
   else { view.append(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('in', 'fade'); if (old) { if (how === 'push') old.classList.add('under'); else old.style.opacity = 0; setTimeout(() => old.remove(), 500); } })); }
   if (c.st) requestAnimationFrame(() => { el.scrollTop = c.st; });
   if (!oldOn) nav.classList.remove('hide');
@@ -7107,8 +7310,9 @@ function inicio(){
     ? `<div class="qhead" style="padding-top:6px"><div><div class="qdd" style="font-size:19px">${fecha}</div></div><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${ic(wzEdit ? 'check' : 'grid')}${wzEdit ? 'Listo' : 'Ordenar widgets'}</button></div>`
     : `<div class="qhead"><div><div class="qdd">${fecha}</div><h1>Mi espacio</h1></div><button type="button" class="qpp qp" data-tab="ajustes" aria-label="Ajustes"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""></button></div>`;
   if (S.banner) h += '';
-  h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div class="w ${k === 'bandeja' || k.startsWith('sec:') ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k] || 'Sección')} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
+  h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div ${w ? `data-ord="${esc(k)}" data-ot="w"` : ''} class="w ${k === 'bandeja' || k.startsWith('sec:') ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k] || 'Sección')} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
   if (wzEdit) {
+    h += `<div class="qs13" style="padding:12px 6px 0">Mantén pulsado y arrastra para cambiar el orden.</div>`;
     h += `<button type="button" class="qrow qp" data-act="ordsec" style="margin-top:16px"><span class="qg"><span class="qt15" style="display:block">Ordenar tus secciones</span><span class="qs13" style="display:block">En qué orden salen los cuadrados</span></span>${ic('right')}</button>`;
     const secs = items().filter(it => it.kind !== 'group' && !cf.on.includes('sec:' + it.id));
     h += `<div class="qcard" style="margin-top:16px"><div class="qlbl"><span>Widgets que no están en el Inicio</span></div><div class="qrows">${cf.off.length ? cf.off.map(k => `<button type="button" class="qrow qp" data-wshow="${k}"><span class="qg qt15">${esc(WZ_ALL[k])}</span><span class="qchip on" style="height:32px">${ic('plus')}Añadir</span></button>`).join('') : '<div class="qs13" style="padding:4px 8px 8px">Están todos puestos.</div>'}</div></div>`;
@@ -7175,7 +7379,7 @@ function widget(k){
   if (k === 'recordatorios') {
     const l = rems().filter(e => remDay(e) <= hoy && (!e.done || ymd(new Date(e.done)) === hoy)).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.hs || '99').localeCompare(b.hs || '99')).slice(0, 4);
     const lst = ofKind('list')[0];
-    return `<div class="qcard"><button type="button" class="qlbl qp" ${lst ? `data-open="${esc(lst.id)}"` : ''}><span class="qwt"><img src="${im('iconos/campana')}" alt="">Recordatorios</span><span>${l.filter(e => !e.done).length} pendientes</span></button><div class="qrows">${l.length ? l.map(remRow).join('') : `<div class="qrow"><span class="qchk"><img src="${im('estados/hecho')}" alt="" style="transform:none"></span><span class="qg qt15">Todo hecho por hoy</span></div>`}${lst ? `<button type="button" class="qrow qp" data-act="apuntar" style="background:transparent;color:var(--qsub)!important;font-size:14px">${ic('plus')}Apuntar algo</button>` : ''}</div></div>`;
+    return `<div class="qcard"><button type="button" class="qlbl qp" ${lst ? `data-open="${esc(lst.id)}"` : ''}><span class="qwt"><img src="${im('iconos/campana')}" alt="">Recordatorios</span><span>${l.filter(e => !e.done).length} pendientes</span></button><div class="qrows">${l.length ? l.map(e => remRow(e)).join('') : `<div class="qrow"><span class="qchk"><img src="${im('estados/hecho')}" alt="" style="transform:none"></span><span class="qg qt15">Todo hecho por hoy</span></div>`}${lst ? `<button type="button" class="qrow qp" data-act="apuntar" style="background:transparent;color:var(--qsub)!important;font-size:14px">${ic('plus')}Apuntar algo</button>` : ''}</div></div>`;
   }
   if (k === 'gastos') {
     const it = ofKind('money')[0]; if (!it) return '';
@@ -7208,15 +7412,16 @@ function square(it){
   if (!it) return '';
   if (it.kind === 'group') {
     const ch = (it.children || []).map(x => S.home.items[x]).filter(Boolean);
-    return `<button type="button" class="qsq qp" data-grp="${esc(it.id)}" data-sq="${esc(it.id)}"><span class="qsqg">${ch.slice(0, 4).map(c => `<img src="${secImg(c)}" alt="">`).join('')}</span><span class="qsqn">${esc(it.name)}</span><span class="qsqs">${ch.length} ${ch.length === 1 ? 'sección' : 'secciones'}</span></button>`;
+    return `<button type="button" class="qsq qp" draggable="false" data-grp="${esc(it.id)}" data-sq="${esc(it.id)}"><span class="qsqg">${ch.slice(0, 4).map(c => `<img src="${secImg(c)}" alt="">`).join('')}</span><span class="qsqn">${esc(it.name)}</span><span class="qsqs">${ch.length} ${ch.length === 1 ? 'sección' : 'secciones'}</span></button>`;
   }
   const n = countOf(it);
   return `<button type="button" class="qsq qp" data-open="${esc(it.id)}" data-sq="${esc(it.id)}"><img class="qsqi" src="${secImg(it)}" alt="">${n ? `<span class="qsqb">${n}</span>` : ''}<span class="qsqn">${esc(it.name)}</span><span class="qsqs">${esc(it.desc || ({ notes: 'Notas', list: 'Lista', money: 'Finanzas', habits: 'Hábitos', copy: 'Textos', uni: 'Universidad', media: 'Por ver', split: 'Compartidos', dir: 'Sitios', link: 'Enlace', cal: 'Calendario' })[it.kind] || '')}</span></button>`;
 }
-function remRow(e){
+function remRow(e, ord){
   const hoy = hoyS(), late = !e.done && remDay(e) < hoy;
   const sub = e.done ? 'Hecho' : [remDay(e) === hoy ? '' : cuando(remDay(e)), e.hs].filter(Boolean).join(' · ') || 'Hoy';
-  return `<button type="button" class="qrow qp ${e.done ? 'qdn' : ''}" data-todo="${esc(e.id)}"><span class="qchk" style="--c:${late ? 'var(--qdanger)' : '#F3B79C'}"><span class="qo"></span><img src="${im('estados/hecho')}" alt=""></span><span class="qg"><span class="qt15 qtt qell" style="display:block">${esc(e.title || firstLine(e.body))}</span><span class="qs13" style="display:block;${late ? 'color:var(--qdanger)' : ''}">${esc(late ? 'De ' + cuando(remDay(e)).toLowerCase() : sub)}</span></span>${dots(e.id)}</button>`;
+  const mueve = ord === true && !e.done && !e.hs ? `data-ord="${esc(e.id)}" data-ot="e" data-ordg="${remDay(e) <= hoy ? hoy : remDay(e)}"` : '';
+  return `<button type="button" ${mueve} class="qrow qp ${e.done ? 'qdn' : ''}" data-todo="${esc(e.id)}"><span class="qchk" style="--c:${late ? 'var(--qdanger)' : '#F3B79C'}"><span class="qo"></span><img src="${im('estados/hecho')}" alt=""></span><span class="qg"><span class="qt15 qtt qell" style="display:block">${esc(e.title || firstLine(e.body))}</span><span class="qs13" style="display:block;${late ? 'color:var(--qdanger)' : ''}">${esc(late ? 'De ' + cuando(remDay(e)).toLowerCase() : sub)}</span></span>${dots(e.id)}</button>`;
 }
 
 const dots = (id, l = 'Más opciones') => `<span class="qmore" role="button" data-more="${esc(id)}" aria-label="${l}">${ic('more')}</span>`;
@@ -7238,7 +7443,7 @@ function mSec(id, sub, subj){
   const head = `${backBar(`${nueva}<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(it)}" alt=""><div style="min-width:0"><div class="k qell">${esc(subE || sj ? ruta(it, sub, subj) : it.desc || '')}</div><h2>${esc(subE ? subE.title : subj || it.name)}</h2></div></div>`;
   return head + secBody(it, sub, subj);
 }
-const foldCard = (fid, x, i) => `<button type="button" class="qp" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt=""><div class="qt15" style="margin-top:6px">${esc(x.title || 'Carpeta')}</div><div class="qs13">${subCount(fid, x)}</div></button>`;
+const foldCard = (fid, x, i) => `<button type="button" class="qp" data-ord="${esc(x.id)}" data-ot="e" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt=""><div class="qt15" style="margin-top:6px">${esc(x.title || 'Carpeta')}</div><div class="qs13">${subCount(fid, x)}</div></button>`;
 // Carpetas y notas de un sitio (una sección, una carpeta o una asignatura)
 function carpetasNotas(id, sub, subj){
   const mine = e => !subj || sub || sk(e.subj) === sk(subj);
@@ -7285,8 +7490,8 @@ function lista(it){
   let h = '';
   if (!all.filter(e => !e.done).length) h += `<div class="qempty"><img src="${im('estados/hecho')}" alt=""><b>¡Todo hecho!</b>No te queda nada pendiente.</div>`;
   else {
-    if (today.length) h += `<div class="qcard"><div class="qlbl"><b>Hoy</b><span>${cap(new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }))}</span></div><div class="qrows">${today.map(remRow).join('')}</div></div>`;
-    if (next.length) h += `<div class="qcard" style="margin-top:12px"><div class="qlbl"><b>Próximos días</b></div><div class="qrows">${next.map(remRow).join('')}</div></div>`;
+    if (today.length) h += `<div class="qcard"><div class="qlbl"><b>Hoy</b><span>${cap(new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }))}</span></div><div class="qrows">${today.map(e => remRow(e, true)).join('')}</div></div>`;
+    if (next.length) h += `<div class="qcard" style="margin-top:12px"><div class="qlbl"><b>Próximos días</b></div><div class="qrows">${next.map(e => remRow(e, true)).join('')}</div></div>`;
   }
   h += `<form class="qsearch" data-addrem="${esc(it.id)}" style="margin-top:12px"><input name="t" placeholder="Añadir recordatorio… (ej. «llamar al banco el lunes a las 10»)" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Añadir" style="display:grid;place-items:center">${ic('plus')}</button></form>`;
   return h;
@@ -7423,12 +7628,12 @@ root.addEventListener('keydown', ev => {
 });
 function habitos(it){
   const hs = sortedSnips(it.id).filter(e => !e.t), now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  return `<div class="qstack">${hs.map(e => { const set = habitSet(e); let wk = 0; const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const x = new Date(mon); x.setDate(mon.getDate() + i); const k = dkey(x); if (set.has(k)) wk++; return `<button type="button" class="qp ${set.has(k) ? 'on' : ''} ${ymd(x) === hoyS() ? 'today' : ''}" data-hab="${esc(e.id)}:${k}" ${ymd(x) > hoyS() ? 'disabled style="opacity:.4"' : ''}>${DIAS[x.getDay()]}</button>`; }).join(''); return `<div class="qcard"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><span class="qt15" style="font-size:16px">${esc(e.title)}</span><span class="qs13" style="margin:0;display:flex;align-items:center;gap:4px">${wk}${e.goal ? ' de ' + e.goal : ''} esta semana${dots(e.id)}</span></div><div class="qhab">${days}</div></div>`; }).join('') || `<div class="qempty"><img src="${im('estados/brote-1')}" alt=""><b>Sin hábitos</b>Crea el primero.</div>`}</div>
+  return `<div class="qstack">${hs.map(e => { const set = habitSet(e); let wk = 0; const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const x = new Date(mon); x.setDate(mon.getDate() + i); const k = dkey(x); if (set.has(k)) wk++; return `<button type="button" class="qp ${set.has(k) ? 'on' : ''} ${ymd(x) === hoyS() ? 'today' : ''}" data-hab="${esc(e.id)}:${k}" ${ymd(x) > hoyS() ? 'disabled style="opacity:.4"' : ''}>${DIAS[x.getDay()]}</button>`; }).join(''); return `<div class="qcard" data-ord="${esc(e.id)}" data-ot="e"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><span class="qt15" style="font-size:16px">${esc(e.title)}</span><span class="qs13" style="margin:0;display:flex;align-items:center;gap:4px">${wk}${e.goal ? ' de ' + e.goal : ''} esta semana${dots(e.id)}</span></div><div class="qhab">${days}</div></div>`; }).join('') || `<div class="qempty"><img src="${im('estados/brote-1')}" alt=""><b>Sin hábitos</b>Crea el primero.</div>`}</div>
   <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo hábito</button></div>`;
 }
 function textos(it){
   const l = ents(it.id).sort((a, b) => (a.pos || 0) - (b.pos || 0));
-  return `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar un texto" data-qsec="1"></div><div class="qcard"><div class="qrows">${l.map(e => `<div class="qrow"><div class="qg"><div class="qt15">${esc(e.title || firstLine(e.body))}</div><div class="qs13 qell">${esc(e.title ? e.body : '')}</div></div><button type="button" class="qrb qp" data-copy="${esc(e.id)}" style="width:40px;height:40px;background:var(--qrow)" aria-label="Copiar">${ic('copy')}</button>${dots(e.id)}</div>`).join('') || '<div class="qs13" style="padding:8px">Aún no hay textos.</div>'}</div></div>
+  return `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar un texto" data-qsec="1"></div><div class="qcard"><div class="qrows">${l.map(e => `<div class="qrow" data-ord="${esc(e.id)}" data-ot="e"><div class="qg"><div class="qt15">${esc(e.title || firstLine(e.body))}</div><div class="qs13 qell">${esc(e.title ? e.body : '')}</div></div><button type="button" class="qrb qp" data-copy="${esc(e.id)}" style="width:40px;height:40px;background:var(--qrow)" aria-label="Copiar">${ic('copy')}</button>${dots(e.id)}</div>`).join('') || '<div class="qs13" style="padding:8px">Aún no hay textos.</div>'}</div></div>
   <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo texto</button></div>`;
 }
 function bandeja(){
@@ -7535,15 +7740,15 @@ function hoyScr(){
     const xs = exs.map((x, k) => [x, k]).filter(([x]) => evDay0(x) <= day && day <= evDay1(x) && !ev.some(y => y.t === x.t && y.s === x.s));
     const er = (x, attr, sub) => `<${attr ? 'button type="button"' : 'div'} class="qrow ${attr ? 'qp' : ''}" ${attr} style="${!x.all && x.e <= ms ? 'opacity:.5' : ''}"><i class="qec" style="background:${evColor(x)}"></i><span class="qg"><span class="qt15 qell" style="display:block">${esc(x.t || '(Sin título)')}</span><span class="qs13 qell" style="display:block">${esc(sub)}</span></span><span class="qs13" style="margin:0">${esc(evTime(x, day))}</span></${attr ? 'button' : 'div'}>`;
     const k = x => exs.findIndex(y => y.t === x.t && y.s === x.s);
-    days.push(`<div class="qcard"><div class="qlbl"><b>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIA_L[d.getDay()]}</b><span>${d.getDate()} de ${MESES[d.getMonth()]}</span></div><div class="qrows">${xs.map(([x, n]) => er(x, `data-ex="${n}"`, x.loc || 'Universidad')).join('')}${ev.map(x => er(x, x.cls ? `data-subj="${esc(x.t)}"` : k(x) >= 0 ? `data-ex="${k(x)}"` : '', [x.loc, x.cal].filter(Boolean).join(' · '))).join('')}${rm.map(remRow).join('')}${i ? '' : hechos.map(remRow).join('')}${ev.length + rm.length + xs.length + (i ? 0 : hechos.length) ? '' : '<div class="qs13" style="padding:0 8px 6px">Libre</div>'}</div></div>`);
+    days.push(`<div class="qcard"><div class="qlbl"><b>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIA_L[d.getDay()]}</b><span>${d.getDate()} de ${MESES[d.getMonth()]}</span></div><div class="qrows">${xs.map(([x, n]) => er(x, `data-ex="${n}"`, x.loc || 'Universidad')).join('')}${ev.map(x => er(x, x.cls ? `data-subj="${esc(x.t)}"` : k(x) >= 0 ? `data-ex="${k(x)}"` : '', [x.loc, x.cal].filter(Boolean).join(' · '))).join('')}${rm.map(e => remRow(e)).join('')}${i ? '' : hechos.map(e => remRow(e)).join('')}${ev.length + rm.length + xs.length + (i ? 0 : hechos.length) ? '' : '<div class="qs13" style="padding:0 8px 6px">Libre</div>'}</div></div>`);
   }
-  if (luego.length) days.push(`<div class="qcard"><div class="qlbl"><b>Más adelante</b><span>${luego.length}</span></div><div class="qrows">${luego.map(remRow).join('')}</div></div>`);
+  if (luego.length) days.push(`<div class="qcard"><div class="qlbl"><b>Más adelante</b><span>${luego.length}</span></div><div class="qrows">${luego.map(e => remRow(e)).join('')}</div></div>`);
   return h + `<div class="${isDesk() ? 'qtwo' : 'qstack'}">${isDesk() ? `<div class="qstack">${days.filter((_, i) => i % 2 === 0).join('')}</div><div class="qstack">${days.filter((_, i) => i % 2).join('')}</div>` : days.join('')}</div>`;
 }
 /* ---------- dirigir ---------- */
 function dirigir(it){
   const l = ents(it.id).sort((a, b) => (a.pos || 0) - (b.pos || 0));
-  return `${l.length ? `<div class="qstack" style="gap:8px">${l.map(e => { const t = (e.title || '').trim() || firstLine(e.body) || 'Sin nombre', m = dirMode(e); return `<button type="button" class="qrow qp qdir" data-dir="${esc(e.id)}"><span class="qini">${ic('nav')}</span><span class="qg"><span class="qt15 qell" style="display:block;font-size:16px">${esc(t)}</span><span class="qs13 qell" style="display:block">${esc([m[1], e.body.trim() && e.body.trim() !== t ? firstLine(e.body) : ''].filter(Boolean).join(' · '))}</span></span>${dots(e.id)}</button>`; }).join('')}</div><div class="qs13" style="text-align:center;padding:12px 0 0">Toca un sitio y se abre Google Maps con la ruta. En ··· tienes Waze y Mapas de Apple.</div>` : `<div class="qempty"><img src="${secImg(it)}" alt=""><b>Aún no hay sitios</b>Guarda los sitios a los que vas a menudo.</div>`}<div class="qcenter"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo sitio</button></div>`;
+  return `${l.length ? `<div class="qstack" style="gap:8px">${l.map(e => { const t = (e.title || '').trim() || firstLine(e.body) || 'Sin nombre', m = dirMode(e); return `<button type="button" class="qrow qp qdir" data-ord="${esc(e.id)}" data-ot="e" data-dir="${esc(e.id)}"><span class="qini">${ic('nav')}</span><span class="qg"><span class="qt15 qell" style="display:block;font-size:16px">${esc(t)}</span><span class="qs13 qell" style="display:block">${esc([m[1], e.body.trim() && e.body.trim() !== t ? firstLine(e.body) : ''].filter(Boolean).join(' · '))}</span></span>${dots(e.id)}</button>`; }).join('')}</div><div class="qs13" style="text-align:center;padding:12px 0 0">Toca un sitio y se abre Google Maps con la ruta. En ··· tienes Waze y Mapas de Apple.</div>` : `<div class="qempty"><img src="${secImg(it)}" alt=""><b>Aún no hay sitios</b>Guarda los sitios a los que vas a menudo.</div>`}<div class="qcenter"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo sitio</button></div>`;
 }
 
 /* ================= SECCIONES · ordenador (como la versión 3) ================= */
@@ -7552,7 +7757,7 @@ function dHead(it, title, sub, chips, btn, img){
 }
 function fRow(fid, subs, lbl, parent, subj = ''){
   return `<div class="qhn"><span class="lb">${esc(lbl)}${subs.length ? ' · ' + subs.length : ''}</span>${subs.length > 3 ? `<span class="ar"><button type="button" data-hs="-1" aria-label="Anteriores">${ic('back')}</button><button type="button" data-hs="1" aria-label="Siguientes">${ic('right')}</button></span>` : ''}</div>
-  <div class="qhrow">${subs.map((x, i) => `<button type="button" class="qgp qfc qp" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt="" draggable="false"><div class="nm">${esc(x.title || 'Carpeta')}</div><span class="qpc s">${ic('doc')}${subCount(fid, x)}</span></button>`).join('')}<button type="button" class="qgp qfc qadd qp" data-act="newfolder" data-f="${esc(fid)}" data-p="${esc(parent || '')}" data-s="${esc(subj)}">${ic('plus')}<span class="nm">Nueva carpeta</span></button></div>`;
+  <div class="qhrow">${subs.map((x, i) => `<button type="button" class="qgp qfc qp" data-ord="${esc(x.id)}" data-ot="e" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt="" draggable="false"><div class="nm">${esc(x.title || 'Carpeta')}</div><span class="qpc s">${ic('doc')}${subCount(fid, x)}</span></button>`).join('')}<button type="button" class="qgp qfc qadd qp" data-act="newfolder" data-f="${esc(fid)}" data-p="${esc(parent || '')}" data-s="${esc(subj)}">${ic('plus')}<span class="nm">Nueva carpeta</span></button></div>`;
 }
 function actividad(fid, n = 4, sub = ''){
   const l = [...S.entries.values()].filter(e => (!fid || e.folder === fid) && (!sub || (effSub(e) && subPath(effSub(e)).some(x => x.id === sub))) && !isSub(e) && S.home.items[e.folder]).sort((a, b) => b.updated - a.updated).slice(0, n);
@@ -7604,7 +7809,7 @@ function dSec(id, sub, subj){
     const title = subE ? subE.title : it.name, subt = subE ? ruta(it, sub, subj) : it.desc || '';
     return `${backBar()}<div class="qdsec">${dHead(it, title, subt, [['doc', ns.length + (ns.length === 1 ? ' nota' : ' notas')], ['grid', subs.length + (subs.length === 1 ? ' carpeta' : ' carpetas')]], btn('Nueva nota', `data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}"`), subE ? carpeta(colSub(subE)) : '')}
     ${fRow(id, subs, 'Carpetas', sub, subj)}
-    <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">${subs.length ? 'Notas sueltas' : 'Notas'}</div>${ns.length ? `<div class="qng">${ns.map(noteCard).join('')}</div>` : `<div class="qs13">${subs.length ? 'Todo está dentro de carpetas.' : 'Aún no hay notas.'}</div>`}</div>${actividad(id, 4, sub || '')}</div></div>`;
+    <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">Notas</div>${ns.length ? `<div class="qng">${ns.map(noteCard).join('')}</div>` : `<div class="qs13">${subs.length ? 'Todo está dentro de carpetas. «Nueva nota», arriba, escribe una fuera de ellas.' : 'Pulsa «Nueva nota», arriba, para escribir la primera.'}</div>`}</div>${actividad(id, 4, sub || '')}</div></div>`;
   }
   const chips = it.kind === 'money' ? (() => { const st = monthStats(id, curYM()); return [['doc', money(st.spent) + ' este mes']].concat(it.budget ? [['clock', 'Quedan ' + money(Math.max(0, it.budget - st.spent - st.soon))]] : []); })() : it.kind === 'list' ? [['bell', hoyN + ' hoy'], ['doc', ents(id).filter(e => !e.done).length + ' pendientes']] : it.kind === 'habits' ? [['doc', ents(id).filter(e => !e.t).length + ' hábitos']] : it.kind === 'media' ? [['clock', ents(id).filter(e => !e.dow).length + ' por empezar'], ['doc', ents(id).filter(e => e.dow === 1).length + ' en curso']] : it.kind === 'split' ? [['doc', splitMine(it)]] : [['doc', ents(id).length + (id === 'bandeja' ? ' sin ordenar' : it.kind === 'dir' ? ' sitios' : it.kind === 'copy' ? ' textos' : ' cosas')]];
   const b2 = it.kind === 'money' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : it.kind === 'list' ? btn('Recordatorio', `data-act="rec"`) : it.kind === 'habits' ? btn('Nuevo hábito', `data-add="${esc(id)}"`) : it.kind === 'copy' ? btn('Nuevo texto', `data-add="${esc(id)}"`) : it.kind === 'dir' ? btn('Nuevo sitio', `data-add="${esc(id)}"`) : it.kind === 'media' ? btn('Apuntar algo', `data-add="${esc(id)}"`) : it.kind === 'split' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : btn('Apuntar', `data-act="apuntar"`);
@@ -7651,7 +7856,7 @@ function ajustes(){
     <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${vibOn() ? 'Encendidas' : 'Apagadas'}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
-  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 23:46</div>`;
+  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 23:47</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */
@@ -7669,9 +7874,10 @@ function sheet(html, cls = 'qsheet'){
 function popover(btn, list){
   const r = btn.getBoundingClientRect(), fr = $q('#qf').getBoundingClientRect();
   const el = sheet(list.map((x, i) => `<button type="button" data-pi="${i}" class="${x.red ? 'red' : ''}">${esc(x.t)}${ic(x.i)}</button>`).join(''), 'qpop');
-  const w = 240, left = Math.max(8, Math.min(fr.width - w - 8, r.right - fr.left - w)), below = r.bottom - fr.top + 8, h = list.length * 46 + 12;
-  el.style.width = w + 'px'; el.style.left = left + 'px'; el.style.right = 'auto';
-  el.style.top = (below + h > fr.height - 20 ? Math.max(8, r.top - fr.top - h - 8) : below) + 'px';
+  const w = 256, left = Math.max(8, Math.min(fr.width - w - 8, r.right - fr.left - w)), below = r.bottom - fr.top + 8;
+  el.style.width = w + 'px'; el.style.maxHeight = fr.height - 16 + 'px'; el.style.overflowY = 'auto';
+  const h = el.offsetHeight; el.style.left = left + 'px'; el.style.right = 'auto';
+  el.style.top = Math.max(8, Math.min(fr.height - h - 8, below + h > fr.height - 20 ? r.top - fr.top - h - 8 : below)) + 'px';
   el.style.transformOrigin = (left + w / 2 < r.left - fr.left + r.width / 2 ? '100%' : '0%') + ' 0';
   scrim.style.background = 'transparent';
   el.addEventListener('click', ev => { const b = ev.target.closest('[data-pi]'); if (b) { closeSheet(); vib(); list[+b.dataset.pi].run(); } });
@@ -7690,7 +7896,7 @@ function crear(){
   ${uniHere ? `<button type="button" class="rw qp" data-cr="clase"><img src="${im('iconos/birrete')}" alt=""><span class="qg"><span class="qt15" style="display:block">${sj ? 'Clase de ' + esc(sj) : 'Asignatura o clase'}</span><span class="qs13" style="display:block">Días, horas y aula</span></span>${ic('right')}</button>` : ''}
   ${ofKind('list').length ? `<button type="button" class="rw qp" data-cr="rec"><img src="${im('iconos/campana')}" alt=""><span class="qg"><span class="qt15" style="display:block">Recordatorio</span><span class="qs13" style="display:block">Con día y hora</span></span>${ic('right')}</button>` : ''}
   ${ofKind('money').length ? `<button type="button" class="rw qp" data-cr="gasto"><img src="${im('iconos/cartera')}" alt=""><span class="qg"><span class="qt15" style="display:block">Gasto</span><span class="qs13" style="display:block">Importe y categoría</span></span>${ic('right')}</button>` : ''}
-  <button type="button" class="nw qp" data-cr="seccion">${ic('plus')}Nueva sección del Inicio · notas, lista, textos…</button>`, 'qsheet qcr');
+  <button type="button" class="nw qp" data-cr="seccion">${ic('plus')}Nueva sección del Inicio · notas, por ver, gastos…</button>`, 'qsheet qcr');
   crearOn = true; drawNav(); drawSide();
   el.addEventListener('click', ev => {
     const b = ev.target.closest('[data-cr]'); if (!b) return; vib(); const k = b.dataset.cr;
@@ -7704,7 +7910,8 @@ function crear(){
     else if (k === 'seccion') nuevaCarpeta('inicio', '');
   });
 }
-const KINDS_NEW = [['notes', 'Notas', 'notepad-pen'], ['list', 'Lista', 'list-checks'], ['copy', 'Textos', 'copy'], ['habits', 'Hábitos', 'flame'], ['money', 'Finanzas', 'wallet']];
+// tipo, nombre, icono, para qué sirve, nombre si se deja vacío
+const KINDS_NEW = [['notes', 'Notas', 'notepad-pen', 'Notas y carpetas para lo que quieras.'], ['list', 'Lista', 'list-checks', 'Cosas por hacer, con día y hora si hace falta.'], ['media', 'Por ver', 'film', 'Películas, series, libros o cursos que quieres ver o leer.', 'Por ver'], ['split', 'Compartir gastos', 'users', 'Un piso, un viaje o una cena: quién paga y quién debe a quién.', 'Gastos compartidos'], ['money', 'Finanzas', 'wallet', 'Tus gastos, ingresos y presupuesto del mes.'], ['habits', 'Hábitos', 'flame', 'Rutinas que marcas cada día.'], ['copy', 'Textos', 'copy', 'Textos que copias con un toque.']];
 function nuevaCarpeta(f, parent = '', subj = ''){
   if (!canWrite()) { toast('Ahora no se puede guardar', 'cloud-off'); return; }
   const dests = items().filter(x => x.kind === 'notes' && x.id !== 'bandeja');
@@ -7713,23 +7920,34 @@ function nuevaCarpeta(f, parent = '', subj = ''){
   const uu = ofKind('uni')[0], pe = parent && S.entries.get(parent);
   const locs = [...(pe ? [{ f, p: parent, s: subj, n: pe.title || 'Carpeta', i: carpeta(colSub(pe)) }] : []), { f: 'inicio', p: '', s: '', n: 'Inicio · sección nueva', i: im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa') }, ...dests.map(x => ({ f: x.id, p: '', s: '', n: x.name, i: secImg(x) })), ...(uu ? [{ f: uu.id, p: '', s: '', n: uu.name, i: secImg(uu) }] : []), ...(uu ? uniSubjects().map(s => ({ f: uu.id, p: '', s: s.name, n: s.name, i: carpeta(s.col) })) : [])];
   const destH = () => locs.map((x, i) => `<button type="button" class="qchip qp ${x.f === f && x.p === parent && sk(x.s) === sk(subj) ? 'on' : ''}" data-dest="${i}"><img src="${x.i}" alt="">${esc(x.n)}</button>`).join('');
-  const el = sheet(`<div class="qgrab"></div><div class="qshh"><button type="button" data-x="1">Cancelar</button><b id="qncT">${f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'}</b><button type="button" class="qgo" data-ok="1">Crear</button></div>
+  const el = sheet(`<div class="qgrab"></div><div class="qshh qfij"><button type="button" data-x="1">Cancelar</button><b id="qncT">${f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'}</b><button type="button" class="qgo" data-ok="1">Crear</button></div>
   <div style="display:grid;place-items:center;padding:6px 0 10px"><img id="qncI" src="${carpeta(col)}" alt="" style="width:150px;height:118px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18));transition:transform .4s var(--qs)"></div>
   <input class="qfield" id="qncN" placeholder="Nombre" maxlength="80" autocomplete="off">
+  <div id="qncK" ${f === 'inicio' ? '' : 'hidden'}><div class="qlbl" style="margin-top:14px"><span>Tipo</span></div><div class="qaz">${KINDS_NEW.map(([k, l, i]) => `<button type="button" class="qp" aria-pressed="${k === kind}" data-kind="${k}">${svg(i)}<span>${l}</span></button>`).join('')}</div><p class="qfn1" id="qncD" style="margin:10px 0 0"></p><div id="qncP" hidden><div class="qlbl" style="margin-top:14px"><span>Con quién</span></div>${genteH('qncG')}</div></div>
   <div class="qlbl" style="margin-top:14px"><span>Dentro de</span></div><div class="qdests">${destH()}</div>
-  <div id="qncK" ${f === 'inicio' ? '' : 'hidden'}><div class="qlbl" style="margin-top:14px"><span>Tipo</span></div><div class="qseg">${KINDS_NEW.map(([k, l], i) => `<button type="button" class="${i ? '' : 'on'}" data-kind="${k}">${l}</button>`).join('')}</div></div>
   <div class="qlbl" style="margin-top:14px"><span>Color</span></div><div class="qcols">${FOLD_KEYS.map(c => `<button type="button" class="qp ${c === col ? 'on' : ''}" data-col="${c}"><img src="${carpeta(c)}" alt=""></button>`).join('')}</div>`);
+  let personas = []; const G = gente(el, 'qncG', { lee: () => personas, pon: l => { personas = l; } });
+  // la imagen es la que tendrá: carpeta si va dentro de otra, o el icono de la sección
+  const nueva = () => { const k = KINDS_NEW.find(x => x[0] === kind); return { kind, icon: kind === 'notes' ? 'folder' : k[2], color: col }; };
+  const pintaT = () => {
+    const ini = f === 'inicio', k = KINDS_NEW.find(x => x[0] === kind);
+    el.querySelector('#qncI').src = ini ? secImg(nueva()) : carpeta(col);
+    el.querySelectorAll('[data-col] img').forEach(x => { const c = x.parentNode.dataset.col; x.src = ini ? secImg({ ...nueva(), color: c }) : carpeta(c); });
+    el.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.kind === kind)));
+    el.querySelector('#qncD').textContent = k[3]; el.querySelector('#qncP').hidden = kind !== 'split'; el.querySelector('#qncN').placeholder = (ini && k[4]) || 'Nombre';
+  };
+  pintaT();
   el.addEventListener('click', ev => {
     const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
-    if (d.col) { col = d.col; const I = el.querySelector('#qncI'); I.src = carpeta(col); I.style.transform = 'scale(1.08)'; setTimeout(() => { I.style.transform = ''; }, 200); el.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === b)); vib(); }
-    if (d.dest) { const L = locs[+d.dest]; f = L.f; parent = L.p; subj = L.s; el.querySelectorAll('[data-dest]').forEach(x => x.classList.toggle('on', x === b)); el.querySelector('#qncK').hidden = f !== 'inicio'; el.querySelector('#qncT').textContent = f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'; vib(); }
-    if (d.kind) { kind = d.kind; el.querySelectorAll('[data-kind]').forEach(x => x.classList.toggle('on', x === b)); }
+    if (d.col) { col = d.col; const I = el.querySelector('#qncI'); pintaT(); I.style.transform = 'scale(1.08)'; setTimeout(() => { I.style.transform = ''; }, 200); el.querySelectorAll('[data-col]').forEach(x => x.classList.toggle('on', x === b)); vib(); }
+    if (d.dest) { const L = locs[+d.dest]; f = L.f; parent = L.p; subj = L.s; el.querySelectorAll('[data-dest]').forEach(x => x.classList.toggle('on', x === b)); el.querySelector('#qncK').hidden = f !== 'inicio'; el.querySelector('#qncT').textContent = f === 'inicio' ? 'Nueva sección' : 'Nueva carpeta'; pintaT(); vib(); }
+    if (d.kind) { kind = d.kind; pintaT(); vib(); }
     if (d.x) closeSheet();
     if (d.ok) {
-      const n = el.querySelector('#qncN').value.trim(); if (!n) { el.querySelector('#qncN').focus(); return; }
+      const n = el.querySelector('#qncN').value.trim() || (f === 'inicio' && KINDS_NEW.find(x => x[0] === kind)[4]) || ''; if (!n) { el.querySelector('#qncN').focus(); return; }
       if (f === 'inicio') {
-        const id = newId(), k = KINDS_NEW.find(x => x[0] === kind);
-        const o = cleanItem(id, { kind, name: n, desc: '', icon: kind === 'notes' ? 'folder' : k[2], color: col });
+        if (kind === 'split' && !G.mete()) return;   // el nombre que se quedó escrito también cuenta
+        const id = newId(), o = cleanItem(id, { ...nueva(), name: n, desc: '', people: personas });
         if (kind === 'money') o.budget = 0;
         S.home.items[id] = o; S.home.order.push(id); saveHome(); scheduleRender();
         closeSheet(); vib([14, 60, 24]); toast('Sección creada', 'check'); setTimeout(() => open(id), 200); return;
@@ -7843,6 +8061,7 @@ window.addEventListener('pointermove', ev => {
   if (to !== sd.to) { sd.to = to; vib([6]); }
   sd.its.forEach((x, i) => { if (x === sd.el) return; let m = 0; if (sd.from < to && i > sd.from && i <= to) m = -h; if (sd.from > to && i >= to && i < sd.from) m = h; x.style.transform = m ? `translateY(${m}px)` : ''; });
 }, { passive: false });
+window.addEventListener('pointercancel', () => { if (!sd) return; clearTimeout(sd.t); const on = sd.on; sd = null; if (on) { side.__h = ''; drawSide(); } });
 window.addEventListener('pointerup', () => {
   if (!sd) return; const st = sd; sd = null; clearTimeout(st.t); if (!st.on) return;
   const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 60);
@@ -7864,7 +8083,7 @@ let sw = null;
 root.addEventListener('touchstart', ev => {
   sw = null; const t = ev.touches[0]; if (oldOn || t.clientX > 28) return;
   ev.stopPropagation();
-  if (ev.touches.length > 1 || isDesk() || stack.length < 2 || scrim || od || !view.contains(ev.target)) return;
+  if (ev.touches.length > 1 || isDesk() || stack.length < 2 || scrim || od || (ar && ar.on) || !view.contains(ev.target)) return;
   sw = { x0: t.clientX, y0: t.clientY, x: t.clientX, px: t.clientX, pt: ev.timeStamp, v: 0, w: view.clientWidth || 390 };
 }, { passive: true });
 root.addEventListener('touchmove', ev => {
@@ -7893,14 +8112,85 @@ const swFin = cancel => {
 };
 root.addEventListener('touchend', () => swFin(false)); root.addEventListener('touchcancel', () => swFin(true));
 
-let lp = null;
+/* ---------- ordenar: mantener pulsado y arrastrar (widgets, secciones, carpetas y listas) ---------- */
+// Todo lo que lleva data-ord se puede coger. Se mueve entre sus hermanos del mismo tipo (data-ot) y grupo (data-ordg).
+let ar = null;
+const suelto = el => el.matches('.qsqs-grid > .qsq');   // los cuadrados de la rejilla se ordenan entre sí
+function cogible(t){
+  if (t.closest('.qmore,.qctl,input,textarea,[data-asa]')) return null;
+  const sq = t.closest('.qsqs-grid > .qsq'); if (sq) return sq;
+  return t.closest('[data-ord]');
+}
+const hermanos = el => [...el.parentNode.children].filter(x => suelto(el) ? suelto(x) : x.dataset.ot === el.dataset.ot && x.dataset.ordg === el.dataset.ordg);
+const orden = el => hermanos(el).map(x => x.dataset.ord || x.dataset.sq);
+function coge(){
+  const a = ar; if (!a || !a.el.isConnected) { ar = null; return; }
+  const el = a.el, r = el.getBoundingClientRect();
+  a.on = true; a.gx = a.x - r.left; a.gy = a.y - r.top; a.antes = orden(el).join(); a.sc = el.closest('.qscr');
+  hd = null; el.classList.add('qdrag'); document.documentElement.classList.add('qarrastra'); vib([22]); sigue();
+  const borde = () => {
+    if (ar !== a) return;
+    const b = a.sc.getBoundingClientRect(), v = a.y < b.top + 70 ? -9 : a.y > Math.min(b.bottom, window.innerHeight) - (isDesk() ? 56 : 100) ? 9 : 0, fila = el.parentNode.classList.contains('qhrow') ? el.parentNode : null;
+    if (v) { const p = a.sc.scrollTop; a.sc.scrollTop += v; if (a.sc.scrollTop !== p) sigue(); }
+    if (fila) { const f = fila.getBoundingClientRect(), h = a.x < f.left + 60 ? -9 : a.x > f.right - 60 ? 9 : 0; if (h) { fila.scrollLeft += h; sigue(); } }
+    requestAnimationFrame(borde);
+  };
+  requestAnimationFrame(borde);
+}
+function sigue(){
+  const a = ar, el = a.el;
+  el.style.transform = '';
+  const sobre = hermanos(el).find(x => { if (x === el) return false; const r = x.getBoundingClientRect(); return a.x > r.left && a.x < r.right && a.y > r.top && a.y < r.bottom; });
+  if (sobre && sobre !== a.ult) {
+    const h = hermanos(el), antes = h.map(x => x.getBoundingClientRect());
+    if (h.indexOf(el) < h.indexOf(sobre)) sobre.after(el); else sobre.before(el);
+    h.forEach((x, i) => { if (x === el || !x.animate) return; const r = x.getBoundingClientRect(), dx = antes[i].left - r.left, dy = antes[i].top - r.top; if (dx || dy) x.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' }); });
+    vib([6]);
+  }
+  a.ult = sobre || null;
+  const r = el.getBoundingClientRect();
+  el.style.transform = `translate(${a.x - a.gx - r.left}px,${a.y - a.gy - r.top}px) scale(1.03)`;
+}
+function guardaOrden(el, tipo, ids){
+  if (!canWrite()) { toast('Ahora no se puede guardar', 'cloud-off'); return; }
+  if (tipo === 'w') { const on = wzConf().on, v = new Set(ids); let i = 0; wzSet(on.map(k => v.has(k) ? ids[i++] : k)); }
+  else if (tipo === 'sq') {
+    const g = cur().v === 'grp' ? S.home.items[cur().id] : null;
+    if (g) g.children = [...ids, ...g.children.filter(x => !ids.includes(x))]; else S.home.order = [...ids, ...S.home.order.filter(x => !ids.includes(x))];
+    saveHome(); side.__h = '';
+  } else onSnipDrop(ids, el.dataset.ord);
+  scheduleRender(); toast('Orden guardado', 'check');
+}
+const tragaClic = () => { const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 80); };
 root.addEventListener('pointerdown', ev => {
-  const el = ev.target.closest('[data-sq]'); if (!el || wzEdit) return;
-  lp = { el, x: ev.clientX, y: ev.clientY, t: setTimeout(() => { lp && (lp.fired = true); sqMenu(el); }, 450) };
+  if (ar || ev.button || !ev.isPrimary || oldOn) return;
+  const el = cogible(ev.target); if (!el || !view.contains(el)) return;
+  ar = { el, pid: ev.pointerId, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, on: false, raton: ev.pointerType === 'mouse' };
+  ar.t = setTimeout(coge, 360);
 });
-window.addEventListener('pointermove', ev => { if (lp && !lp.fired && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 8) { clearTimeout(lp.t); lp = null; } });
-window.addEventListener('pointerup', () => { if (!lp) return; clearTimeout(lp.t); if (lp.fired) { const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 80); } lp = null; });
-root.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-sq]')) ev.preventDefault(); });
+window.addEventListener('pointermove', ev => {
+  if (!ar || ev.pointerId !== ar.pid) return; ar.x = ev.clientX; ar.y = ev.clientY;
+  if (ar.on) { ev.preventDefault(); sigue(); return; }
+  if (Math.hypot(ar.x - ar.x0, ar.y - ar.y0) > 8) {
+    clearTimeout(ar.t);
+    if (ar.raton && wzEdit && ar.el.dataset.ot === 'w') coge(); else ar = null;   // ordenando el Inicio, con ratón se arrastra sin esperar
+  }
+});
+// mientras se arrastra con el dedo, la pantalla no se desplaza
+document.addEventListener('touchmove', ev => { if (ar && ar.on && ev.cancelable) ev.preventDefault(); }, { passive: false });
+function deja(ev){
+  if (!ar || ev.pointerId !== ar.pid) return; const a = ar; ar = null; clearTimeout(a.t); if (!a.on) return;
+  const el = a.el, tipo = suelto(el) ? 'sq' : el.dataset.ot, ok = ev.type === 'pointerup' && el.isConnected, ids = ok ? orden(el) : [], cambia = ok && ids.join() !== a.antes;
+  const de = el.style.transform; el.style.transform = ''; el.classList.remove('qdrag'); document.documentElement.classList.remove('qarrastra');
+  if (el.animate && ok) el.animate([{ transform: de }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' });
+  tragaClic();
+  if (cambia) guardaOrden(el, tipo, ids);
+  else if (ok && Math.hypot(a.x - a.x0, a.y - a.y0) < 8) { const sq = el.matches('[data-sq]') ? el : el.classList.contains('w') && el.querySelector(':scope > .qsq[data-sq]'); if (sq) sqMenu(sq); }
+  setTimeout(() => { if (ar) return; a.sc.__h = ''; draw('stay'); }, cambia || !ok ? 240 : 0);
+}
+window.addEventListener('pointerup', deja); window.addEventListener('pointercancel', deja);
+root.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-sq],[data-ord]')) ev.preventDefault(); });
+root.addEventListener('dragstart', ev => ev.preventDefault());
 function sqMenu(el){
   const id = el.dataset.sq, it = S.home.items[id]; if (!it || !canWrite()) return; vib([22]);
   el.classList.add('qlift'); setTimeout(() => el.classList.remove('qlift'), 500);
@@ -7957,6 +8247,302 @@ function grpOut(id){
   const at = S.home.order.indexOf(g.id); S.home.order.splice(at + 1, 0, id);
   saveHome(); scheduleRender(); vib([22]); toast('Fuera del grupo', 'check');
 }
+/* ================= FORMULARIOS DE APUNTAR: gasto, presupuesto, por ver, compartidos y personas =================
+   build.py mete este archivo dentro de v3.js (en la marca «FORMULARIOS»). Sustituyen a los del motor con el mismo
+   nombre, así que también salen al editar desde los menús ···. Guardan lo mismo y con el mismo formato. */
+const KB = window.visualViewport;
+let hojaKb = null;   // formulario abierto: sube con el teclado del móvil
+function subeKb(){
+  if (!hojaKb || !KB) return;
+  const tapa = isDesk() ? 0 : Math.round(root.getBoundingClientRect().height - KB.height - KB.offsetTop), kb = tapa > 100 && KB.scale < 1.05 ? tapa : 0;
+  hojaKb.classList.toggle('kb', !!kb);
+  hojaKb.style.setProperty('--kb', kb + 'px'); hojaKb.style.setProperty('--vh', Math.round(KB.height) + 'px');
+}
+if (KB) { KB.addEventListener('resize', subeKb); KB.addEventListener('scroll', subeKb); }
+
+// La hoja: título con la imagen de la sección, contenido que se desliza y el botón de guardar siempre a mano.
+// Si hay algo escrito, tocar fuera, la X o Esc preguntan antes de perderlo.
+function hoja({ it, sub, tit, cuerpo, ok, estado = () => '', listo }){
+  const el = sheet(`<div class="qfh"><img src="${secImg(it)}" alt=""><span class="qg"><span class="qs13 qell" style="display:block;margin:0">${esc(sub || it.name)}</span><b class="qft">${esc(tit)}</b></span><button type="button" class="qrb qp" data-fx="1" aria-label="Cerrar">${ic('x')}</button></div><div class="qfb">${cuerpo}</div><div class="qfp"><button type="button" class="qbtn qp" data-fok="1">${esc(ok)}</button></div>`, 'qsheet qform');
+  const fondo = scrim, q = s => el.querySelector(s), qq = s => [...el.querySelectorAll(s)], go = q('[data-fok]');
+  el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', tit);
+  const foto = () => JSON.stringify([qq('input,textarea').map(x => x.value), estado()]);
+  let ini = null, preguntando = false;
+  const abierto = () => sh === el;
+  const cerrar = () => { if (!abierto()) return; if (el.contains(document.activeElement)) document.activeElement.blur(); closeSheet(); };
+  const salir = async () => {
+    if (preguntando || !abierto()) return;
+    if (ini !== null && foto() !== ini) { preguntando = true; const si = await confirmDialog({ title: '¿Salir sin guardar?', message: 'Se perderá lo que has escrito.', ok: 'Salir' }); preguntando = false; if (!si) return; }
+    cerrar();
+  };
+  fondo.addEventListener('click', ev => { ev.stopImmediatePropagation(); salir(); }, true);
+  const tecla = ev => {
+    if (!abierto()) { document.removeEventListener('keydown', tecla, true); return; }
+    if (ev.key === 'Escape' && !document.querySelector('.sheet.show,.dialog')) { ev.stopImmediatePropagation(); salir(); }
+  };
+  document.addEventListener('keydown', tecla, true);
+  // en el ordenador, la barra lateral queda por encima: ir a otro sitio también cierra (y pregunta si hay algo escrito)
+  const lado = ev => {
+    if (!abierto()) { side.removeEventListener('click', lado, true); return; }
+    if (ini !== null && foto() !== ini) { ev.stopPropagation(); ev.preventDefault(); salir(); } else cerrar();
+  };
+  side.addEventListener('click', lado, true);
+  el.addEventListener('keydown', ev => {
+    if (ev.key !== 'Enter' || ev.isComposing || !ev.target.matches('input')) return;
+    ev.preventDefault(); const nx = ev.target.dataset.sig && q('#' + ev.target.dataset.sig);
+    if (nx) nx.focus(); else if (isDesk()) go.click(); else ev.target.blur();
+  });
+  el.addEventListener('click', ev => {
+    ev.stopPropagation();
+    const b = ev.target.closest('button'); if (!b) return;
+    if (b.dataset.fx) salir(); else if (b.dataset.fok && !b.disabled) listo();
+  });
+  hojaKb = el; subeKb();
+  return { el, q, qq, go, cerrar, titulo: t => { q('.qft').textContent = t; el.setAttribute('aria-label', t); }, base: () => { ini = foto(); } };
+}
+const enfoca = i => { try { i.focus({ preventScroll: true }); } catch (e) {} };
+const campo = (l, h, id = '') => `<div class="qfc1"${id ? ` id="${id}"` : ''}><div class="qfl">${l}</div>${h}</div>`;
+const opcional = '<span class="qfo">opcional</span>';
+const interruptor = (id, t, s) => `<button type="button" class="qrow qp" id="${id}" aria-pressed="false"><span class="qg"><span class="qt15" style="display:block">${t}</span><span class="qs13" style="display:block">${s}</span></span><span class="qtog"></span></button>`;
+const marcaSw = (b, on) => { b.setAttribute('aria-pressed', String(on)); b.querySelector('.qtog').classList.toggle('on', on); };
+const segm = (at, l) => `<div class="qseg">${l.map((t, i) => `<button type="button" data-${at}="${i}">${t}</button>`).join('')}</div>`;
+const marcaSeg = (f, at, k) => f.qq(`[data-${at}]`).forEach(b => { const on = +b.dataset[at] === k; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+const azulejos = (at, l) => `<div class="qaz">${l.map(c => `<button type="button" class="qp" data-${at}="${c.k}" aria-pressed="false">${svg(c.i)}<span>${esc(c.s || c.n)}</span></button>`).join('')}</div>`;
+
+// Importe grande, como la cifra de la sección
+const importeH = (id, sig = '') => `<label class="qimp"><input id="${id}" type="text" inputmode="decimal" autocomplete="off" autocorrect="off" spellcheck="false" placeholder="0" maxlength="13" aria-label="Importe en euros" enterkeyhint="${sig ? 'next' : 'done'}"${sig ? ` data-sig="${sig}"` : ''}><span>€</span></label>`;
+function importe(i, cambia){
+  const ancho = () => { const n = Math.max(1, i.value.length); i.style.width = (n + .15) + 'ch'; i.style.fontSize = n > 10 ? '34px' : n > 7 ? '44px' : ''; };
+  i.addEventListener('input', () => { const v = i.value.replace(/[^\d.,]/g, ''); if (v !== i.value) i.value = v; ancho(); cambia(); });
+  return { ancho, val: () => { const n = parseAmount(i.value); return n > 0 && n <= 1e9 ? n : 0; } };
+}
+
+// Fecha con un toque: hoy, ayer o el calendario del móvil
+const fechaH = id => `<div class="qfd"><button type="button" class="qchip qp" data-fd="0">Hoy</button><button type="button" class="qchip qp" data-fd="-1">Ayer</button><label class="qchip qp">${ic('cal')}<span></span><input type="date" id="${id}" aria-label="Otro día"></label></div>`;
+function fecha(f, id, dia, cambia = () => {}){
+  const i = f.q('#' + id), box = i.closest('.qfd'), et = box.querySelector('label'), hoy = hoyS(), ayer = ymd(addDays(new Date(), -1));
+  let sinAyer = false; i.value = dia;
+  const val = () => YMD_RE.test(i.value) ? i.value : hoy;
+  const pinta = () => {
+    const v = val(), a = v === ayer && !sinAyer, otra = v !== hoy && !a, d = new Date(v + 'T12:00');
+    box.querySelectorAll('[data-fd]').forEach(b => { const on = b.dataset.fd === '0' ? v === hoy : a; b.classList.toggle('on', on); b.setAttribute('aria-pressed', String(on)); });
+    box.querySelector('[data-fd="-1"]').hidden = sinAyer; et.classList.toggle('on', otra);
+    et.querySelector('span').textContent = otra ? d.toLocaleDateString('es-ES', { weekday: 'short', day: 'numeric', month: 'short', ...(v.slice(0, 4) !== hoy.slice(0, 4) ? { year: 'numeric' } : {}) }) : 'Otro día';
+  };
+  box.addEventListener('click', ev => { const b = ev.target.closest('[data-fd]'); if (b) { vib(); i.value = b.dataset.fd === '0' ? hoy : ayer; pinta(); cambia(); } });
+  i.addEventListener('click', () => { try { i.showPicker(); } catch (e) {} });
+  ['input', 'change'].forEach(t => i.addEventListener(t, () => { pinta(); cambia(); }));
+  pinta();
+  return { val, fijo: v => { sinAyer = v; pinta(); } };
+}
+
+/* ---------- gasto, ingreso y fijo ---------- */
+openMoneyForm = function({ id = null, inc = false, rep = false } = {}){
+  if (!canWrite()) return;
+  const fid = S.folder, it = S.home.items[fid]; if (!it || it.kind !== 'money') return;
+  const ex = id ? S.entries.get(id) : null; if (id && !ex) return;
+  const tpl = !!(ex && ex.rep), src = ex && ex.src && S.entries.has(ex.src) ? ex.src : '';
+  const st = { inc: ex ? !!ex.inc : inc, cat: ex ? ex.cat : '', tocada: !!ex, rep: ex ? tpl : rep };
+  const f = hoja({ it, tit: 'Gasto', ok: 'Guardar', estado: () => st, listo: guarda, cuerpo: `${segm('mt', ['Gasto', 'Ingreso'])}${importeH('fmA', 'fmT')}
+    <div class="qfc1"><input class="qfield" id="fmT" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Concepto"><div class="qchips qfs" id="fmS"></div></div>
+    ${campo('Categoría', '<div id="fmC"></div>')}
+    ${campo('<span id="fmDL"></span>', fechaH('fmD'))}
+    ${ex ? '' : interruptor('fmR', 'Repetir cada mes', 'Alquiler, Spotify, el gimnasio…')}<p class="qfn1" id="fmN"></p>
+    ${ex && ex.src ? `<p class="qfn1">Se apuntó solo por ser fijo. Lo que cambies aquí solo afecta a ${esc(monthName(ymOf(ex.day)))}.</p>` : ''}
+    ${src ? `<button type="button" class="qrow qp" id="fmF"><span class="qg qt15">Cambiar el fijo de cada mes</span>${ic('right')}</button>` : ''}
+    ${ex ? `<button type="button" class="qdel qp" id="fmX">${ic('trash')}${tpl ? 'Dejar de repetir' : 'Eliminar'}</button>` : ''}` });
+  const A = f.q('#fmA'), T = f.q('#fmT'), sug = f.q('#fmS');
+  A.value = ex ? amtInput(ex.amt) : ''; T.value = ex ? ex.title : '';
+  const imp = importe(A, pinta), dia = fecha(f, 'fmD', ex ? ex.day : hoyS(), pinta);
+  // lo que sueles apuntar: rellena el concepto, la categoría y el importe
+  let hist = new Map(), top = [];
+  const lista = () => {
+    hist = new Map();
+    for (const e of moneyList(fid)) { if (!!e.inc !== st.inc || !e.title.trim()) continue; const k = norm(e.title.trim()), o = hist.get(k); if (!o) hist.set(k, { e, n: 1 }); else { o.n++; if (e.created > o.e.created) o.e = e; } }
+    top = ex ? [] : [...hist.values()].sort((a, b) => b.n - a.n || b.e.created - a.e.created).slice(0, 8);
+    sug.hidden = !top.length; sug.innerHTML = top.map((o, i) => `<button type="button" class="qchip qp" data-ms="${i}">${esc(o.e.title.trim())}</button>`).join('');
+    f.q('#fmC').innerHTML = azulejos('mc', st.inc ? ICATS : CATS);
+  };
+  function pinta(){
+    const a = imp.val(), que = st.inc ? 'ingreso' : 'gasto', dd = +dia.val().slice(8);
+    f.titulo(ex ? (tpl ? 'Editar fijo' : 'Editar ' + que) : st.rep ? cap(que) + ' fijo' : 'Nuevo ' + que);
+    f.go.textContent = ex ? 'Guardar' : a ? `Añadir ${money(a)}` : `Añadir ${que}`; f.go.disabled = !a;
+    marcaSeg(f, 'mt', st.inc ? 1 : 0);
+    f.qq('[data-mc]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mc === st.cat)));
+    T.placeholder = st.inc ? `Concepto, como «Paga de ${monthName(curYM())}»` : 'Concepto, como «Mercadona»';
+    f.q('#fmDL').textContent = st.rep ? 'Primera vez' : 'Fecha';
+    const r = f.q('#fmR'); if (r) marcaSw(r, st.rep);
+    const n = f.q('#fmN'); n.hidden = !st.rep; n.textContent = `Se apuntará solo el día ${dd} de cada mes${dd > 28 ? ' (o el último, si el mes es más corto)' : ''}.`;
+  }
+  T.addEventListener('input', () => { if (st.tocada) return; const o = hist.get(norm(T.value.trim())); if (o && o.e.cat) { st.cat = o.e.cat; pinta(); } });
+  f.el.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.mt) { const v = d.mt === '1'; if (v === st.inc) return; vib(); st.inc = v; if (!(v ? ICATS : CATS).some(c => c.k === st.cat)) { st.cat = ''; st.tocada = false; } lista(); pinta(); }
+    else if (d.mc) { vib(); st.cat = st.cat === d.mc ? '' : d.mc; st.tocada = !!st.cat; pinta(); }
+    else if (d.ms) { const o = top[+d.ms]; vib(); T.value = o.e.title.trim(); st.cat = o.e.cat; st.tocada = true; if (!imp.val()) { A.value = amtInput(o.e.amt); imp.ancho(); } pinta(); }
+    else if (b.id === 'fmR') { vib(); st.rep = !st.rep; dia.fijo(st.rep); pinta(); }
+    else if (b.id === 'fmF') { vib(); S.folder = fid; openMoneyForm({ id: src }); }
+    else if (b.id === 'fmX') { f.cerrar(); setTimeout(() => askDeleteMoney(id), 200); }
+  });
+  function guarda(){
+    const amt = imp.val(); if (!amt || !canWrite()) return;
+    const title = T.value.trim().slice(0, 60), cat = st.cat || (st.inc ? 'otros_i' : 'otros'), day = dia.val(), now = Date.now(), inc = st.inc ? 1 : 0;
+    if (ex) {
+      const e = S.entries.get(id); if (!e) { f.cerrar(); toast('Ese movimiento ya no existe', 'info'); return; }
+      Object.assign(e, { title, amt, cat, inc, day, updated: now }); saveEntry(e);
+      if (e.rep) {   // el fijo cambia desde este mes; los meses pasados se quedan como estaban
+        const cm = curYM();
+        for (const x of folderEntries(e.folder)) if (x.src === e.id && ymOf(x.day) >= cm) { Object.assign(x, { title, amt, cat, inc, day: recurDay(day, ymOf(x.day)), updated: now }); saveEntry(x); }
+        ensureRecurring();
+      }
+    } else {
+      const e = { id: newId(), folder: fid, title, body: '', pos: 0, created: now, updated: now, done: 0, amt, cat, inc, day, rep: st.rep ? 1 : 0, src: '', upto: '' };
+      S.entries.set(e.id, e); saveEntry(e); if (e.rep) ensureRecurring();
+      const ym = e.rep && ymOf(day) < curYM() ? curYM() : ymOf(day), c = cur(); S.moneyMonth = ym;
+      if (c.v === 'sec' && c.id === fid) c.ym = ym;   // enseña el mes donde ha ido
+    }
+    f.cerrar(); vib([14, 60, 24]); scheduleRender(); refresh();
+    toast(ex ? 'Guardado' : st.rep ? 'Se apuntará solo cada mes' : inc ? 'Ingreso apuntado' : 'Gasto apuntado', 'check');
+  }
+  lista(); if (st.rep) dia.fijo(true); imp.ancho(); pinta(); f.base();
+  if (!ex) enfoca(A);
+};
+
+openBudgetForm = function(fid){
+  if (!canWrite()) return;
+  const it = S.home.items[fid]; if (!it || it.kind !== 'money') return;
+  const past = [...monthTotals(fid).entries()].filter(([m, v]) => m < curYM() && v.s > 0).sort((a, b) => a[0] < b[0] ? 1 : -1).slice(0, 3);
+  const media = past.length ? Math.round(past.reduce((s, [, v]) => s + v.s, 0) / past.length / 100) * 100 : 0;
+  const f = hoja({ it, tit: 'Presupuesto del mes', ok: 'Guardar', listo: () => { const n = imp.val(); if (n) pon(n, 'Presupuesto guardado'); }, cuerpo: `<p class="qfn1" style="text-align:center">Lo máximo que quieres gastar cada mes</p>${importeH('fbA')}<p class="qfn1" id="fbD" style="text-align:center"></p>
+    ${media ? `<button type="button" class="qrow qp" id="fbM"><span class="qg"><span class="qt15" style="display:block">Usar ${esc(money0(media))}</span><span class="qs13" style="display:block">${past.length === 1 ? 'Lo que gastaste el último mes apuntado' : `Tu media de los últimos ${past.length} meses`}</span></span>${ic('right')}</button>` : ''}
+    ${it.budget ? `<button type="button" class="qdel qp" id="fbX">${ic('trash')}Quitar presupuesto</button>` : ''}` });
+  const A = f.q('#fbA'), imp = importe(A, pinta);
+  A.value = it.budget ? amtInput(it.budget) : '';
+  function pinta(){ const n = imp.val(); f.go.disabled = !n; f.q('#fbD').textContent = n ? `Unos ${money(Math.floor(n / daysIn(curYM())))} al día` : 'Verás cuánto te queda y cuánto puedes gastar al día.'; }
+  function pon(v, t){ if (!canWrite() || !S.home.items[fid]) return; S.home.items[fid].budget = v; saveHome(); f.cerrar(); vib([14, 60, 24]); scheduleRender(); refresh(); toast(t, 'check'); }
+  f.el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.id === 'fbX') pon(0, 'Presupuesto quitado'); if (b.id === 'fbM') { vib(); A.value = amtInput(media); imp.ancho(); pinta(); } });
+  imp.ancho(); pinta(); f.base(); enfoca(A);
+};
+
+/* ---------- por ver ---------- */
+const DONDE = { libro: ['Autor', 'Isaac Asimov', 'Fundación'], curso: ['De quién o dónde', 'YouTube, Coursera…', 'Curso de IA'], podcast: ['De quién o dónde', 'Spotify', 'Nadie sabe nada'], video: ['De quién o dónde', 'YouTube', 'Cómo funciona un motor'], juego: ['Plataforma', 'PS5', 'Zelda'], serie: ['Dónde verlo', 'Netflix, HBO…', 'Severance'], peli: ['Dónde verlo', 'Netflix, cine…', 'Oppenheimer'], otro: ['Dónde', 'Un sitio, una web…', 'Exposición de Velázquez'] };
+openMediaForm = function(id = null){
+  if (!canWrite()) return;
+  const fid = S.folder, it = S.home.items[fid], ex = id ? S.entries.get(id) : null; if (!it || (id && !ex)) return;
+  const st = { cat: ex ? mediaType(ex.cat).k : 'peli', state: ex ? ex.dow || 0 : S.mediaTab || 0, rate: ex ? Math.min(5, ex.goal || 0) : 0 }, mas = !!(ex && (ex.url || ex.body));
+  const f = hoja({ it, tit: ex ? 'Editar' : 'Apuntar algo', ok: ex ? 'Guardar' : 'Añadir', estado: () => st, listo: guarda, cuerpo: `<input class="qfield qfgr" id="fvT" maxlength="120" autocomplete="off" enterkeyhint="next" data-sig="fvB" aria-label="Título">
+    ${campo('Qué es', azulejos('vc', MEDIA_T))}
+    ${campo(`<span id="fvL"></span>${opcional}`, '<input class="qfield" id="fvB" maxlength="80" autocomplete="off" enterkeyhint="done">')}
+    ${campo('Cómo va', segm('vs', MEDIA_ST))}
+    ${campo(`Tu nota${opcional}`, `<div class="qest">${[1, 2, 3, 4, 5].map(i => `<button type="button" class="qp" data-vr="${i}" aria-label="${i} de 5">${svg('star')}</button>`).join('')}</div>`, 'fvN')}
+    <button type="button" class="qrow qghost qp" id="fvM"${mas ? ' hidden' : ''}>${ic('plus')}Enlace o apuntes</button>
+    <div class="qstack" id="fvE"${mas ? '' : ' hidden'}><input class="qfield" id="fvU" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="done" placeholder="Enlace" aria-label="Enlace"><textarea class="qfield" id="fvA" rows="3" maxlength="4000" placeholder="Quién te lo recomendó, qué te pareció…" aria-label="Apuntes"></textarea></div>
+    ${ex ? `<button type="button" class="qdel qp" id="fvX">${ic('trash')}Eliminar</button>` : ''}` });
+  const T = f.q('#fvT'), B = f.q('#fvB'), U = f.q('#fvU'), N = f.q('#fvA');
+  if (ex) { T.value = ex.title; B.value = ex.subj; U.value = ex.url; N.value = ex.body; }
+  const pinta = () => {
+    const [l, d, t] = DONDE[st.cat] || DONDE.otro;
+    f.q('#fvL').textContent = l; B.placeholder = d; B.setAttribute('aria-label', l); T.placeholder = `Título, como «${t}»`;
+    f.qq('[data-vc]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.vc === st.cat)));
+    marcaSeg(f, 'vs', st.state); f.q('#fvN').hidden = st.state !== 2;
+    f.qq('[data-vr]').forEach(b => { b.classList.toggle('on', +b.dataset.vr <= st.rate); b.setAttribute('aria-pressed', String(+b.dataset.vr === st.rate)); });
+    f.go.disabled = !T.value.trim();
+  };
+  T.addEventListener('input', pinta);
+  f.el.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.vc) { vib(); st.cat = d.vc; pinta(); }
+    else if (d.vs) { vib(); st.state = +d.vs; pinta(); }
+    else if (d.vr) { vib(); st.rate = st.rate === +d.vr ? 0 : +d.vr; pinta(); }
+    else if (b.id === 'fvM') { vib(); b.hidden = true; f.q('#fvE').hidden = false; enfoca(U); f.q('#fvE').scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else if (b.id === 'fvX') { f.cerrar(); setTimeout(() => askDeleteEntry(id), 200); }
+  });
+  function guarda(){
+    const title = T.value.replace(/\s+/g, ' ').trim().slice(0, 120); if (!title || !canWrite()) return;
+    const url = U.value.trim() ? safeUrl(U.value) : '';
+    if (U.value.trim() && !url) { toast('Ese enlace no parece válido', 'info'); enfoca(U); return; }
+    const now = Date.now(), e = ex && S.entries.get(id) || cleanEntry(newId(), { folder: fid, created: now }), antes = e.dow || 0;
+    Object.assign(e, { title, cat: st.cat, subj: B.value.trim().slice(0, 80), url, body: N.value.trim(), dow: st.state, goal: st.state === 2 ? st.rate : 0, done: st.state === 2 ? (antes === 2 && e.done ? e.done : now) : 0, updated: now });
+    S.entries.set(e.id, e); saveEntry(e); S.mediaTab = st.state;
+    f.cerrar(); vib([14, 60, 24]); scheduleRender(); refresh(); toast(ex ? 'Guardado' : 'Apuntado', 'check');
+  }
+  pinta(); f.base(); if (!ex) enfoca(T);
+};
+
+/* ---------- gastos compartidos ---------- */
+openSplitForm = function(id = null){
+  if (!canWrite()) return;
+  const fid = S.folder, it = S.home.items[fid], ex = id ? S.entries.get(id) : null; if (!it || (id && !ex)) return;
+  const mem = splitMembers(it); if (mem.length < 2) { splitPeople(fid, () => { S.folder = fid; openSplitForm(); }); return; }
+  const st = { payer: ex && mem.includes(ex.subj) ? ex.subj : ME, parts: ex ? [...splitParts(ex, mem)] : [...mem], mine: false }, fin = ofKind('money')[0];
+  const gente = at => `<div class="qgen">${mem.map((m, i) => `<button type="button" class="qp" data-${at}="${i}">${avatar(m)}<span class="qell">${esc(m)}</span>${at === 'sq' ? '<small></small>' : ''}</button>`).join('')}</div>`;
+  const f = hoja({ it, tit: ex ? 'Editar gasto' : 'Nuevo gasto', ok: 'Guardar', estado: () => st, listo: guarda, cuerpo: `${importeH('fsA', 'fsT')}
+    <input class="qfield" id="fsT" maxlength="60" autocomplete="off" enterkeyhint="done" placeholder="Concepto, como «Compra del súper»" aria-label="Concepto">
+    ${campo('Quién pagó', gente('sp'))}
+    ${campo('Entre quiénes<span class="qfo" id="fsE"></span>', gente('sq'))}
+    ${campo('Fecha', fechaH('fsD'))}
+    ${!ex && fin ? interruptor('fsM', `Apuntar mi parte en ${esc(fin.name)}`, 'Así cuenta en tu gasto del mes') : ''}
+    ${ex ? `<button type="button" class="qdel qp" id="fsX">${ic('trash')}Eliminar</button>` : ''}` });
+  const A = f.q('#fsA'), T = f.q('#fsT');
+  A.value = ex ? amtInput(ex.amt) : ''; T.value = ex ? ex.title : '';
+  const imp = importe(A, pinta), dia = fecha(f, 'fsD', ex && ex.day ? ex.day : hoyS());
+  const partes = () => mem.filter(m => st.parts.includes(m));
+  function pinta(){
+    const a = imp.val(), p = partes(), sh = a ? splitShares(a, p) : [];
+    f.qq('[data-sp]').forEach(b => b.setAttribute('aria-pressed', String(mem[+b.dataset.sp] === st.payer)));
+    f.qq('[data-sq]').forEach(b => { const k = p.indexOf(mem[+b.dataset.sq]); b.setAttribute('aria-pressed', String(k >= 0)); b.querySelector('small').textContent = k < 0 ? 'No' : a ? money(sh[k]) : 'Sí'; });
+    f.q('#fsE').textContent = p.length === mem.length ? 'entre todos' : p.length === 1 ? 'solo ' + p[0] : 'entre ' + p.length;
+    const s = f.q('#fsM'); if (s) { s.hidden = !p.includes(ME); marcaSw(s, st.mine); s.querySelector('.qs13').textContent = a && p.includes(ME) ? `${money(sh[p.indexOf(ME)])} más en tu gasto del mes` : 'Así cuenta en tu gasto del mes'; }
+    f.go.textContent = ex ? 'Guardar' : a ? `Añadir ${money(a)}` : 'Añadir gasto'; f.go.disabled = !a;
+  }
+  f.el.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return; const d = b.dataset;
+    if (d.sp) { vib(); st.payer = mem[+d.sp]; pinta(); }
+    else if (d.sq) { const m = mem[+d.sq]; if (!st.parts.includes(m)) st.parts.push(m); else if (st.parts.length > 1) st.parts = st.parts.filter(x => x !== m); else { toast('Tiene que quedar alguien', 'info'); return; } vib(); pinta(); }
+    else if (b.id === 'fsM') { vib(); st.mine = !st.mine; pinta(); }
+    else if (b.id === 'fsX') { f.cerrar(); setTimeout(() => askDeleteEntry(id), 200); }
+  });
+  function guarda(){
+    const amt = imp.val(), p = partes(); if (!amt || !p.length || !canWrite()) return;
+    const now = Date.now(), title = T.value.replace(/\s+/g, ' ').trim().slice(0, 60) || 'Gasto', mia = !ex && st.mine && fin && p.includes(ME);
+    const e = ex && S.entries.get(id) || cleanEntry(newId(), { folder: fid, created: now });
+    Object.assign(e, { title, amt, subj: st.payer, hours: p.length === mem.length ? '' : p.join(','), day: dia.val(), inc: 0, updated: now });
+    S.entries.set(e.id, e); saveEntry(e);
+    if (mia) { const m = cleanEntry(newId(), { folder: fin.id, title: `${title} (mi parte)`, amt: splitShares(amt, p)[p.indexOf(ME)], cat: 'otros', day: e.day, created: now, updated: now }); S.entries.set(m.id, m); saveEntry(m); }
+    f.cerrar(); vib([14, 60, 24]); scheduleRender(); refresh(); toast(ex ? 'Guardado' : mia ? `Apuntado, y tu parte en ${fin.name}` : 'Gasto apuntado', 'check');
+  }
+  imp.ancho(); pinta(); f.base(); if (!ex) enfoca(A);
+};
+
+// Personas: lista y campo para añadir. Vale para una sección que ya existe y para crearla.
+const genteH = id => `<div class="qadp"><input class="qfield" id="${id}" maxlength="120" placeholder="Nombre" autocomplete="off" autocapitalize="words" enterkeyhint="done" aria-label="Nombre de la persona"><button type="button" class="qrb qp qok" data-pm="1" aria-label="Añadir persona">${ic('plus')}</button></div><div class="qpls"></div>`;
+function gente(el, id, { lee, pon, usado = () => false }){
+  const I = el.querySelector('#' + id), L = el.querySelector('.qpls');
+  const pinta = () => { L.innerHTML = [ME, ...lee()].map(n => `<span class="qchip">${esc(n)}${n === ME ? '' : `<button type="button" data-pq="${esc(n)}" aria-label="Quitar a ${esc(n)}">${ic('x')}</button>`}</span>`).join(''); };
+  const mete = () => {   // false si lo escrito no se ha podido añadir
+    const ns = I.value.split(/[,\n]/).map(cleanName).filter(Boolean); if (!ns.length) { I.value = ''; return true; }
+    const l = cleanPeople([...lee(), ...ns]); if (l.length === lee().length) { toast(l.length >= 12 ? 'Como mucho, 12 personas' : 'Ese nombre ya está', 'info'); return false; }
+    if (pon(l) === false) return false; I.value = ''; vib(); pinta(); return true;
+  };
+  I.addEventListener('keydown', ev => { if (ev.key === 'Enter' && !ev.isComposing) { ev.preventDefault(); ev.stopPropagation(); mete(); } });
+  el.addEventListener('pointerdown', ev => { if (ev.target.closest('[data-pm]')) ev.preventDefault(); });   // no cierra el teclado
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest('[data-pm],[data-pq]'); if (!b) return;
+    if (b.dataset.pm) { if (I.value.trim()) mete(); enfoca(I); return; }
+    const n = b.dataset.pq; if (usado(n)) { toast(`${n} aparece en algún gasto: no se puede quitar`, 'info'); return; }
+    if (pon(lee().filter(x => x !== n)) !== false) { vib(); pinta(); }
+  });
+  pinta(); return { mete, I };
+}
+splitPeople = function(fid, luego){
+  if (!canWrite()) return;
+  const it = S.home.items[fid]; if (!it) return;
+  const lee = () => (S.home.items[fid] || {}).people || [];
+  const f = hoja({ it, tit: 'Personas', ok: 'Listo', listo: () => { if (!g.mete()) return; f.cerrar(); if (luego && lee().length) setTimeout(luego, 200); }, cuerpo: `${genteH('fpN')}<p class="qfn1">Tú ya estás. Quien aparece en algún gasto no se puede quitar.</p>` });
+  const g = gente(f.el, 'fpN', { lee, pon: l => { if (!canWrite() || !S.home.items[fid]) return false; S.home.items[fid].people = l; saveHome(); scheduleRender(); refresh(); }, usado: n => ents(fid).some(e => e.subj === n || e.room === n || (e.hours && e.hours.split(',').includes(n))) });
+  f.base(); if (!lee().length) enfoca(g.I);
+};
+
 /* ---------- toques ---------- */
 root.addEventListener('click', ev => {
   const b = ev.target.closest('[data-more],[data-mail],[data-ex],[data-subj],button,[data-wday],rect[data-ym]'); if (!b || !root.contains(b) || (sh && sh.contains(b)) || oldBox.contains(b)) return;
@@ -8052,11 +8638,10 @@ root.addEventListener('submit', ev => {
 });
 
 /* ================= EDITOR DE NOTAS ================= */
-// Escribe y guarda el motor (`Editor`); aquí van la cabecera, el menú y, en el ordenador, la lista de al lado.
-const nTop = $('#sNote .navacts'), nMic = $('#nMic'), nMas = document.createElement('button'), nRuta = document.createElement('div'), nLista = document.createElement('aside');
+// Escribe y guarda el motor (`Editor`); aquí van la cabecera, el menú y cómo se abre y se cierra.
+const nTop = $('#sNote .navacts'), nMic = $('#nMic'), nMas = document.createElement('button'), nRuta = document.createElement('div');
 nMas.type = 'button'; nMas.id = 'nMas'; nMas.className = 'iconbtn'; nMas.setAttribute('aria-label', 'Más opciones'); nMas.innerHTML = ic('more');
 nTop.append(nMas); nRuta.id = 'nRuta'; $('#nTitle').before(nRuta);
-nLista.id = 'nLista'; nLista.setAttribute('aria-label', 'Notas de este sitio'); oldBox.append(nLista);
 $('#nBody').placeholder = 'Escribe aquí…';
 // Antes de pasar a otra nota: guarda la que hay (con su asignatura y carpeta) y para el dictado
 function soltarNota(){ Voice.stop(); if (Editor.id) Editor.commit(); }
@@ -8066,23 +8651,14 @@ function sitioNota(){
   return { e, it, sub: e ? effSub(e) : (newCtx || {}).cat || Editor.sub || '', subj: (e ? e.subj : (newCtx || {}).subj) || '' };
 }
 function pintaNota(){
-  const on = oldOn && oldNote && !!Editor.id; oldBox.classList.toggle('nota', on); if (!on) return;
+  if (!(oldOn && oldNote && Editor.id)) return;   // al cerrar no se toca: aún se está viendo encogerse
   const c = sitioNota(); if (!c) return;
   if (!['notes', 'uni'].includes(c.it.kind)) { closeNote(true); return; }   // la acaba de mover a recordatorios u otra cosa
   const subE = c.sub ? S.entries.get(c.sub) : null, sj = c.subj ? subjGet(c.subj) : null;
-  const img = subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(c.it), lugar = subE ? subE.title || 'Carpeta' : c.subj || c.it.name;
+  const img = subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(c.it);
   const put = (el, h) => { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } };
   put(nRuta, `<img src="${img}" alt=""><span class="qell">${esc([...new Set([c.it.name, c.subj, ...(subE ? subPath(c.sub).map(x => x.title || 'Carpeta') : [])].filter(Boolean))].join(' › '))}</span>`);
-  if (!isDesk()) return;
-  const ns = notesIn(c.it.id, c.sub).filter(e => c.sub || sk(e.subj) === sk(c.subj));
-  put(nLista, `<div class="nlh"><img src="${img}" alt=""><b class="qell">${esc(lugar)}</b><button type="button" class="qrb qp" data-nueva="1" aria-label="Nota nueva">${ic('plus')}</button></div>
-  <div class="nll">${c.e ? '' : '<button type="button" class="nli on" disabled><b>Nota nueva</b><span>Sin guardar todavía</span></button>'}${ns.map(e => { const t = (e.title || '').trim(), b = (e.body || '').trim(), pv = (t ? b : b.split('\n').slice(1).join(' ')).trim().slice(0, 90); return `<button type="button" class="nli ${e.id === Editor.id ? 'on' : ''}" data-nota="${esc(e.id)}"><b class="qell">${esc(t || firstLine(b) || 'Nota sin título')}</b><span class="qell">${esc([cuando(ymd(new Date(e.updated))), pv].filter(Boolean).join(' · '))}</span></button>`; }).join('')}</div>`);
 }
-nLista.addEventListener('click', ev => {
-  const b = ev.target.closest('button'), c = sitioNota(); if (!b || !c) return;
-  if (b.dataset.nota) { if (b.dataset.nota !== Editor.id) openNote(b.dataset.nota); }
-  else if (b.dataset.nueva && (c.e || $('#nTitle').value.trim() || $('#nBody').value.trim())) newNoteIn(c.it.id, c.sub, c.subj);
-});
 nMas.addEventListener('pointerdown', ev => ev.preventDefault());   // que no se cierre el teclado
 nMas.addEventListener('click', () => {
   vib(); Editor.commit(); const id = Editor.id, e = S.entries.get(id), ro = Editor.ro;
@@ -8096,57 +8672,195 @@ nMas.addEventListener('click', () => {
 });
 
 /* ================= DICTADO ================= */
+// Un panel abajo: onda con la voz, un círculo con la luz ámbar (pausa y seguir), «Deshacer» y «Listo».
 // El iPhone, con la app en la pantalla de inicio, a veces enciende el micrófono y no devuelve nunca texto ni error
-// (fallo de Apple, WebKit 321436). El motor daba por bueno que se encendiera y se quedaba escuchando para siempre.
-// Aquí solo cuenta que llegue texto: si no llega, se pasa al micrófono del teclado, que siempre funciona, y tras
-// dos fallos se va directo a él durante una semana.
+// (fallo de Apple, WebKit 321436). Aquí solo cuenta que llegue texto: si no llega, se pasa al micrófono del teclado,
+// que siempre funciona, y tras dos fallos se va directo a él durante una semana.
+// En el ordenador el dictado sigue aunque el navegador corte en los silencios; en el iPhone cada frase acaba en
+// pausa, porque volver a encenderlo sin un toque es justo lo que lo deja colgado.
 const K_DICT = 'miespacio.v3.dictado', esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
-Voice.pinta = function(btn, est){
-  btn.classList.toggle('on', !!est);
-  btn.innerHTML = est ? `<span class="qondas ${est === 'oye' ? 'oye' : ''}"><i></i><i></i><i></i></span><span class="qmt">${est === 'prep' ? 'Un momento' : 'Te escucho'}</span>` : ic('mic');
-  btn.setAttribute('aria-label', est ? 'Parar de dictar' : 'Dictar'); btn.setAttribute('aria-pressed', String(!!est));
-};
-Voice.clear = function(){ clearTimeout(this.wd); if (this.btn) this.pinta(this.btn, ''); this.rec = null; this.btn = null; };
-Voice.start = function(ta, btn, after){
+const conOnda = !esIOS && !/Android/.test(navigator.userAgent);   // en el móvil, abrir el micrófono dos veces rompe el dictado
+const ESTADOS = { prep: 'Un momento…', on: 'Habla cuando quieras', oye: 'Te escucho', pausa: 'Toca la burbuja para seguir', teclado: '', error: '' };
+let dic = null;   // el dictado abierto
+
+function panelDictado(btn){
+  const p = document.createElement('div'), hoja = btn.closest('.sheet'), fila = btn.closest('.cap-row');
+  const tono = dark() ? 'oscuro' : 'claro';
+  p.className = 'qdict'; p.style.setProperty('--cap', `url("${im('cristal/capsula-' + tono)}")`); btn.style.setProperty('--burbuja', `url("${im('cristal/burbuja-' + tono)}")`); p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Dictado');
+  p.innerHTML = `<div class="qdonda" aria-hidden="true">${'<i></i>'.repeat(57)}</div>
+    <p class="qdaviso"></p>
+    <div class="qdfila">
+      <button type="button" class="qdb" data-d="deshacer" disabled>Deshacer</button>
+      <button type="button" class="qdluz" data-d="orbe"><span class="qdhalo"><i></i><i></i></span><img src="${im('cristal/burbuja-' + tono)}" alt=""><span class="qdico"></span></button>
+      <button type="button" class="qdb listo" data-d="listo">Listo</button>
+    </div>
+    <p class="qdpie"><span class="qdest" role="status"></span><span class="qdt"></span></p>`;
+  if (hoja && fila) { p.classList.add('enhoja'); fila.after(p); }
+  else { document.body.append(p); document.documentElement.classList.add('qdictando'); }
+  p.addEventListener('pointerdown', ev => ev.preventDefault());
+  p.addEventListener('click', ev => {
+    ev.stopPropagation(); const b = ev.target.closest('[data-d]'); if (!b || !dic) return; vib();
+    const a = b.dataset.d;
+    if (a === 'listo') Voice.stop();
+    else if (a === 'deshacer') deshacer();
+    else if (dic.est === 'teclado') { try { dic.ta.blur(); dic.ta.focus(); } catch (e) {} }
+    else if (dic.est === 'pausa' || dic.est === 'error') { dic.vacio = Date.now(); escucha(); }
+    else pausa();
+  });
+  return p;
+}
+function estado(est, aviso){
+  const d = dic; if (!d) return; const p = d.p; d.est = est; p.dataset.est = est;
+  p.querySelector('.qdest').textContent = ESTADOS[est]; p.querySelector('.qdaviso').textContent = aviso || '';
+  const orbe = p.querySelector('.qdluz'), parado = est === 'pausa' || est === 'error', icono = est === 'teclado' || parado ? 'mic' : 'pausa';
+  p.querySelector('.qdico').innerHTML = icono === 'mic' ? ic('mic') : '<i class="qdpausa"></i>';
+  orbe.setAttribute('aria-label', est === 'teclado' ? 'Abrir el teclado' : parado ? 'Seguir dictando' : 'Pausar');
+  d.btn.classList.toggle('on', !parado && est !== 'teclado'); d.btn.setAttribute('aria-pressed', String(!parado && est !== 'teclado'));
+  d.btn.setAttribute('aria-label', 'Cerrar el dictado');
+  if (parado || est === 'teclado') apagaOnda(); else enciendeOnda();
+  coloca();
+}
+// con el teclado abierto, el panel se queda encima de él
+function coloca(){
+  const d = dic, v = window.visualViewport; if (!d || !v || d.p.classList.contains('enhoja')) return;
+  d.p.style.setProperty('--kb', Math.max(0, innerHeight - v.height - v.offsetTop) + 'px');
+  if (isDesk() && d.ta.id === 'nBody') { const r = $('#sNote').getBoundingClientRect(); d.p.style.left = r.left + 'px'; d.p.style.right = (innerWidth - r.right) + 'px'; d.p.style.bottom = '32px'; }   // centrado bajo la nota
+}
+/* la onda: en el ordenador mide la voz de verdad; en el móvil se mueve al ritmo de lo que va entendiendo */
+function enciendeOnda(){
+  const d = dic; if (!d || d.reloj) return;
+  d.reloj = setInterval(tic, 70);
+  if (conOnda && navigator.mediaDevices && window.AudioContext) {
+    const mio = d.pide = {};
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
+      if (dic !== d || d.pide !== mio) { st.getTracks().forEach(t => t.stop()); return; }
+      const cx = new AudioContext(), an = cx.createAnalyser(); an.fftSize = 512; cx.createMediaStreamSource(st).connect(an);
+      d.audio = { st, cx, an, buf: new Uint8Array(an.fftSize) };
+    }).catch(() => {});
+  }
+}
+function apagaOnda(){
+  const d = dic; if (!d) return;
+  clearInterval(d.reloj); d.reloj = 0; d.pide = null;
+  if (d.audio) { d.audio.st.getTracks().forEach(t => t.stop()); d.audio.cx.close(); d.audio = null; }
+  d.niv.fill(0); d.golpe = 0; dibuja(0);
+}
+function dibuja(v){
+  const d = dic, n = d.barras.length, m = (n - 1) / 2;
+  d.niv.unshift(v); d.niv.length = m + 1;
+  // sale del centro hacia los lados
+  for (let i = 0; i < n; i++) { const k = Math.abs(i - m), x = (d.niv[k] || 0) * (1 - k / (m + 6)); d.barras[i].style.transform = `scaleY(${(.1 + .9 * x).toFixed(3)})`; }
+  d.p.style.setProperty('--v', v.toFixed(3));
+}
+function tic(){
+  const d = dic; if (!d) return;
+  if (!d.ta.isConnected || (d.nota && Editor.id !== d.nota)) { Voice.stop(); return; }
+  let v;
+  if (d.audio) { const a = d.audio; a.an.getByteTimeDomainData(a.buf); let s = 0; for (const x of a.buf) s += (x - 128) * (x - 128); v = Math.min(1, Math.sqrt(s / a.buf.length) / 34); }
+  else { d.golpe *= .9; v = d.est === 'prep' ? 0 : Math.min(1, d.golpe * (.45 + .55 * Math.random()) + .06 * Math.random()); }
+  dibuja(v);
+  const t = Math.floor((d.ms + Date.now() - d.desde) / 1000);
+  d.p.querySelector('.qdt').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+function pon(valor, cursor){
+  const d = dic; d.ultimo = d.ta.value = valor; try { d.ta.setSelectionRange(cursor, cursor); } catch (e) {}
+  d.ta.dispatchEvent(new Event('input', { bubbles: true })); if (d.after) d.after();
+  d.p.querySelector('[data-d="deshacer"]').disabled = valor === d.base;
+  // que lo último dicho no quede tapado por el panel
+  const sc = d.ta.id === 'nBody' && $('#nScroll');
+  if (sc && !d.resto.trim()) { const sobra = d.ta.getBoundingClientRect().bottom - d.p.getBoundingClientRect().top + 12; if (sobra > 0) sc.scrollTop += sobra; }
+}
+function deshacer(){
+  const d = dic; if (!d || d.ta.value !== d.ultimo) return;
+  const sigue = Voice.rec; if (sigue) { Voice.rec = null; try { sigue.abort(); } catch (e) {} }
+  clearTimeout(Voice.wd);
+  d.gen++;   // lo que llegue tarde ya no cuenta
+  d.hecho = d.antes; pon(d.base, d.antes.length);
+  pausa();
+}
+function suelta(){ const r = Voice.rec; Voice.rec = null; clearTimeout(Voice.wd); if (r) { try { r.stop(); } catch (e) {} } }
+function para(est, aviso){ const d = dic; if (!d) return; if (!d.parado) d.ms += Date.now() - d.desde; d.parado = true; suelta(); estado(est, aviso); }
+const pausa = aviso => para('pausa', aviso);
+function alTeclado(){
+  if (!dic) return; suelta();
+  estado('teclado', esIOS ? 'Toca el micrófono del teclado y habla' : 'Aquí no se puede dictar con este botón: usa el dictado del teclado');
+  try { dic.ta.focus({ preventScroll: true }); } catch (e) {}
+}
+// Un tramo de reconocimiento. El navegador los corta solo; lo ya escrito queda en `dic.hecho`.
+function escucha(){
+  const d = dic; if (!d) return;
+  if (d.ta.value !== d.ultimo) { d.antes = d.hecho = d.ta.value; d.base = d.ultimo = d.ta.value; d.resto = ''; }   // lo han cambiado a mano durante la pausa
+  if (d.parado) { d.desde = Date.now(); d.parado = false; }
   const SR = window.SpeechRecognition || window.webkitSpeechRecognition, fallos = lsG(K_DICT, { n: 0, t: 0 });
-  const teclado = () => { toast(esIOS ? 'Toca el micrófono del teclado y habla' : 'Aquí no se puede dictar con este botón: usa el dictado del teclado', 'mic'); try { ta.focus({ preventScroll: true }); } catch (e) {} };
-  const falla = () => { if (esIOS) lsS(K_DICT, { n: fallos.n + 1, t: Date.now() }); teclado(); };
-  if (!SR || (esIOS && fallos.n >= 2 && Date.now() - fallos.t < 7 * 864e5)) { teclado(); return; }
-  let rec; try { rec = new SR(); } catch (e) { teclado(); return; }
+  if (!SR || (esIOS && fallos.n >= 2 && Date.now() - fallos.t < 7 * 864e5)) { alTeclado(); return; }
+  let rec; try { rec = new SR(); } catch (e) { alTeclado(); return; }
   rec.lang = 'es-ES'; rec.continuous = !esIOS; rec.interimResults = true; rec.maxAlternatives = 1;
-  const base = ta.value, sel = ta.selectionStart == null ? base.length : ta.selectionStart, before = base.slice(0, sel), resto = base.slice(sel);
-  const sep = before && !/\s$/.test(before) ? ' ' : '', nota = ta.id === 'nBody' ? Editor.id : null;
-  let ultimo = base, texto = false;
-  const mia = () => this.rec === rec;
-  const corta = fn => { if (!mia()) return; try { rec.abort(); } catch (e) {} this.clear(); fn(); };
-  const espera = (ms, fn) => { clearTimeout(this.wd); this.wd = setTimeout(() => corta(fn), ms); };
-  const nadie = () => esIOS ? falla() : toast('No te he oído. Toca el micrófono y habla', 'mic');
-  rec.onstart = rec.onaudiostart = () => { if (!mia() || texto) return; this.pinta(btn, 'on'); espera(8000, nadie); };
-  rec.onspeechstart = () => { if (!mia() || texto) return; this.pinta(btn, 'oye'); espera(10000, nadie); };
+  const desde = d.hecho, sep = desde && !/\s$/.test(desde) ? ' ' : '', gen = d.gen;
+  let texto = false;
+  const mia = () => Voice.rec === rec;
+  const corta = fn => { if (!mia()) return; Voice.rec = null; try { rec.abort(); } catch (e) {} fn(); };
+  const espera = (ms, fn) => { clearTimeout(Voice.wd); Voice.wd = setTimeout(() => corta(fn), ms); };
+  const falla = () => { if (esIOS) lsS(K_DICT, { n: fallos.n + 1, t: Date.now() }); alTeclado(); };
+  const nadie = () => esIOS ? falla() : pausa('No te oigo');
+  rec.onstart = rec.onaudiostart = () => { if (!mia() || texto) return; if (d.est === 'prep') estado('on'); espera(esIOS ? 8000 : 30000, nadie); };
+  rec.onspeechstart = () => { if (!mia()) return; d.golpe = .7; if (!texto) { estado('oye'); espera(esIOS ? 10000 : 30000, nadie); } };
   rec.onresult = ev => {
-    if (this.rec && !mia()) return;
-    if (ta.value !== ultimo || (nota && Editor.id !== nota)) { if (mia()) this.stop(); return; }   // has escrito a mano o has cambiado de nota: no se pisa
-    let dicho = this.join(ev.results); if (!dicho) return;
-    if (!texto) { texto = true; clearTimeout(this.wd); if (esIOS && fallos.n) lsS(K_DICT, { n: 0, t: 0 }); }
-    if (mia()) this.pinta(btn, 'oye');
-    if (!before.trim() || /[.!?\n]\s*$/.test(before)) dicho = dicho.charAt(0).toUpperCase() + dicho.slice(1);
-    ta.value = ultimo = before + sep + dicho + resto;
-    const c = (before + sep + dicho).length; try { ta.setSelectionRange(c, c); } catch (e) {}
-    ta.dispatchEvent(new Event('input', { bubbles: true })); if (after) after();
+    // tras «Listo» aún puede llegar la última palabra: se escribe si nadie ha tocado el texto
+    if (Voice.rec && !mia()) return;
+    if (d.gen !== gen) return;
+    if (d.ta.value !== d.ultimo || (d.nota && Editor.id !== d.nota)) { if (mia()) Voice.stop(); return; }
+    let dicho = Voice.join(ev.results); if (!dicho) return;
+    if (!texto) { texto = true; clearTimeout(Voice.wd); if (esIOS && fallos.n) lsS(K_DICT, { n: 0, t: 0 }); }
+    if (!desde.trim() || /[.!?\n]\s*$/.test(desde)) dicho = dicho.charAt(0).toUpperCase() + dicho.slice(1);
+    d.hecho = desde + sep + dicho; d.vacio = Date.now(); d.golpe = 1;
+    if (mia() && d.est !== 'oye') estado('oye');
+    const escribe = valor => { if (dic === d) pon(valor, d.hecho.length); else { d.ta.value = d.ultimo = valor; d.ta.dispatchEvent(new Event('input', { bubbles: true })); if (d.after) d.after(); } };
+    escribe(d.hecho + d.resto);
   };
   rec.onerror = ev => {
-    if (!mia()) return; const e = ev && ev.error; this.clear();
+    if (!mia()) return; const e = ev && ev.error;
     if (e === 'aborted' && texto) return;
-    if (e === 'no-speech') nadie();
-    else if (esIOS) falla();
-    else if (e === 'not-allowed') toast('El navegador tiene bloqueado el micrófono para esta web. Actívalo en el candado de la dirección', 'mic');
-    else if (e === 'network') toast('Para dictar hace falta internet', 'mic');
-    else if (e !== 'aborted') teclado();
+    if (e === 'no-speech') { if (esIOS) { Voice.rec = null; clearTimeout(Voice.wd); falla(); } return; }   // en el ordenador, onend vuelve a encenderlo
+    Voice.rec = null; clearTimeout(Voice.wd);
+    if (esIOS) falla();
+    else if (e === 'not-allowed') para('error', 'El micrófono está bloqueado para esta web. Actívalo en el candado de la dirección');
+    else if (e === 'network') pausa('Para dictar hace falta internet');
+    else if (e !== 'aborted') alTeclado();
+    else pausa();
   };
-  rec.onend = () => { if (mia()) { this.clear(); if (!texto) nadie(); } };
-  this.rec = rec; this.ta = ta; this.btn = btn; this.after = after; this.pinta(btn, 'prep');
-  espera(30000, teclado);   // tiempo de sobra para contestar al permiso del micrófono
-  try { rec.start(); } catch (e) { this.clear(); falla(); }
+  rec.onend = () => {
+    if (!mia()) return; Voice.rec = null; clearTimeout(Voice.wd);
+    if (esIOS) { if (texto) pausa(); else falla(); }
+    else if (Date.now() - d.vacio < 30000) setTimeout(() => { if (dic === d && !Voice.rec && d.gen === gen && (d.est === 'on' || d.est === 'oye')) escucha(); }, 150);
+    else pausa();
+  };
+  Voice.rec = rec;
+  if (d.est !== 'on' && d.est !== 'oye') estado('prep');
+  espera(30000, alTeclado);   // tiempo de sobra para contestar al permiso del micrófono
+  try { rec.start(); } catch (e) { Voice.rec = null; clearTimeout(Voice.wd); falla(); }
+}
+function cierraPanel(){
+  const d = dic; if (!d) return; apagaOnda(); dic = null;
+  d.ta.removeEventListener('focus', d.foco); d.ta.removeEventListener('input', d.tecla);
+  document.documentElement.classList.remove('qdictando');
+  d.btn.classList.remove('on'); d.btn.setAttribute('aria-label', 'Dictar'); d.btn.setAttribute('aria-pressed', 'false');
+  if (window.visualViewport) { visualViewport.removeEventListener('resize', coloca); visualViewport.removeEventListener('scroll', coloca); }
+  d.p.classList.add('fuera'); setTimeout(() => d.p.remove(), 260);
+}
+Voice.toggle = function(ta, btn, after){ if (dic) { ta.blur(); this.stop(); } else this.start(ta, btn, after); };
+Voice.stop = function(){ suelta(); cierraPanel(); };
+Voice.start = function(ta, btn, after){
+  this.stop();
+  const base = ta.value, sel = ta.selectionStart == null ? base.length : ta.selectionStart, antes = base.slice(0, sel);
+  ta.blur();   // sin teclado mientras se habla
+  const p = panelDictado(btn);
+  dic = { ta, btn, after, p, base, antes, hecho: antes, resto: base.slice(sel), ultimo: base, gen: 0, est: '', nota: ta.id === 'nBody' ? Editor.id : null,
+    ms: 0, desde: Date.now(), vacio: Date.now(), parado: false, golpe: 0, niv: [], barras: p.querySelectorAll('.qdonda i'), reloj: 0, audio: null };
+  dic.foco = () => { const mio = dic; setTimeout(() => { if (dic === mio && mio.est !== 'teclado' && document.activeElement === ta) this.stop(); }, 0); };   // si se pone a escribir, el dictado se aparta
+  dic.tecla = () => { if (dic && dic.est === 'teclado') this.stop(); };   // ya está escribiendo con el teclado
+  ta.addEventListener('focus', dic.foco); ta.addEventListener('input', dic.tecla);
+  if (window.visualViewport) { visualViewport.addEventListener('resize', coloca); visualViewport.addEventListener('scroll', coloca); }
+  vib(); estado('prep'); escucha();
 };
 nMic.removeAttribute('data-ic'); nMic.innerHTML = ic('mic');   // sin data-ic, o el motor le pone otro micrófono al arrancar
 
@@ -8155,7 +8869,7 @@ mqDesk.addEventListener && mqDesk.addEventListener('change', () => { if (devPref
 V3 = {
   render(){ if (!oldOn) refresh(); else { drawNav(); drawSide(); pintaNota(); } },
   folderClosed(){ if (oldOn) closeOld(); },
-  noteClosed(){ if (oldOn && oldNote) { setTimeout(() => { if (Editor.id) return; closeFolder(); }, 10); } },
+  noteClosed(){ if (oldOn && oldNote) { if (oldBox.classList.contains('nota')) oldBox.classList.add('cerrando'); setTimeout(() => { if (Editor.id) return; closeFolder(); }, 10); } },
   isOld: () => oldOn,
   ents: fid => MEMO ? ents(fid) : null,
   newNote: () => newCtx || {},
