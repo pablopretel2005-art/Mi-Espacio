@@ -14,7 +14,7 @@ Web privada de Pablo (GitHub Pages). Los datos están en su hoja de Google y pas
 - La versión se ve al final de Ajustes (hora UTC).
 
 ## Diseño
-Versión 3 «Carpetas de cristal»: Inter, telas de fondo, tarjetas translúcidas, iconos en 8 colores. Móvil: borde negro redondeado solo arriba (también en claro) y barra flotante abajo. Hay diseño de ordenador aparte.
+Versión 3 «Carpetas de cristal»: Inter, telas de fondo, tarjetas translúcidas, iconos en 8 colores. Móvil: borde negro redondeado solo arriba (también en claro) y barra flotante abajo. Hay diseño de ordenador aparte. En ordenador el marco negro mide 12 px (`--qm`), igual que el hueco interior; como app instalada, arriba no se añade nada porque la barra de título ya hace de marco (`--qmt`).
 
 ## Secciones
 - Barra: Inicio, Buscar, Crear (+), Hoy, Ajustes.

@@ -1259,7 +1259,9 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 .qpop button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:11px 18px;font-size:15px;font-weight:500;text-align:left}
 .qpop button.red{color:var(--qdanger)!important}
 /* ---------- ordenador ---------- */
-.qd .qf{inset:22px!important;border-radius:44px;display:flex;gap:12px;padding:12px}
+.qd{--qm:12px;--qmt:var(--qm)}
+@media (display-mode:standalone){.qd{--qmt:0px}}/* la barra de título ya pone negro arriba */
+.qd .qf{inset:max(env(safe-area-inset-top,0px),var(--qmt)) var(--qm) var(--qm)!important;border-radius:46px;display:flex;gap:12px;padding:12px}
 .qd .qmain{position:relative;flex:1;min-width:0;border-radius:34px;overflow:hidden}
 .qd .qscr{padding:14px 14px 40px}
 .qd .qnav{display:none}
@@ -6815,7 +6817,8 @@ root.innerHTML = `<div class="qf" id="qf"><div class="qtela" id="qtela"></div><d
 document.body.prepend(root);
 // Alto real de la pantalla: en el iPhone, como app de la pantalla de inicio, 100vh se queda corto
 // (le resta la barra de estado) y dejaba una franja negra abajo. Se mide y se ajusta a mano.
-function fitH(){ let h = window.innerHeight; try { if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) h = Math.max(h, matchMedia('(orientation: landscape)').matches ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height)); } catch (e) {} if (!(h > 100)) h = window.innerHeight || document.documentElement.clientHeight; document.documentElement.style.setProperty('--qvh', h + 'px'); }
+// Solo ahí: en Windows la barra de título ocupa sitio y el alto de la pantalla cortaba el marco por abajo.
+function fitH(){ let h = window.innerHeight; try { if (navigator.standalone && navigator.maxTouchPoints > 1) h = Math.max(h, matchMedia('(orientation: landscape)').matches ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height)); } catch (e) {} if (!(h > 100)) h = window.innerHeight || document.documentElement.clientHeight; document.documentElement.style.setProperty('--qvh', h + 'px'); }
 fitH(); window.addEventListener('resize', fitH); window.addEventListener('orientationchange', () => setTimeout(fitH, 300));
 if (window.visualViewport) visualViewport.addEventListener('resize', fitH);
 const $q = s => root.querySelector(s), $$q = s => [...root.querySelectorAll(s)];
@@ -7520,7 +7523,7 @@ function ajustes(){
     <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${vibOn() ? 'Encendidas' : 'Apagadas'}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
-  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 22:50</div>`;
+  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 23:03</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */
