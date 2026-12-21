@@ -391,3 +391,67 @@ html.light .qluz{mix-blend-mode:normal}
 .qdd2{width:46px;flex:none;text-align:center;line-height:1}
 .qdd2 b{display:block;font-size:23px;font-weight:500;letter-spacing:-.8px;font-variant-numeric:tabular-nums}
 .qdd2 small{display:block;margin-top:3px;font-size:12px;color:var(--qsub)}
+
+/* ---------- editor de notas ---------- */
+#nShare,#nLink,#nCopy,#nDel{display:none!important}
+#app #sNote .nav{padding-top:22px;padding-bottom:6px;min-height:0;height:auto}
+#app #sNote .nav .back{width:44px;padding:0;justify-content:center}
+#app #sNote .nav .back span{display:none}
+#app #sNote .navacts{gap:8px;align-items:center}
+#app #sNote .iconbtn,#app #sNote .back{color:var(--qtext)}
+#app #sNote .iconbtn .ni{width:20px;height:20px}
+#app #sNote #nDone{height:44px;padding:0 18px;border-radius:99px;font-weight:500;font-size:15px}
+#nRuta{display:flex;align-items:center;gap:8px;margin:8px 0 8px;font-size:13.5px;color:var(--qsub);min-width:0}
+#nRuta img{width:24px;height:24px;object-fit:contain;flex:none}
+#app .ntitle{font-size:30px;line-height:1.14}
+#app .ndate{margin:6px 0 18px;color:var(--qsub);font-size:13.5px}
+#app .nbody{font-size:17px;line-height:1.55;letter-spacing:-.1px;min-height:260px;padding-bottom:32px;color:var(--qtext)}
+#app .ntitle,#app .nbody{caret-color:#f5b921}
+#app #sNote textarea::placeholder{color:var(--qfaint)}
+#app .nlinks{margin:0 0 24px;padding:14px;border:0;border-radius:26px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb)}
+#app .nlinks p{font-size:13.5px;font-weight:500;padding:0 4px;color:var(--qsub)}
+#app .nlinks .chips{margin-bottom:12px}#app .nlinks .chips:last-child{margin-bottom:0}
+#app .lchip{min-height:44px;border-radius:99px;background:var(--qrow);color:var(--qtext);font-weight:500;font-size:14.5px;padding:0 16px}
+#app .lchip.new{background:transparent;box-shadow:inset 0 0 0 1.5px var(--qline);color:var(--qsub)}
+#app .nsug{background:var(--qsheet);border-radius:26px;margin:0 0 12px;padding:8px}
+html:not(.qdesk) #nScroll:focus-within{padding-bottom:50vh}
+/* dictado: el botón se abre y dice qué está pasando */
+#app #sNote #nMic,.sheet .micbtn{width:auto;min-width:44px;height:44px;display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:99px;transition:background-color .25s,color .25s}
+#app #sNote #nMic.on,.sheet .micbtn.on{background:var(--qsel);color:var(--qselt);padding:0 16px;animation:none}
+.qmt{font-size:14.5px;font-weight:500;white-space:nowrap}
+.qondas{display:flex;align-items:center;gap:3px;height:18px}
+.qondas i{width:3px;height:6px;border-radius:3px;background:currentColor;opacity:.55;transition:height .2s,opacity .2s}
+.qondas.oye i{height:16px;opacity:1;animation:qonda .7s ease-in-out infinite alternate}
+.qondas.oye i:nth-child(2){animation-delay:-.35s}.qondas.oye i:nth-child(3){animation-delay:-.15s}
+@keyframes qonda{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
+@media (prefers-reduced-motion:reduce){.qondas.oye i{animation:none}}
+/* ordenador: las notas del mismo sitio, al lado */
+#nLista{display:none}
+.qdesk #nDone{display:none!important}
+.qdesk #qold.nota #app #sFolder{visibility:hidden}
+.qdesk #qold.nota #app #sNote{left:0;--pl:max(28px,calc((100% - 700px)/2));--pr:max(28px,calc((100% - 700px)/2))}
+@media (min-width:1100px){
+  .qdesk #qold.nota #nLista{position:absolute;left:0;top:0;bottom:0;width:288px;display:flex;flex-direction:column;border-radius:34px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb);padding:16px 12px 0}
+  .qdesk #qold.nota #app #sNote{left:300px}
+}
+.nlh{display:flex;align-items:center;gap:10px;padding:0 4px 12px 6px}
+.nlh img{width:32px;height:32px;object-fit:contain;flex:none}
+.nlh b{flex:1;min-width:0;font-size:17px;font-weight:500}
+.nlh .qrb{width:40px;height:40px;background:var(--qrow)}
+.nll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:4px;padding-bottom:16px}
+.nli{display:block;width:100%;flex:none;text-align:left;padding:11px 14px;border-radius:18px;color:var(--qtext)}
+.nli b{display:block;font-size:15px;font-weight:500}
+.nli span{display:block;margin-top:3px;font-size:13px;color:var(--qsub)}
+.nli.on{background:var(--qrow)}
+@media (hover:hover){.nli:not(.on):hover{background:var(--qinner)}}
+
+/* ---------- lista de notas en el móvil: carpetas bajas, para que las notas se vean sin bajar ---------- */
+.q:not(.qd) .qfn>button{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:9px;min-height:72px;padding:11px 28px 11px 11px;text-align:left;border-radius:22px;aspect-ratio:auto}
+.q:not(.qd) .qfn>button>img{grid-column:1;grid-row:1/3;width:36px;height:30px;margin:0;object-fit:contain}
+.q:not(.qd) .qfn>button>.qt15{grid-column:2;margin:0!important;align-self:end;min-width:0;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.q:not(.qd) .qfn>button>.qs13{grid-column:2;margin-top:2px;align-self:start;line-height:1.25}
+.q:not(.qd) .qfn>button>.qmore{position:absolute;top:50%;right:0;transform:translateY(-50%)}
+.q:not(.qd) .qfn>button.qadd{display:flex;flex-direction:row;justify-content:center;gap:8px;padding:11px;min-height:72px}
+.q:not(.qd) .qfn>button.qadd>.qs13{align-self:center;margin:0}
+.qlf{margin:14px 6px 8px}
+.qd .qrb-n{display:none}
