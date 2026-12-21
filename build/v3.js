@@ -75,7 +75,8 @@ root.innerHTML = `<div class="qf" id="qf"><div class="qtela" id="qtela"></div><d
 document.body.prepend(root);
 // Alto real de la pantalla: en el iPhone, como app de la pantalla de inicio, 100vh se queda corto
 // (le resta la barra de estado) y dejaba una franja negra abajo. Se mide y se ajusta a mano.
-function fitH(){ let h = window.innerHeight; try { if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) h = Math.max(h, matchMedia('(orientation: landscape)').matches ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height)); } catch (e) {} if (!(h > 100)) h = window.innerHeight || document.documentElement.clientHeight; document.documentElement.style.setProperty('--qvh', h + 'px'); }
+// Solo ahí: en Windows la barra de título ocupa sitio y el alto de la pantalla cortaba el marco por abajo.
+function fitH(){ let h = window.innerHeight; try { if (navigator.standalone && navigator.maxTouchPoints > 1) h = Math.max(h, matchMedia('(orientation: landscape)').matches ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height)); } catch (e) {} if (!(h > 100)) h = window.innerHeight || document.documentElement.clientHeight; document.documentElement.style.setProperty('--qvh', h + 'px'); }
 fitH(); window.addEventListener('resize', fitH); window.addEventListener('orientationchange', () => setTimeout(fitH, 300));
 if (window.visualViewport) visualViewport.addEventListener('resize', fitH);
 const $q = s => root.querySelector(s), $$q = s => [...root.querySelectorAll(s)];

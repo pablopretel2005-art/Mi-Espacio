@@ -213,7 +213,9 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 .qpop button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:11px 18px;font-size:15px;font-weight:500;text-align:left}
 .qpop button.red{color:var(--qdanger)!important}
 /* ---------- ordenador ---------- */
-.qd .qf{inset:22px!important;border-radius:44px;display:flex;gap:12px;padding:12px}
+.qd{--qm:12px;--qmt:var(--qm)}
+@media (display-mode:standalone){.qd{--qmt:0px}}/* la barra de título ya pone negro arriba */
+.qd .qf{inset:max(env(safe-area-inset-top,0px),var(--qmt)) var(--qm) var(--qm)!important;border-radius:46px;display:flex;gap:12px;padding:12px}
 .qd .qmain{position:relative;flex:1;min-width:0;border-radius:34px;overflow:hidden}
 .qd .qscr{padding:14px 14px 40px}
 .qd .qnav{display:none}
