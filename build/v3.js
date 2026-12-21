@@ -22,6 +22,7 @@ const QI = {
   arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>', grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>', trash: '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
   pin: '<path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  enlace: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   edit: '<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>', ext: '<path d="M7 17 17 7M8 7h9v9"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', asa: '<path d="M5 9h14M5 15h14"/>',
 };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -162,15 +163,15 @@ function closeOld(){
   S.folder = folderOf(cur()); draw('stay');
 }
 function openNote(id){
-  const e = S.entries.get(id); if (!e) return; vib(); newCtx = null;
+  const e = S.entries.get(id); if (!e) return; vib(); soltarNota(); newCtx = null;
   oldNote = true;
-  openOld(() => { openFolder(e.folder); if (S.home.items[e.folder] && S.home.items[e.folder].kind === 'notes') S.sub = effSub(e); Editor.open(id); backLbl(e.folder, effSub(e), e.subj); });
+  openOld(() => { openFolder(e.folder); if (S.home.items[e.folder] && S.home.items[e.folder].kind === 'notes') S.sub = effSub(e); Editor.open(id); backLbl(e.folder, effSub(e), e.subj); pintaNota(); });
 }
 let newCtx = null;   // dónde nace la nota nueva (asignatura y carpeta)
 const backLbl = (fid, sub, subj) => { const l = $('#nBackLbl'); if (l) l.textContent = (sub && S.entries.get(sub) || {}).title || subj || S.home.items[fid].name; };
 function newNoteIn(fid, sub = '', subj = ''){
-  if (!canWrite()) return; vib(); oldNote = true;
-  openOld(() => { openFolder(fid); S.sub = sub || ''; newCtx = { cat: sub || '', subj: subj || '' }; newNote(); backLbl(fid, sub, subj); });
+  if (!canWrite()) return; vib(); soltarNota(); oldNote = true;
+  openOld(() => { openFolder(fid); S.sub = sub || ''; newCtx = { cat: sub || '', subj: subj || '' }; newNote(); backLbl(fid, sub, subj); pintaNota(); });
 }
 function oldAdd(fid){ S.folder = fid; const it = S.home.items[fid]; S.moneyMonth = curYM(); try { renderFolder(); } catch (e) {} $('#fAdd').click(); }
 
@@ -377,7 +378,10 @@ const ruta = (it, sub, subj) => [it.name, ...(sub && subj ? [subj] : []), ...(su
 function mSec(id, sub, subj){
   const it = S.home.items[id]; if (!it) return '';
   const subE = sub ? S.entries.get(sub) : null, sj = subj ? subjGet(subj) : null;
-  const head = `${backBar(`<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(it)}" alt=""><div style="min-width:0"><div class="k qell">${esc(subE || sj ? ruta(it, sub, subj) : it.desc || '')}</div><h2>${esc(subE ? subE.title : subj || it.name)}</h2></div></div>`;
+  // donde hay notas, «Nota nueva» va arriba, a mano, sin tener que bajar hasta el final
+  const conNotas = id !== 'bandeja' && (it.kind === 'notes' || (it.kind === 'uni' && sub));
+  const nueva = conNotas ? `<button type="button" class="qrb qrb-n qp" data-act="newnote" data-f="${esc(id)}" data-p="${esc(sub || '')}" data-s="${esc(subj || '')}" aria-label="Nota nueva">${ic('edit')}</button>` : '';
+  const head = `${backBar(`${nueva}<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(it)}" alt=""><div style="min-width:0"><div class="k qell">${esc(subE || sj ? ruta(it, sub, subj) : it.desc || '')}</div><h2>${esc(subE ? subE.title : subj || it.name)}</h2></div></div>`;
   return head + secBody(it, sub, subj);
 }
 const foldCard = (fid, x, i) => `<button type="button" class="qp" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt=""><div class="qt15" style="margin-top:6px">${esc(x.title || 'Carpeta')}</div><div class="qs13">${subCount(fid, x)}</div></button>`;
@@ -386,9 +390,18 @@ function carpetasNotas(id, sub, subj){
   const mine = e => !subj || sub || sk(e.subj) === sk(subj);
   const subs = subsIn(id, sub || '').filter(mine), ns = notesIn(id, sub || '').filter(mine);
   const at = `data-f="${esc(id)}" data-c="${esc(sub || '')}" data-p="${esc(sub || '')}" data-s="${esc(subj || '')}"`;
-  return { subs, ns, h: `<div class="qfold" style="margin-bottom:12px">${subs.map((x, i) => foldCard(id, x, i)).join('')}<button type="button" class="qadd qp" data-act="newfolder" ${at}>${ic('plus')}<span class="qs13" style="margin:0">Nueva carpeta</span></button></div>`
-    + (ns.length ? `<div class="qstack">${ns.map(noteCard).join('')}</div>` : subs.length ? '' : `<div class="qempty" style="padding-top:8px"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Aún no hay nada</b>Escribe la primera nota o crea una carpeta.</div>`)
-    + `<div class="qcenter"><button type="button" class="qbtn qp" data-act="newnote" ${at}>${ic('plus')}Nueva nota</button></div>` };
+  return { subs, ns, h: `<div class="qfold qfn" style="margin-bottom:12px">${subs.map((x, i) => foldCard(id, x, i)).join('')}<button type="button" class="qadd qp" data-act="newfolder" ${at}>${ic('plus')}<span class="qs13" style="margin:0">Nueva carpeta</span></button></div>`
+    + (ns.length ? porFecha(ns) : subs.length ? '' : `<div class="qempty" style="padding-top:8px"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Aún no hay nada</b>Escribe la primera nota o crea una carpeta.</div>`)
+    + (ns.length || subs.length ? '' : `<div class="qcenter"><button type="button" class="qbtn qp" data-act="newnote" ${at}>${ic('plus')}Nueva nota</button></div>`) };
+}
+// Las notas, por cuándo las tocaste (con pocas, una lista seguida)
+function porFecha(ns){
+  const pila = l => `<div class="qstack">${l.map(noteCard).join('')}</div>`;
+  if (ns.length < 4) return pila(ns);
+  const g = [['Fijadas', []], ['Hoy', []], ['Últimos 7 días', []], ['Antes', []]];
+  for (const e of ns) { const n = -dHasta(ymd(new Date(e.updated))); g[e.rep ? 0 : n <= 0 ? 1 : n < 7 ? 2 : 3][1].push(e); }
+  const con = g.filter(x => x[1].length);
+  return con.length < 2 ? pila(ns) : con.map(([t, l]) => `<div class="qlbl qlf"><b>${t}</b></div>${pila(l)}`).join('');
 }
 // Buscar dentro de una sección o carpeta mira también en las carpetas de dentro
 function buscarEn(id, sub, t){
@@ -1181,10 +1194,109 @@ root.addEventListener('submit', ev => {
   if (e) { vib([22]); toast(w.found ? 'Para ' + whenText(e.day, e.hs) : 'Añadido', 'check'); f.t.value = ''; }
 });
 
+/* ================= EDITOR DE NOTAS ================= */
+// Escribe y guarda el motor (`Editor`); aquí van la cabecera, el menú y, en el ordenador, la lista de al lado.
+const nTop = $('#sNote .navacts'), nMic = $('#nMic'), nMas = document.createElement('button'), nRuta = document.createElement('div'), nLista = document.createElement('aside');
+nMas.type = 'button'; nMas.id = 'nMas'; nMas.className = 'iconbtn'; nMas.setAttribute('aria-label', 'Más opciones'); nMas.innerHTML = ic('more');
+nTop.append(nMas); nRuta.id = 'nRuta'; $('#nTitle').before(nRuta);
+nLista.id = 'nLista'; nLista.setAttribute('aria-label', 'Notas de este sitio'); oldBox.append(nLista);
+$('#nBody').placeholder = 'Escribe aquí…';
+// Antes de pasar a otra nota: guarda la que hay (con su asignatura y carpeta) y para el dictado
+function soltarNota(){ Voice.stop(); if (Editor.id) Editor.commit(); }
+// Dónde está la nota abierta; si aún no tiene nada escrito, dónde nacerá
+function sitioNota(){
+  const e = S.entries.get(Editor.id), f = e ? e.folder : Editor.folder, it = S.home.items[f]; if (!it) return null;
+  return { e, it, sub: e ? effSub(e) : (newCtx || {}).cat || Editor.sub || '', subj: (e ? e.subj : (newCtx || {}).subj) || '' };
+}
+function pintaNota(){
+  const on = oldOn && oldNote && !!Editor.id; oldBox.classList.toggle('nota', on); if (!on) return;
+  const c = sitioNota(); if (!c) return;
+  if (!['notes', 'uni'].includes(c.it.kind)) { closeNote(true); return; }   // la acaba de mover a recordatorios u otra cosa
+  const subE = c.sub ? S.entries.get(c.sub) : null, sj = c.subj ? subjGet(c.subj) : null;
+  const img = subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(c.it), lugar = subE ? subE.title || 'Carpeta' : c.subj || c.it.name;
+  const put = (el, h) => { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } };
+  put(nRuta, `<img src="${img}" alt=""><span class="qell">${esc([...new Set([c.it.name, c.subj, ...(subE ? subPath(c.sub).map(x => x.title || 'Carpeta') : [])].filter(Boolean))].join(' › '))}</span>`);
+  if (!isDesk()) return;
+  const ns = notesIn(c.it.id, c.sub).filter(e => c.sub || sk(e.subj) === sk(c.subj));
+  put(nLista, `<div class="nlh"><img src="${img}" alt=""><b class="qell">${esc(lugar)}</b><button type="button" class="qrb qp" data-nueva="1" aria-label="Nota nueva">${ic('plus')}</button></div>
+  <div class="nll">${c.e ? '' : '<button type="button" class="nli on" disabled><b>Nota nueva</b><span>Sin guardar todavía</span></button>'}${ns.map(e => { const t = (e.title || '').trim(), b = (e.body || '').trim(), pv = (t ? b : b.split('\n').slice(1).join(' ')).trim().slice(0, 90); return `<button type="button" class="nli ${e.id === Editor.id ? 'on' : ''}" data-nota="${esc(e.id)}"><b class="qell">${esc(t || firstLine(b) || 'Nota sin título')}</b><span class="qell">${esc([cuando(ymd(new Date(e.updated))), pv].filter(Boolean).join(' · '))}</span></button>`; }).join('')}</div>`);
+}
+nLista.addEventListener('click', ev => {
+  const b = ev.target.closest('button'), c = sitioNota(); if (!b || !c) return;
+  if (b.dataset.nota) { if (b.dataset.nota !== Editor.id) openNote(b.dataset.nota); }
+  else if (b.dataset.nueva && (c.e || $('#nTitle').value.trim() || $('#nBody').value.trim())) newNoteIn(c.it.id, c.sub, c.subj);
+});
+nMas.addEventListener('pointerdown', ev => ev.preventDefault());   // que no se cierre el teclado
+nMas.addEventListener('click', () => {
+  vib(); Editor.commit(); const id = Editor.id, e = S.entries.get(id), ro = Editor.ro;
+  popover(nMas, [
+    ...(ro ? [] : [{ t: 'Enlazar otra nota', i: 'enlace', run: () => $('#nLink').click() }]),
+    ...(e && !ro ? [{ t: e.rep ? 'Quitar de arriba' : 'Fijar arriba', i: 'pin', run: () => { if (!canWrite()) return; e.rep = e.rep ? 0 : 1; saveEntry(e); scheduleRender(); toast(e.rep ? 'Fijada arriba' : 'Ya no está fijada', 'check'); } }, { t: 'Mover a…', i: 'folder', run: () => moverA(id) }] : []),
+    { t: 'Copiar el texto', i: 'copy', run: () => $('#nCopy').click() },
+    ...(canShare ? [{ t: 'Compartir', i: 'ext', run: () => $('#nShare').click() }] : []),
+    ...(ro ? [] : [{ t: 'Eliminar', i: 'trash', red: true, run: () => $('#nDel').click() }]),
+  ]);
+});
+
+/* ================= DICTADO ================= */
+// El iPhone, con la app en la pantalla de inicio, a veces enciende el micrófono y no devuelve nunca texto ni error
+// (fallo de Apple, WebKit 321436). El motor daba por bueno que se encendiera y se quedaba escuchando para siempre.
+// Aquí solo cuenta que llegue texto: si no llega, se pasa al micrófono del teclado, que siempre funciona, y tras
+// dos fallos se va directo a él durante una semana.
+const K_DICT = 'miespacio.v3.dictado', esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+Voice.pinta = function(btn, est){
+  btn.classList.toggle('on', !!est);
+  btn.innerHTML = est ? `<span class="qondas ${est === 'oye' ? 'oye' : ''}"><i></i><i></i><i></i></span><span class="qmt">${est === 'prep' ? 'Un momento' : 'Te escucho'}</span>` : ic('mic');
+  btn.setAttribute('aria-label', est ? 'Parar de dictar' : 'Dictar'); btn.setAttribute('aria-pressed', String(!!est));
+};
+Voice.clear = function(){ clearTimeout(this.wd); if (this.btn) this.pinta(this.btn, ''); this.rec = null; this.btn = null; };
+Voice.start = function(ta, btn, after){
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, fallos = lsG(K_DICT, { n: 0, t: 0 });
+  const teclado = () => { toast(esIOS ? 'Toca el micrófono del teclado y habla' : 'Aquí no se puede dictar con este botón: usa el dictado del teclado', 'mic'); try { ta.focus({ preventScroll: true }); } catch (e) {} };
+  const falla = () => { if (esIOS) lsS(K_DICT, { n: fallos.n + 1, t: Date.now() }); teclado(); };
+  if (!SR || (esIOS && fallos.n >= 2 && Date.now() - fallos.t < 7 * 864e5)) { teclado(); return; }
+  let rec; try { rec = new SR(); } catch (e) { teclado(); return; }
+  rec.lang = 'es-ES'; rec.continuous = !esIOS; rec.interimResults = true; rec.maxAlternatives = 1;
+  const base = ta.value, sel = ta.selectionStart == null ? base.length : ta.selectionStart, before = base.slice(0, sel), resto = base.slice(sel);
+  const sep = before && !/\s$/.test(before) ? ' ' : '', nota = ta.id === 'nBody' ? Editor.id : null;
+  let ultimo = base, texto = false;
+  const mia = () => this.rec === rec;
+  const corta = fn => { if (!mia()) return; try { rec.abort(); } catch (e) {} this.clear(); fn(); };
+  const espera = (ms, fn) => { clearTimeout(this.wd); this.wd = setTimeout(() => corta(fn), ms); };
+  const nadie = () => esIOS ? falla() : toast('No te he oído. Toca el micrófono y habla', 'mic');
+  rec.onstart = rec.onaudiostart = () => { if (!mia() || texto) return; this.pinta(btn, 'on'); espera(8000, nadie); };
+  rec.onspeechstart = () => { if (!mia() || texto) return; this.pinta(btn, 'oye'); espera(10000, nadie); };
+  rec.onresult = ev => {
+    if (this.rec && !mia()) return;
+    if (ta.value !== ultimo || (nota && Editor.id !== nota)) { if (mia()) this.stop(); return; }   // has escrito a mano o has cambiado de nota: no se pisa
+    let dicho = this.join(ev.results); if (!dicho) return;
+    if (!texto) { texto = true; clearTimeout(this.wd); if (esIOS && fallos.n) lsS(K_DICT, { n: 0, t: 0 }); }
+    if (mia()) this.pinta(btn, 'oye');
+    if (!before.trim() || /[.!?\n]\s*$/.test(before)) dicho = dicho.charAt(0).toUpperCase() + dicho.slice(1);
+    ta.value = ultimo = before + sep + dicho + resto;
+    const c = (before + sep + dicho).length; try { ta.setSelectionRange(c, c); } catch (e) {}
+    ta.dispatchEvent(new Event('input', { bubbles: true })); if (after) after();
+  };
+  rec.onerror = ev => {
+    if (!mia()) return; const e = ev && ev.error; this.clear();
+    if (e === 'aborted' && texto) return;
+    if (e === 'no-speech') nadie();
+    else if (esIOS) falla();
+    else if (e === 'not-allowed') toast('El navegador tiene bloqueado el micrófono para esta web. Actívalo en el candado de la dirección', 'mic');
+    else if (e === 'network') toast('Para dictar hace falta internet', 'mic');
+    else if (e !== 'aborted') teclado();
+  };
+  rec.onend = () => { if (mia()) { this.clear(); if (!texto) nadie(); } };
+  this.rec = rec; this.ta = ta; this.btn = btn; this.after = after; this.pinta(btn, 'prep');
+  espera(30000, teclado);   // tiempo de sobra para contestar al permiso del micrófono
+  try { rec.start(); } catch (e) { this.clear(); falla(); }
+};
+nMic.removeAttribute('data-ic'); nMic.innerHTML = ic('mic');   // sin data-ic, o el motor le pone otro micrófono al arrancar
+
 /* ---------- enganches con el motor ---------- */
 mqDesk.addEventListener && mqDesk.addEventListener('change', () => { if (devPref() === 'auto') { side.__h = ''; nav.__h = ''; draw('fade'); } });
 V3 = {
-  render(){ if (!oldOn) refresh(); else { drawNav(); drawSide(); } },
+  render(){ if (!oldOn) refresh(); else { drawNav(); drawSide(); pintaNota(); } },
   folderClosed(){ if (oldOn) closeOld(); },
   noteClosed(){ if (oldOn && oldNote) { setTimeout(() => { if (Editor.id) return; closeFolder(); }, 10); } },
   isOld: () => oldOn,
