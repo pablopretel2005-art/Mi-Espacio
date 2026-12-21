@@ -29,6 +29,8 @@ Versión 3 «Carpetas de cristal»: Inter, telas de fondo, tarjetas translúcida
 - Los formularios (gasto, título de Por ver, personas…) son los del motor con los colores nuevos.
 - Finanzas: las gráficas las calcula el motor (`monthsChart`, `daysChart`); `grafica()` solo cambia el marco y los colores. «Te quedan» descuenta lo pendiente de cobrar este mes.
 - Reordenar (`ordenar()`): se arrastra por el asa. Vale para listas, hábitos, textos, Dirigir y las secciones del Inicio («Ordenar el Inicio» › «Ordenar tus secciones»). Los recordatorios con hora van siempre por hora.
+- Las notas se abren desde su tarjeta (`preparaNota`, `abreNota`, `cierraNota`): en el móvil a pantalla completa; en el ordenador, hoja encima de lo que se veía. Las secciones y carpetas nacen de lo que se toca y al volver se encogen hacia allí (`entra`, `sale`).
+- Mantener pulsado y arrastrar (`data-ord`, `coge`, `guardaOrden`): widgets, cuadrados de secciones, carpetas, recordatorios sin hora, hábitos, textos y sitios. Las notas van por fecha.
 - «Atrás» vuelve siempre a la pantalla de la que se venía (`stack`), también en el ordenador. El gesto de deslizar desde el borde en las pantallas nuevas es de `v3.js` (`sw`, `swFin`) y corta el del motor, que las dejaba bloqueadas.
 - Por ver y Gastos compartidos solo se ven si ya existe una sección de ese tipo: «Nueva sección» todavía no ofrece crearlas (tampoco Dirigir ni Universidad).
 
