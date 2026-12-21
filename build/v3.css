@@ -385,7 +385,9 @@ html.light .qluz{mix-blend-mode:normal}
 .qnum b{display:block;font-size:calc(var(--s)*.27);font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .qnum.lar b{font-size:calc(var(--s)*.18)}
 .qnum small{display:block;margin-top:4px;font-size:12.5px;color:var(--qsub)}
-.enc .qluz,.enc .qhalo{animation:qluz 1.3s var(--qe) both}
+.enc .qluz{animation:qluz 1.3s var(--qe) both}
+.enc .qhalo{animation:qhalo 1.3s var(--qe) both}
+@keyframes qhalo{from{opacity:0}}
 @keyframes qluz{from{--a:0deg;opacity:0}}
 .qhn2{display:block;margin-top:3px;font-size:21px;font-weight:500;letter-spacing:-.6px;line-height:1.15;overflow-wrap:anywhere}
 .qdd2{width:46px;flex:none;text-align:center;line-height:1}

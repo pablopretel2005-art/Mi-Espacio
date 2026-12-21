@@ -28,9 +28,14 @@ const QI = {
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 const DIAS = ['Do', 'Lu', 'Ma', 'Mi', 'Ju', 'Vi', 'Sá'];
 const cap = s => s ? s.charAt(0).toUpperCase() + s.slice(1) : s;
-const hoyS = () => todayStr();
+// Dentro de un mismo dibujado nada cambia: lo que se calcula una vez se reutiliza y al terminar se olvida.
+let MEMO = null;
+const memo = (k, f) => { if (!MEMO) return f(); if (MEMO.has(k)) return MEMO.get(k); const v = f(); MEMO.set(k, v); return v; };
+const conMemo = f => { if (MEMO) return f(); MEMO = new Map(); try { return f(); } finally { MEMO = null; } };
+const F_SEM = new Intl.DateTimeFormat('es-ES', { weekday: 'long' }), F_DIA = new Intl.DateTimeFormat('es-ES', { day: 'numeric', month: 'short' });
+const hoyS = () => memo('hoy', todayStr);
 const dHasta = s => Math.round((new Date(s + 'T12:00') - new Date(hoyS() + 'T12:00')) / 864e5);
-const cuando = s => { if (!s) return ''; const n = dHasta(s); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n === -1 ? 'Ayer' : n < 0 && n > -7 ? `Hace ${-n} días` : n > 0 && n < 7 ? cap(new Date(s + 'T12:00').toLocaleDateString('es-ES', { weekday: 'long' })) : new Date(s + 'T12:00').toLocaleDateString('es-ES', { day: 'numeric', month: 'short' }); };
+const cuando = s => { if (!s) return ''; const n = dHasta(s); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : n === -1 ? 'Ayer' : n < 0 && n > -7 ? `Hace ${-n} días` : n > 0 && n < 7 ? cap(F_SEM.format(new Date(s + 'T12:00'))) : F_DIA.format(new Date(s + 'T12:00')); };
 const lsG = (k, d) => { try { const v = JSON.parse(localStorage.getItem(k) || 'null'); return v == null ? d : v; } catch (e) { return d; } };
 const lsS = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} };
 
@@ -86,23 +91,27 @@ oldBox.append($('#app'));
 let stack = [{ v: 'inicio' }], wzEdit = false, crearOn = false, query = '', oldOn = false, oldNote = false;
 const cur = () => stack[stack.length - 1];
 
+let lookK = '';
 function applyLook(){
   const L = look(), dk = dark();
-  const url = `url(${im('telas/' + (dk ? L.telaO : L.telaC))})`;
-  $q('#qtela').style.backgroundImage = url; $q('#qbg').style.backgroundImage = url;
-  root.style.setProperty('--qblur', L.blur + 'px');
-  document.documentElement.style.setProperty('--qblur', L.blur + 'px');
+  const url = `url(${im('telas/' + (dk ? L.telaO : L.telaC))})`, k = url + L.blur;
+  if (k !== lookK) {   // solo si cambia: tocarlo obliga al navegador a recalcular toda la página
+    lookK = k; $q('#qtela').style.backgroundImage = url; $q('#qbg').style.backgroundImage = url;
+    document.documentElement.style.setProperty('--qblur', L.blur + 'px');
+  }
   root.classList.toggle('qd', isDesk());
   document.documentElement.classList.toggle('qdesk', isDesk());
-  const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = '#000000';
+  const tc = document.querySelector('meta[name="theme-color"]'); if (tc && tc.content !== '#000000') tc.content = '#000000';
 }
 
 /* ---------- datos (del motor) ---------- */
 const items = () => S.home.order.flatMap(id => { const it = S.home.items[id]; return !it ? [] : it.kind === 'group' ? [it, ...(it.children || []).map(c => S.home.items[c]).filter(Boolean)] : [it]; });
 const topItems = () => S.home.order.map(id => S.home.items[id]).filter(Boolean);
 const ofKind = k => items().filter(it => it.kind === k);
-const ents = fid => folderEntries(fid);
-const rems = () => ofKind('list').flatMap(it => sortedSnips(it.id));   // a igual hora manda el orden puesto a mano
+// Las cosas de cada sección. Siempre una lista nueva, porque quien la pide la ordena.
+const porSec = () => { const m = new Map(); for (const e of S.entries.values()) { const l = m.get(e.folder); if (l) l.push(e); else m.set(e.folder, [e]); } return m; };
+const ents = fid => MEMO ? (memo('ents', porSec).get(fid) || []).slice() : folderEntries(fid);
+const rems = () => memo('rems', () => ofKind('list').flatMap(it => sortedSnips(it.id)));   // a igual hora manda el orden puesto a mano
 const remDay = e => e.day || hoyS();
 const pend = () => rems().filter(e => !e.done);
 const notesIn = (fid, sub) => ents(fid).filter(e => !e.t && (sub === undefined || effSub(e) === sub)).sort((a, b) => (b.rep || 0) - (a.rep || 0) || b.updated - a.updated);
@@ -182,6 +191,35 @@ function pantalla(c, html = screen(c)){
   el.addEventListener('scroll', () => { const y = el.scrollTop; c.st = y; if (!isDesk() && !crearOn) { if (y > last + 6 && y > 80) nav.classList.add('hide'); else if (y < last - 6) nav.classList.remove('hide'); } last = y; }, { passive: true });
   return el;
 }
+/* ---------- actualizar sin rehacer ---------- */
+// Al refrescar una pantalla solo se toca lo que ha cambiado: lo que estás escribiendo, el foco, las filas
+// deslizadas hacia un lado y las animaciones a medias siguen como estaban. Con `el.__h = ''` se rehace entera.
+const llave = n => { if (n.nodeType !== 1) return ''; let k = ''; for (const a of n.attributes) if (a.name.startsWith('data-')) k += a.name + '=' + a.value + ';'; return k && n.nodeName + k; };
+function actualiza(el, h){
+  if (el.__h === h) return false;
+  if (el.__h) { const t = document.createElement('template'); t.innerHTML = h; iguala(el, t.content); } else el.innerHTML = h;
+  el.__h = h; return true;
+}
+function iguala(a, b){   // deja los hijos de a como los de b
+  const nuevas = new Set(), viejas = new Map(); let c = a.firstChild;
+  for (const n of b.childNodes) { const k = llave(n); if (k) nuevas.add(k); }
+  for (const n of a.childNodes) { const k = llave(n); if (k && !viejas.has(k)) viejas.set(k, n); }
+  for (const n of [...b.childNodes]) {
+    let kc; while (c && (kc = llave(c)) && !nuevas.has(kc)) { const x = c; c = c.nextSibling; x.remove(); }
+    const k = llave(n), m = k ? viejas.get(k) : c && !kc && c.nodeName === n.nodeName ? c : null;
+    if (!m) { a.insertBefore(n, c); continue; }
+    if (k) viejas.delete(k);
+    if (m === c) c = c.nextSibling; else a.insertBefore(m, c);
+    if (m.isEqualNode(n)) continue;
+    if (m.nodeType !== 1) { if (m.nodeValue !== n.nodeValue) m.nodeValue = n.nodeValue; continue; }
+    for (const x of [...m.attributes]) if (!n.hasAttribute(x.name)) m.removeAttribute(x.name);
+    for (const x of n.attributes) if (m.getAttribute(x.name) !== x.value) { m.setAttribute(x.name, x.value); if (x.name === 'value' && m !== document.activeElement) m.value = x.value; }
+    iguala(m, n);
+  }
+  while (c) { const x = c; c = c.nextSibling; x.remove(); }
+}
+// Si había una búsqueda escrita dentro de la sección, se vuelve a aplicar sobre lo recién dibujado
+const refiltra = el => el.querySelectorAll('[data-qdeep],[data-qsec]').forEach(i => { if (i.value) i.dispatchEvent(new Event('input', { bubbles: true })); });
 function draw(how){
   if (how === 'stay' && od && od.on) { od.late = true; return; }
   applyLook();
@@ -192,7 +230,7 @@ function draw(how){
   if (!oldOn) S.folder = folderOf(c);
   const html = screen(c);
   const old = view.lastElementChild;
-  if (how === 'stay' && old) { const st = old.scrollTop; if (old.__h !== html) { old.innerHTML = html; old.__h = html; old.scrollTop = st; } drawNav(); drawSide(); return; }
+  if (how === 'stay' && old) { const st = old.scrollTop; if (actualiza(old, html)) { old.scrollTop = st; refiltra(old); } drawNav(); drawSide(); return; }
   const el = pantalla(c, html); el.classList.add('enc'); setTimeout(() => el.classList.remove('enc'), 1700);
   if (how === 'push') el.classList.add('in'); else if (how === 'fade' || !how) el.classList.add('fade');
   if (how === 'pop' && old) { el.classList.add('under'); view.insertBefore(el, old); requestAnimationFrame(() => { el.classList.remove('under'); old.classList.add('in'); setTimeout(() => old.remove(), 500); }); }
@@ -205,16 +243,19 @@ let drawQ = false;
 const refresh = () => { if (drawQ) return; drawQ = true; requestAnimationFrame(() => { drawQ = false; if (S.ready || S.mode === 'local') draw('stay'); }); };
 
 function drawNav(){
-  if (isDesk()) { nav.innerHTML = ''; return; }
+  if (isDesk()) { nav.innerHTML = ''; nav.__h = ''; return; }
   nav.classList.toggle('qup', crearOn);
   const r = stack[0].v, t = (v, l, i) => `<button type="button" class="qtb qp ${r === v && !oldOn ? 'on' : ''}" data-tab="${v}">${i}${l}</button>`;
   const h = t('inicio', 'Inicio', `<img src="${im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt="">`) + t('buscar', 'Buscar', ic('search')) +
     `<button type="button" class="qadd qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear"><span class="bb"><img src="${im(dark() ? 'cristal/burbuja-oscuro' : 'cristal/burbuja-claro')}" alt="">${ic('plus')}</span></button>` +
     t('hoy', 'Hoy', ic('cal')) + t('ajustes', 'Ajustes', ic('set'));
-  if (nav.__h !== h) { nav.innerHTML = h; nav.__h = h; }
+  actualiza(nav, h);
 }
 function drawSide(){
-  if (!isDesk()) { side.innerHTML = ''; return; }
+  if (!isDesk()) { side.innerHTML = ''; side.__h = ''; return; }
+  conMemo(pintaLado);
+}
+function pintaLado(){
   const c = [...stack].reverse().find(x => x.id && S.home.order.includes(x.id)) || stack[0], on = (v, id) => (id ? c.id === id : c.v === v) && !oldOn ? 'on' : '';
   const h = `<div class="me"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""><div><b>Mi espacio</b><span>Pablo</span></div><button type="button" class="crear qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear" title="Crear">${ic('plus')}</button></div>
     <button type="button" class="qsearch" data-tab="buscar">${ic('search')}<span>Buscar</span></button>
@@ -224,10 +265,11 @@ function drawSide(){
     ${topItems().filter(it => it.kind !== 'cal').map(it => `<button type="button" class="it ${on('sec', it.id)}" data-open="${esc(it.id)}" data-sort="${esc(it.id)}"><img src="${secImg(it)}" alt="">${esc(it.name)}<span class="qcnt">${countOf(it) || ''}</span></button>`).join('')}
     <div style="flex:1;min-height:12px"></div>
     <button type="button" class="it ${on('ajustes')}" data-tab="ajustes"><img src="${im('iconos/ajustes')}" alt="">Ajustes</button>`;
-  if (side.__h !== h) { side.innerHTML = h; side.__h = h; }
+  actualiza(side, h);
 }
 
-function screen(c){
+const screen = c => conMemo(() => pinta(c));
+function pinta(c){
   if (!S.ready && S.mode !== 'local') return `<div class="qempty" style="padding-top:40vh">Cargando…</div>`;
   if (c.v === 'inicio') return inicio();
   if (c.v === 'buscar') return buscar();
@@ -267,7 +309,8 @@ function inicio(){
 const COL8 = ['#7fd1ae', '#8fb8ef', '#f3a98c', '#b9a7f0', '#ecd38b', '#f0a6c8', '#9ad0e6', '#c7c7cc'];
 const catName = c => { const x = CATS.find(z => z.k === c); return x ? x.n : cap(c || 'otros'); };
 function semestre(now = new Date()){ const y = now.getFullYear(), c2 = cuatNow(now) === '2'; const a = c2 ? new Date(y, 1, 1) : new Date(now.getMonth() >= 7 ? y : y - 1, 8, 10), b = c2 ? new Date(y, 5, 30) : new Date(now.getMonth() >= 7 ? y + 1 : y, 0, 31); return { a, b, c2, p: Math.max(0, Math.min(1, (now - a) / (b - a))) }; }
-function examenes(){ const u = ofKind('uni')[0]; if (!u) return null; try { if (!V3._calAsked) { V3._calAsked = 1; Cal.maybe(); } } catch (e) {} const c = uniCal(u); if (!c || !c.found || !c.ev) return { u, list: [], ok: !!c }; return { u, ok: true, list: c.ev.filter(ev => evDay1(ev) >= hoyS()) }; }
+const examenes = () => memo('exs', leeExamenes);
+function leeExamenes(){ const u = ofKind('uni')[0]; if (!u) return null; try { if (!V3._calAsked) { V3._calAsked = 1; Cal.maybe(); } } catch (e) {} const c = uniCal(u); if (!c || !c.found || !c.ev) return { u, list: [], ok: !!c }; return { u, ok: true, list: c.ev.filter(ev => evDay1(ev) >= hoyS()) }; }
 const exTipo = ev => /entrega|trabajo|pr[aá]ctica|memoria/i.test(ev.t || '') ? 'Entrega' : 'Examen';
 const exDias = ev => Math.max(0, relDays(evDay0(ev)));
 const exCuando = ev => { const n = exDias(ev); return n === 0 ? 'Hoy' : n === 1 ? 'Mañana' : `En ${n} días`; };
@@ -595,9 +638,10 @@ function uniM(it){
 }
 /* ---------- asignaturas ---------- */
 // Una asignatura no se guarda como tal: sale de las clases del horario y de las notas, carpetas y profesores que la llevan puesta.
-const sk = s => norm(s).replace(/\s+/g, ' ').trim();
+const sk = s => s ? memo('sk' + s, () => norm(s).replace(/\s+/g, ' ').trim()) : '';
 const SUBJ_STOP = new Set('teoria teorico problemas problema practica practicas laboratorio grupo examen examenes parcial final entrega trabajo ingenieria tecnologia sistemas fundamentos asignatura clase para sobre'.split(' '));
-function subjTok(s){ const all = norm(String(s || '').replace(/\d+\s*[cCºª°]+\.?(?=\s|[A-ZÁÉÍÓÚ])/g, ' ')).split(/[^a-zñ]+/).filter(w => w.length > 3), k = all.filter(w => !SUBJ_STOP.has(w)); return k.length ? k : all; }
+const subjTok = s => memo('tok' + s, () => trocea(s));
+function trocea(s){ const all = norm(String(s || '').replace(/\d+\s*[cCºª°]+\.?(?=\s|[A-ZÁÉÍÓÚ])/g, ' ')).split(/[^a-zñ]+/).filter(w => w.length > 3), k = all.filter(w => !SUBJ_STOP.has(w)); return k.length ? k : all; }
 const tokEq = (a, b) => { const n = Math.min(5, a.length, b.length); return a.slice(0, n) === b.slice(0, n); };
 function subjBest(text, names){
   const same = names.filter(n => sk(n) === sk(text)); if (same.length) return same;
@@ -605,8 +649,9 @@ function subjBest(text, names){
   let top = 0; const sc = names.map(n => { const N = subjTok(n), h = N.filter(a => T.some(b => tokEq(a, b))).length, v = h && h / Math.min(N.length, T.length) >= .5 ? h : 0; top = Math.max(top, v); return [n, v]; });
   return top ? sc.filter(x => x[1] === top).map(x => x[0]) : [];
 }
-const subjMatch = text => subjBest(text, uniSubjects().map(s => s.name));
-function uniSubjects(){
+const subjMatch = text => memo('sm' + text, () => subjBest(text, uniSubjects().map(s => s.name)));
+const uniSubjects = () => memo('asigs', leeAsigs);
+function leeAsigs(){
   const u = ofKind('uni')[0]; if (!u) return [];
   const set = new Map(), l = ents(u.id), now = cuatNow();
   const put = (n, e) => { n = String(n || '').replace(/\s+/g, ' ').trim(); if (!n) return; const k = sk(n); let x = set.get(k); if (!x) set.set(k, x = { name: n, col: '', cu: new Set() }); if (e.t === 'class') { x.cu.add(cuatOf(e)); if (e.col) x.col = e.col; } };
@@ -769,7 +814,8 @@ function marca(x, t){
   for (let i = n.indexOf(t); i >= 0; i = n.indexOf(t, i + t.length)) { const a = at[i], b = at[i + t.length - 1] + 1; if (a < last) continue; out += esc(ch.slice(last, a).join('')) + '<mark class="qmark">' + esc(ch.slice(a, b).join('')) + '</mark>'; last = b; }
   return out + esc(ch.slice(last).join(''));
 }
-function resultados(t){
+const resultados = t => conMemo(() => encuentra(t));
+function encuentra(t){
   t = norm(t); if (!t) return `<div class="qlbl"><span>Recientes</span></div><div class="qstack">${[...S.entries.values()].filter(e => !e.t && S.home.items[e.folder] && ['notes', 'uni'].includes(S.home.items[e.folder].kind) && (e.title || e.body)).sort((a, b) => b.updated - a.updated).slice(0, 6).map(noteCard).join('')}</div>`;
   const hit = [...S.entries.values()].filter(e => S.home.items[e.folder] && norm((e.title || '') + ' ' + (e.body || '') + ' ' + (e.subj || '')).includes(t)).slice(0, 80);
   const secs = items().filter(x => norm(x.name).includes(t)), asigs = uniSubjects().filter(x => norm(x.name).includes(t));
@@ -1300,6 +1346,7 @@ V3 = {
   folderClosed(){ if (oldOn) closeOld(); },
   noteClosed(){ if (oldOn && oldNote) { setTimeout(() => { if (Editor.id) return; closeFolder(); }, 10); } },
   isOld: () => oldOn,
+  ents: fid => MEMO ? ents(fid) : null,
   newNote: () => newCtx || {},
   edit(scope){ if (scope === 'home') { wzEdit = true; tab('inicio'); wzEdit = true; draw('stay'); return true; } if (oldOn || !S.home.items[scope]) return false; if (cur().v !== 'sec' || cur().id !== scope) open(scope); go({ v: 'ord', id: scope }); return true; },
 };
