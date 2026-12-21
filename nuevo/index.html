@@ -1058,7 +1058,8 @@ html.light{
   --qpage:#ebebed;--qtext:#1d1d1f;--qsub:#6e6e73;--qfaint:#a1a1a6;--qcard:rgba(255,255,255,.66);--qcardb:rgba(255,255,255,.95);--qinner:rgba(246,246,247,.78);--qrow:#ffffff;--qline:#ebebed;--qsel:#141414;--qselt:#f5f5f7;--qinv:#0d0d0d;--qinvt:#f5f5f7;--qinvs:#8e8e93;--qinvdim:#3a3a3c;--qveil:rgba(246,246,248,.38);--qshadow:0 20px 40px -24px rgba(0,0,0,.12);--qdanger:#e5484d;--qok:#2fb36d;--qsheet:rgba(250,250,251,.95);--qtrack:#ebebed;
   --bg:transparent;--card:var(--qcard);--card-hi:var(--qinner);--raised:var(--qrow);--sheet:var(--qsheet);--field:var(--qrow);--line:var(--qline);--text:var(--qtext);--muted:var(--qsub);--faint:var(--qfaint);--panel:var(--qsheet);
 }
-html,body{background:#000!important}
+html,body{background:var(--qpage)!important}
+html{min-height:100%;min-height:-webkit-fill-available}
 body{letter-spacing:-.15px}
 html.light:not(.sbdef) body::before{display:none}
 #dock{display:none!important}
@@ -1067,12 +1068,13 @@ html.light:not(.sbdef) body::before{display:none}
 .q{position:fixed;left:0;right:0;top:0;height:var(--qvh,100vh);z-index:5;color:var(--qtext);font-family:var(--font);-webkit-font-smoothing:antialiased}
 :where(.q) button{font:inherit;color:inherit;background:none;border:0;padding:0;margin:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
 :where(.q) input,:where(.q) textarea{font:inherit;color:inherit}
-.qf{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 6px);bottom:0;border-radius:38px 38px 0 0;overflow:hidden;overflow:clip;background:var(--qpage);isolation:isolate}
+.q::before{content:"";position:absolute;left:0;right:0;top:-200px;height:calc(env(safe-area-inset-top,0px) + 260px);background:#000;z-index:0}
+.qf{position:absolute;left:0;right:0;top:calc(env(safe-area-inset-top,0px) + 6px);bottom:-80px;border-radius:38px 38px 0 0;overflow:hidden;overflow:clip;background:var(--qpage);isolation:isolate}
 .qtela{position:absolute;inset:-90px;background-size:cover;background-position:center;filter:blur(var(--qblur,22px)) saturate(1.1);transform:scale(1.08);z-index:-2}
 .qvelo{position:absolute;inset:0;background:var(--qveil);z-index:-1}
 .qmain{position:absolute;inset:0}
 .qview{position:absolute;inset:0}
-.qscr{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:22px 18px calc(env(safe-area-inset-bottom,0px) + 120px);transition:transform .5s var(--qe),opacity .45s var(--qe);scrollbar-width:none}
+.qscr{position:absolute;left:0;right:0;top:0;bottom:80px;overflow-y:auto;overflow-x:hidden;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;padding:22px 18px calc(env(safe-area-inset-bottom,0px) + 120px);transition:transform .5s var(--qe),opacity .45s var(--qe);scrollbar-width:none}
 .qscr::-webkit-scrollbar{display:none}
 .qscr.in{transform:translateX(100%)}
 .qscr.under{transform:translateX(-22%);opacity:0}
@@ -1081,7 +1083,7 @@ html.light:not(.sbdef) body::before{display:none}
 .qp{transition:transform .38s var(--qs)}
 .qp:active{transform:scale(.94)}
 /* pantallas del motor (notas, horario, formularios largos) dentro del marco */
-#qold{position:absolute;inset:0;z-index:30;visibility:hidden;pointer-events:none}
+#qold{position:absolute;left:0;right:0;top:0;bottom:80px;z-index:30;visibility:hidden;pointer-events:none}
 #qold.on{visibility:visible;pointer-events:auto}
 #qold>#app .screen{position:absolute;background:transparent}
 #qold>#app .screen.under{opacity:0!important;pointer-events:none}
@@ -1202,7 +1204,7 @@ html.light:not(.sbdef) body::before{display:none}
 .qctl button{width:32px;height:32px;border-radius:50%;background:var(--qsel)!important;color:var(--qselt)!important;display:grid;place-items:center;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .qctl .ni{width:16px;height:16px;stroke-width:2.4}
 /* ---------- barra de abajo (móvil) ---------- */
-.qnav{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 14px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.14);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);transition:transform .5s var(--qs);z-index:20}
+.qnav{position:absolute;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 94px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.14);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);transition:transform .5s var(--qs);z-index:20}
 .qnav.qup{z-index:45}
 .qnav.hide{transform:translateX(-50%) translateY(130px)}
 .qnav .qtb{width:58px;height:50px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--qsub)!important;transition:background-color .25s,color .25s}
@@ -1217,7 +1219,7 @@ html:not(.light) .qnav .qtb.on{background:rgba(255,255,255,.12)}
 /* ---------- hojas, menús ---------- */
 .qscrim{position:absolute;inset:0;background:rgba(0,0,0,.24);opacity:0;transition:opacity .3s;z-index:40}
 .qscrim.show{opacity:1}
-.qsheet{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);max-height:88%;overflow:auto;border-radius:34px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 -10px 40px rgba(0,0,0,.18);padding:10px 18px 22px;transform:translateY(110%);transition:transform .5s var(--qs);z-index:41}
+.qsheet{position:absolute;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 88px);max-height:88%;overflow:auto;border-radius:34px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 -10px 40px rgba(0,0,0,.18);padding:10px 18px 22px;transform:translateY(110%);transition:transform .5s var(--qs);z-index:41}
 .qsheet.show{transform:none}
 .qgrab{width:38px;height:5px;border-radius:9px;background:var(--qline);margin:0 auto 12px}
 .qshh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -1237,7 +1239,7 @@ html:not(.light) .qnav .qtb.on{background:rgba(255,255,255,.12)}
 .qtog::after{content:"";position:absolute;top:3px;left:3px;width:26px;height:26px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.2);transition:transform .35s var(--qs)}
 .qtog.on{background:var(--qsel)}.qtog.on::after{transform:translateX(20px)}
 html:not(.light) .qtog.on::after{background:#0b0b0c}
-.qcr{display:flex;flex-direction:column;gap:8px;padding:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 92px);left:14px;right:14px;border-radius:34px}
+.qcr{display:flex;flex-direction:column;gap:8px;padding:14px;bottom:calc(env(safe-area-inset-bottom,0px) + 172px);left:14px;right:14px;border-radius:34px}
 .qcr .q1{font-size:13.5px;color:var(--qsub);padding:2px 8px 4px}
 .qcr .big{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .qcr .big button{padding:16px;border-radius:26px;background:var(--qrow);text-align:left}
@@ -1258,7 +1260,7 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 .qpop button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:11px 18px;font-size:15px;font-weight:500;text-align:left}
 .qpop button.red{color:var(--qdanger)!important}
 /* ---------- ordenador ---------- */
-.qd .qf{inset:22px;border-radius:44px;display:flex;gap:12px;padding:12px}
+.qd .qf{inset:22px!important;border-radius:44px;display:flex;gap:12px;padding:12px}
 .qd .qmain{position:relative;flex:1;min-width:0;border-radius:34px;overflow:hidden}
 .qd .qscr{padding:14px 14px 40px}
 .qd .qnav{display:none}
@@ -1351,6 +1353,10 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 /* pantalla de entrar y de bloqueo: por encima de todo y con fondo propio */
 #login,.lockscr{z-index:300!important;background:#070707!important}
 html.light #login,html.light .lockscr{background:#ebebed!important}
+
+.qd::before{display:none}
+.qd .qscr{bottom:0}
+html.qdesk,html.qdesk body{background:#000!important}
 
 </style>
 </head>
@@ -6744,6 +6750,7 @@ function applyLook(){
   root.style.setProperty('--qblur', L.blur + 'px');
   document.documentElement.style.setProperty('--qblur', L.blur + 'px');
   root.classList.toggle('qd', isDesk());
+  document.documentElement.classList.toggle('qdesk', isDesk());
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = '#000000';
 }
 

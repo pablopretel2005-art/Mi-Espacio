@@ -90,6 +90,7 @@ function applyLook(){
   root.style.setProperty('--qblur', L.blur + 'px');
   document.documentElement.style.setProperty('--qblur', L.blur + 'px');
   root.classList.toggle('qd', isDesk());
+  document.documentElement.classList.toggle('qdesk', isDesk());
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc) tc.content = '#000000';
 }
 
