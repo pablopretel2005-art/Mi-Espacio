@@ -1471,25 +1471,23 @@ html:not(.qdesk) #nScroll:focus-within{padding-bottom:50vh}
 .qondas.oye i:nth-child(2){animation-delay:-.35s}.qondas.oye i:nth-child(3){animation-delay:-.15s}
 @keyframes qonda{from{transform:scaleY(.35)}to{transform:scaleY(1)}}
 @media (prefers-reduced-motion:reduce){.qondas.oye i{animation:none}}
-/* ordenador: las notas del mismo sitio, al lado */
-#nLista{display:none}
+/* la nota abierta: en el móvil ocupa la pantalla; en el ordenador es una hoja sobre lo que estabas viendo */
 .qdesk #nDone{display:none!important}
-.qdesk #qold.nota #app #sFolder{visibility:hidden}
+#qold.nota{bottom:0}
+#qold.nota #app #sFolder,#qold.nota #app #sHome{visibility:hidden}
+#qold.nota #app #sNote,#qold.nota::before,#qold.nota .qbg,#qold.nota .qbv{transition:none}
+#qold.nota.cerrando{pointer-events:none}
+#qold.nota.cerrando #app #sNote{transform:none!important;opacity:1!important;visibility:visible!important}
+.qd #qold.nota{background:rgba(0,0,0,.36)}
+.qd #qold.nota::before,.qd #qold.nota .qbg,.qd #qold.nota .qbv{display:none}
+.qd #qold.nota>#app{inset:28px max(32px,calc((100% - 780px)/2));background:var(--qpage);border-radius:30px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 0 0 1px var(--qcardb)}
 .qdesk #qold.nota #app #sNote{left:0;--pl:max(28px,calc((100% - 700px)/2));--pr:max(28px,calc((100% - 700px)/2))}
-@media (min-width:1100px){
-  .qdesk #qold.nota #nLista{position:absolute;left:0;top:0;bottom:0;width:288px;display:flex;flex-direction:column;border-radius:34px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb);padding:16px 12px 0}
-  .qdesk #qold.nota #app #sNote{left:300px}
-}
-.nlh{display:flex;align-items:center;gap:10px;padding:0 4px 12px 6px}
-.nlh img{width:32px;height:32px;object-fit:contain;flex:none}
-.nlh b{flex:1;min-width:0;font-size:17px;font-weight:500}
-.nlh .qrb{width:40px;height:40px;background:var(--qrow)}
-.nll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:4px;padding-bottom:16px}
-.nli{display:block;width:100%;flex:none;text-align:left;padding:11px 14px;border-radius:18px;color:var(--qtext)}
-.nli b{display:block;font-size:15px;font-weight:500}
-.nli span{display:block;margin-top:3px;font-size:13px;color:var(--qsub)}
-.nli.on{background:var(--qrow)}
-@media (hover:hover){.nli:not(.on):hover{background:var(--qinner)}}
+
+/* ---------- mantener pulsado y arrastrar ---------- */
+.q [data-ord],.q .qsqs-grid>.qsq{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.q [data-ord] img,.q .qsq img{-webkit-user-drag:none;-webkit-touch-callout:none}
+.q .qdrag{position:relative;z-index:20;transition:none!important;cursor:grabbing;filter:drop-shadow(0 16px 24px rgba(0,0,0,.24))}
+html.qarrastra,html.qarrastra *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
 
 /* ---------- lista de notas en el móvil: carpetas bajas, para que las notas se vean sin bajar ---------- */
 .q:not(.qd) .qfn>button{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:9px;min-height:72px;padding:11px 28px 11px 11px;text-align:left;border-radius:22px;aspect-ratio:auto}
@@ -6925,9 +6923,9 @@ function mkEntry(o){
 }
 
 /* ---------- navegación ---------- */
-function exitOld(){ if (!oldOn) return; oldNote = false; try { if (Editor.id) closeNote(true); } catch (e) {} try { if (G.id) closeGroup(); if (S.folder) closeFolder(); } catch (e) {} oldOn = false; oldBox.classList.remove('on'); nav.classList.remove('hide'); }
+function exitOld(){ if (!oldOn) { sueltaNota(); oldBox.classList.remove('on'); return; } seco = true; oldNote = oldBox.classList.contains('nota'); try { if (Editor.id) closeNote(true); } catch (e) {} try { if (G.id) closeGroup(); if (S.folder) closeFolder(); } catch (e) {} seco = false; oldNote = false; oldOn = false; sueltaNota(); oldBox.classList.remove('on'); nav.classList.remove('hide'); }
 function go(v, how = 'push'){ exitOld(); crearClose(); sticky = null; if (isDesk()) { stack = v.root ? [v] : [...stack, v]; draw('fade'); } else { stack.push(v); draw(how); } }
-function back(){ sticky = null; if (stack.length > 1) { stack.pop(); draw(isDesk() ? 'fade' : 'pop'); } }
+function back(){ sticky = null; if (stack.length > 1) { stack.pop(); draw('pop'); } }
 let sticky = null;   // sección sobre la que se ha abierto un menú desde otra pantalla (el motor la necesita para editar)
 function tab(v){ exitOld(); sticky = null; wzEdit = false; crearClose(); stack = [{ v }]; S.folder = null; draw('fade'); }
 function open(id){
@@ -6965,31 +6963,138 @@ function openOld(fn){
 }
 const folderOf = c => c.v === 'sec' || c.v === 'hor' ? c.id : c.v === 'hoy' ? (ofKind('uni')[0] || {}).id || null : sticky;
 function closeOld(){
-  if (!oldOn) return; oldOn = false; oldNote = false; oldBox.classList.remove('on'); nav.classList.remove('hide');
+  if (!oldOn) return; const nota = oldBox.classList.contains('nota');
+  oldOn = false; oldNote = false; nav.classList.remove('hide'); if (!nota) oldBox.classList.remove('on');
   S.folder = folderOf(cur()); draw('stay');
+  if (nota) cierraNota();
 }
+
+/* ---------- la nota se abre desde donde la tocas y vuelve a su sitio ---------- */
+let notaId = '', toque = null, anim = null, seco = false;
+const PUERTAS = ['open', 'sub', 'subj', 'grp'];
+root.addEventListener('click', ev => {
+  const b = ev.target.closest && ev.target.closest('[data-note],[data-ent],[data-open],[data-sub],[data-subj],[data-grp],button'); if (!b || oldBox.contains(b)) return;
+  toque = b.getBoundingClientRect();
+  const k = PUERTAS.find(x => b.dataset[x] !== undefined);
+  puerta = k && view.contains(b) ? { sel: `[data-${k}="${CSS.escape(b.dataset[k])}"]`, r: toque, t: Date.now() } : null;
+}, true);
+const quieto = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const caja = () => isDesk() ? $('#app') : oldBox;
+function sueltaNota(){ if (anim) { const a = anim; anim = null; a.forEach(x => x.cancel()); } oldBox.classList.remove('nota', 'cerrando'); oldBox.style.transform = ''; }
+function tarjeta(id){
+  if (!id) return null;
+  const el = view.lastElementChild && view.lastElementChild.querySelector(`[data-note="${id}"],[data-ent="${id}"]`); if (!el) return null;
+  const r = el.getBoundingClientRect(); return r.width && r.bottom > 0 && r.top < window.innerHeight ? r : null;
+}
+function preparaNota(id){
+  const cambio = oldOn && oldBox.classList.contains('nota') && !anim;   // de una nota a otra (un enlace): sin animación
+  if (!cambio) sueltaNota();
+  notaId = id; const desde = cambio ? null : tarjeta(id) || toque; oldBox.classList.add('nota');
+  return cambio ? false : desde;
+}
+// fotogramas de «la tarjeta se convierte en la nota»: en el móvil se destapa; en el ordenador crece desde la tarjeta
+function deTarjeta(el, r){
+  const b = el.getBoundingClientRect();
+  if (!r) return { opacity: 0, transform: 'translateY(24px) scale(.96)' };
+  if (isDesk()) { const s = Math.max(.3, Math.min(.9, r.width / b.width)); return { opacity: 0, transform: `translate(${r.left + r.width / 2 - b.left - b.width / 2}px,${r.top + r.height / 2 - b.top - b.height / 2}px) scale(${s})` }; }
+  const m = v => Math.max(0, v).toFixed(0);
+  return { opacity: .2, clipPath: `inset(${m(r.top - b.top)}px ${m(b.right - r.right)}px ${m(b.bottom - r.bottom)}px ${m(r.left - b.left)}px round 24px)` };
+}
+const entera = () => isDesk() ? { opacity: 1, transform: 'none' } : { opacity: 1, clipPath: 'inset(0px 0px 0px 0px round 0px)' };
+function abreNota(desde){
+  if (desde === false || !oldOn || quieto()) return;
+  const el = caja(); if (!el.animate) return;
+  anim = [el.animate([deTarjeta(el, desde), { opacity: 1, offset: .45 }, entera()], { duration: 420, easing: 'cubic-bezier(.22,1,.36,1)' })];
+  if (isDesk()) anim.push(oldBox.animate([{ backgroundColor: 'rgba(0,0,0,0)' }, {}], { duration: 300 }));
+  const mias = anim; mias[0].onfinish = () => { if (anim === mias) anim = null; };
+}
+function cierraNota(){
+  const el = caja(), id = notaId; notaId = '';
+  if (seco || quieto() || !el.animate) { sueltaNota(); oldBox.classList.remove('on'); return; }
+  oldBox.classList.add('cerrando');
+  const fin = () => { oldBox.classList.remove('on'); sueltaNota(); };
+  if (oldBox.style.transform) {   // se ha cerrado deslizando: sigue hacia fuera
+    anim = [oldBox.animate([{ transform: oldBox.style.transform }, { transform: 'translateX(105%)' }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)', fill: 'forwards' })];
+  } else {
+    const hasta = deTarjeta(el, tarjeta(id));
+    anim = [el.animate([entera(), { opacity: .9, offset: .55 }, { ...hasta, opacity: 0 }], { duration: 320, easing: 'cubic-bezier(.3,.7,.2,1)', fill: 'forwards' })];
+    if (isDesk()) anim.push(oldBox.animate([{}, { backgroundColor: 'rgba(0,0,0,0)' }], { duration: 320, fill: 'forwards' }));
+  }
+  const mias = anim; mias[0].onfinish = () => { if (anim === mias) fin(); };
+}
+// En el ordenador, tocar fuera de la nota la cierra
+oldBox.addEventListener('pointerdown', ev => { if (ev.target === oldBox && oldBox.classList.contains('nota')) { ev.preventDefault(); closeNote(false); } });
+document.addEventListener('keydown', ev => { if (ev.key === 'Escape' && oldOn && oldBox.classList.contains('nota') && !scrim && !document.querySelector('.sheet.show,.dialog')) closeNote(false); });
+// En el móvil, deslizar desde el borde arrastra la nota entera y deja ver de dónde venías
+let ns = null;
+oldBox.addEventListener('touchstart', ev => {
+  ns = null; const t = ev.touches[0]; if (isDesk() || !oldBox.classList.contains('nota') || t.clientX > 28 || ev.touches.length > 1) return;
+  ev.stopPropagation(); ns = { x0: t.clientX, y0: t.clientY, x: t.clientX, t: ev.timeStamp, v: 0, on: false };
+}, { capture: true, passive: true });
+oldBox.addEventListener('touchmove', ev => {
+  if (!ns) return; const t = ev.touches[0], dx = t.clientX - ns.x0, dy = t.clientY - ns.y0;
+  if (!ns.on) { if (Math.abs(dy) > 12 && Math.abs(dy) > Math.abs(dx)) { ns = null; return; } if (dx < 10 || dx < Math.abs(dy)) return; ns.on = true; }
+  if (ev.cancelable) ev.preventDefault();
+  const dt = ev.timeStamp - ns.t; if (dt > 0) ns.v = (t.clientX - ns.x) / dt; ns.x = t.clientX; ns.t = ev.timeStamp;
+  oldBox.style.transform = `translate3d(${Math.max(0, dx)}px,0,0)`;
+}, { passive: false });
+const nsFin = cancel => {
+  if (!ns) return; const s = ns; ns = null; if (!s.on) return;
+  const d = s.x - s.x0;
+  if (!cancel && d > 24 && (d / oldBox.clientWidth > .34 || s.v > .45)) { vib(); closeNote(false); return; }
+  const de = oldBox.style.transform; oldBox.style.transform = ''; if (oldBox.animate) oldBox.animate([{ transform: de }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.22,1,.36,1)' });
+};
+oldBox.addEventListener('touchend', () => nsFin(false)); oldBox.addEventListener('touchcancel', () => nsFin(true));
 function openNote(id){
   const e = S.entries.get(id); if (!e) return; vib(); soltarNota(); newCtx = null;
+  const desde = preparaNota(id);
   oldNote = true;
   openOld(() => { openFolder(e.folder); if (S.home.items[e.folder] && S.home.items[e.folder].kind === 'notes') S.sub = effSub(e); Editor.open(id); backLbl(e.folder, effSub(e), e.subj); pintaNota(); });
+  abreNota(desde);
 }
 let newCtx = null;   // dónde nace la nota nueva (asignatura y carpeta)
 const backLbl = (fid, sub, subj) => { const l = $('#nBackLbl'); if (l) l.textContent = (sub && S.entries.get(sub) || {}).title || subj || S.home.items[fid].name; };
 function newNoteIn(fid, sub = '', subj = ''){
-  if (!canWrite()) return; vib(); soltarNota(); oldNote = true;
-  openOld(() => { openFolder(fid); S.sub = sub || ''; newCtx = { cat: sub || '', subj: subj || '' }; newNote(); backLbl(fid, sub, subj); pintaNota(); });
+  if (!canWrite()) return; vib(); soltarNota(); const desde = preparaNota(''); oldNote = true;
+  openOld(() => { openFolder(fid); S.sub = sub || ''; newCtx = { cat: sub || '', subj: subj || '' }; newNote(); notaId = Editor.id; backLbl(fid, sub, subj); pintaNota(); });
+  abreNota(desde);
 }
 function oldAdd(fid){ S.folder = fid; const it = S.home.items[fid]; S.moneyMonth = curYM(); try { renderFolder(); } catch (e) {} $('#fAdd').click(); }
 
 /* ---------- dibujar ---------- */
+/* ---------- entrar y salir: la pantalla nace de lo que tocas y vuelve a meterse ahí ---------- */
+const MUELLE = 'cubic-bezier(.2,1.12,.32,1)';
+let puerta = null;
+function recorte(el, r){
+  const b = el.getBoundingClientRect(), m = v => Math.max(0, v).toFixed(0) + 'px';
+  const s = Math.max(.86, Math.min(.96, r.width / b.width));   // además de recortarse, se hunde un poco hacia su sitio
+  const dx = (r.left + r.width / 2 - b.left - b.width / 2) * (1 - s), dy = (r.top + r.height / 2 - b.top - b.height / 2) * (1 - s);
+  return { clipPath: `inset(${m(r.top - b.top)} ${m(b.right - r.right)} ${m(b.bottom - r.bottom)} ${m(r.left - b.left)} round 24px)`, transform: `translate(${dx.toFixed(0)}px,${dy.toFixed(0)}px) scale(${s.toFixed(3)})` };
+}
+const abierta = { clipPath: 'inset(0px 0px 0px 0px round 0px)', transform: 'translate(0px,0px) scale(1)' };
+function entra(el, old, r){
+  view.append(el);
+  el.animate([{ ...recorte(el, r) }, { ...abierta }], { duration: 440, easing: MUELLE });
+  el.animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: 440 });
+  if (old) { old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0, offset: .22 }, { opacity: 0 }], { duration: 440, fill: 'forwards' }); setTimeout(() => old.remove(), 450); }
+}
+function sale(el, old, sel, st){
+  view.append(el); el.scrollTop = st || 0; old.style.pointerEvents = 'none'; old.style.zIndex = 2;
+  const t = el.querySelector(sel), r = t && t.getBoundingClientRect(), visto = r && r.width && r.bottom > 0 && r.top < window.innerHeight;
+  const fin = visto ? recorte(old, r) : { ...abierta, transform: 'translate(0px,40px) scale(.94)' };
+  old.animate([{ ...abierta }, fin], { duration: 380, easing: MUELLE, fill: 'forwards' });
+  old.animate([{ opacity: 1 }, { opacity: 0, offset: .55 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
+  el.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1, offset: .8 }, { opacity: 1 }], { duration: 380 });
+  setTimeout(() => old.remove(), 390);
+}
 function pantalla(c, html = screen(c)){
-  const el = document.createElement('div'); el.className = 'qscr'; el.innerHTML = html; el.__h = html;
+  const el = document.createElement('div'); el.className = 'qscr'; el.innerHTML = html; el.__h = html; el.__c = c;
   let last = c.st || 0;
   el.addEventListener('scroll', () => { const y = el.scrollTop; c.st = y; if (!isDesk() && !crearOn) { if (y > last + 6 && y > 80) nav.classList.add('hide'); else if (y < last - 6) nav.classList.remove('hide'); } last = y; }, { passive: true });
   return el;
 }
 function draw(how){
-  if (how === 'stay' && od && od.on) { od.late = true; return; }
+  if (how === 'stay' && ((od && od.on) || (ar && ar.on))) return;
   applyLook();
   // si la carpeta o la sección en la que estabas ya no existe, sube a la de encima
   if (S.ready || S.mode === 'local') while (stack.length > 1 && ((cur().sub && !S.entries.has(cur().sub)) || (cur().id && !S.home.items[cur().id]))) stack.pop();
@@ -7000,8 +7105,13 @@ function draw(how){
   const old = view.lastElementChild;
   if (how === 'stay' && old) { const st = old.scrollTop; if (old.__h !== html) { old.innerHTML = html; old.__h = html; old.scrollTop = st; } drawNav(); drawSide(); return; }
   const el = pantalla(c, html); el.classList.add('enc'); setTimeout(() => el.classList.remove('enc'), 1700);
-  if (how === 'push') el.classList.add('in'); else if (how === 'fade' || !how) el.classList.add('fade');
-  if (how === 'pop' && old) { el.classList.add('under'); view.insertBefore(el, old); requestAnimationFrame(() => { el.classList.remove('under'); old.classList.add('in'); setTimeout(() => old.remove(), 500); }); }
+  const mueve = el.animate && !quieto(), desde = mueve && how !== 'pop' && puerta && Date.now() - puerta.t < 700 ? puerta : null;
+  const vuelve = mueve && how === 'pop' && old && old.__c && old.__c.desde;
+  puerta = null; if (desde) c.desde = desde.sel;
+  if (!desde && !vuelve) { if (how === 'pop' && isDesk()) how = 'fade'; if (how === 'push') el.classList.add('in'); else if (how === 'fade' || !how) el.classList.add('fade'); }
+  if (desde) entra(el, old, desde.r);
+  else if (vuelve) sale(el, old, vuelve, c.st);
+  else if (how === 'pop' && old) { el.classList.add('under'); view.append(el); old.style.pointerEvents = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('under'); old.classList.add('in'); setTimeout(() => old.remove(), 500); })); }
   else { view.append(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('in', 'fade'); if (old) { if (how === 'push') old.classList.add('under'); else old.style.opacity = 0; setTimeout(() => old.remove(), 500); } })); }
   if (c.st) requestAnimationFrame(() => { el.scrollTop = c.st; });
   if (!oldOn) nav.classList.remove('hide');
@@ -7060,8 +7170,9 @@ function inicio(){
     ? `<div class="qhead" style="padding-top:6px"><div><div class="qdd" style="font-size:19px">${fecha}</div></div><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${ic(wzEdit ? 'check' : 'grid')}${wzEdit ? 'Listo' : 'Ordenar widgets'}</button></div>`
     : `<div class="qhead"><div><div class="qdd">${fecha}</div><h1>Mi espacio</h1></div><button type="button" class="qpp qp" data-tab="ajustes" aria-label="Ajustes"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""></button></div>`;
   if (S.banner) h += '';
-  h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div class="w ${k === 'bandeja' || k.startsWith('sec:') ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k] || 'Sección')} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
+  h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div ${w ? `data-ord="${esc(k)}" data-ot="w"` : ''} class="w ${k === 'bandeja' || k.startsWith('sec:') ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k] || 'Sección')} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
   if (wzEdit) {
+    h += `<div class="qs13" style="padding:12px 6px 0">Mantén pulsado y arrastra para cambiar el orden.</div>`;
     h += `<button type="button" class="qrow qp" data-act="ordsec" style="margin-top:16px"><span class="qg"><span class="qt15" style="display:block">Ordenar tus secciones</span><span class="qs13" style="display:block">En qué orden salen los cuadrados</span></span>${ic('right')}</button>`;
     const secs = items().filter(it => it.kind !== 'group' && !cf.on.includes('sec:' + it.id));
     h += `<div class="qcard" style="margin-top:16px"><div class="qlbl"><span>Widgets que no están en el Inicio</span></div><div class="qrows">${cf.off.length ? cf.off.map(k => `<button type="button" class="qrow qp" data-wshow="${k}"><span class="qg qt15">${esc(WZ_ALL[k])}</span><span class="qchip on" style="height:32px">${ic('plus')}Añadir</span></button>`).join('') : '<div class="qs13" style="padding:4px 8px 8px">Están todos puestos.</div>'}</div></div>`;
@@ -7127,7 +7238,7 @@ function widget(k){
   if (k === 'recordatorios') {
     const l = rems().filter(e => remDay(e) <= hoy && (!e.done || ymd(new Date(e.done)) === hoy)).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.hs || '99').localeCompare(b.hs || '99')).slice(0, 4);
     const lst = ofKind('list')[0];
-    return `<div class="qcard"><button type="button" class="qlbl qp" ${lst ? `data-open="${esc(lst.id)}"` : ''}><span class="qwt"><img src="${im('iconos/campana')}" alt="">Recordatorios</span><span>${l.filter(e => !e.done).length} pendientes</span></button><div class="qrows">${l.length ? l.map(remRow).join('') : `<div class="qrow"><span class="qchk"><img src="${im('estados/hecho')}" alt="" style="transform:none"></span><span class="qg qt15">Todo hecho por hoy</span></div>`}${lst ? `<button type="button" class="qrow qp" data-act="apuntar" style="background:transparent;color:var(--qsub)!important;font-size:14px">${ic('plus')}Apuntar algo</button>` : ''}</div></div>`;
+    return `<div class="qcard"><button type="button" class="qlbl qp" ${lst ? `data-open="${esc(lst.id)}"` : ''}><span class="qwt"><img src="${im('iconos/campana')}" alt="">Recordatorios</span><span>${l.filter(e => !e.done).length} pendientes</span></button><div class="qrows">${l.length ? l.map(e => remRow(e)).join('') : `<div class="qrow"><span class="qchk"><img src="${im('estados/hecho')}" alt="" style="transform:none"></span><span class="qg qt15">Todo hecho por hoy</span></div>`}${lst ? `<button type="button" class="qrow qp" data-act="apuntar" style="background:transparent;color:var(--qsub)!important;font-size:14px">${ic('plus')}Apuntar algo</button>` : ''}</div></div>`;
   }
   if (k === 'gastos') {
     const it = ofKind('money')[0]; if (!it) return '';
@@ -7160,15 +7271,16 @@ function square(it){
   if (!it) return '';
   if (it.kind === 'group') {
     const ch = (it.children || []).map(x => S.home.items[x]).filter(Boolean);
-    return `<button type="button" class="qsq qp" data-grp="${esc(it.id)}" data-sq="${esc(it.id)}"><span class="qsqg">${ch.slice(0, 4).map(c => `<img src="${secImg(c)}" alt="">`).join('')}</span><span class="qsqn">${esc(it.name)}</span><span class="qsqs">${ch.length} ${ch.length === 1 ? 'sección' : 'secciones'}</span></button>`;
+    return `<button type="button" class="qsq qp" draggable="false" data-grp="${esc(it.id)}" data-sq="${esc(it.id)}"><span class="qsqg">${ch.slice(0, 4).map(c => `<img src="${secImg(c)}" alt="">`).join('')}</span><span class="qsqn">${esc(it.name)}</span><span class="qsqs">${ch.length} ${ch.length === 1 ? 'sección' : 'secciones'}</span></button>`;
   }
   const n = countOf(it);
   return `<button type="button" class="qsq qp" data-open="${esc(it.id)}" data-sq="${esc(it.id)}"><img class="qsqi" src="${secImg(it)}" alt="">${n ? `<span class="qsqb">${n}</span>` : ''}<span class="qsqn">${esc(it.name)}</span><span class="qsqs">${esc(it.desc || ({ notes: 'Notas', list: 'Lista', money: 'Finanzas', habits: 'Hábitos', copy: 'Textos', uni: 'Universidad', media: 'Por ver', split: 'Compartidos', dir: 'Sitios', link: 'Enlace', cal: 'Calendario' })[it.kind] || '')}</span></button>`;
 }
-function remRow(e){
+function remRow(e, ord){
   const hoy = hoyS(), late = !e.done && remDay(e) < hoy;
   const sub = e.done ? 'Hecho' : [remDay(e) === hoy ? '' : cuando(remDay(e)), e.hs].filter(Boolean).join(' · ') || 'Hoy';
-  return `<button type="button" class="qrow qp ${e.done ? 'qdn' : ''}" data-todo="${esc(e.id)}"><span class="qchk" style="--c:${late ? 'var(--qdanger)' : '#F3B79C'}"><span class="qo"></span><img src="${im('estados/hecho')}" alt=""></span><span class="qg"><span class="qt15 qtt qell" style="display:block">${esc(e.title || firstLine(e.body))}</span><span class="qs13" style="display:block;${late ? 'color:var(--qdanger)' : ''}">${esc(late ? 'De ' + cuando(remDay(e)).toLowerCase() : sub)}</span></span>${dots(e.id)}</button>`;
+  const mueve = ord === true && !e.done && !e.hs ? `data-ord="${esc(e.id)}" data-ot="e" data-ordg="${remDay(e) <= hoy ? hoy : remDay(e)}"` : '';
+  return `<button type="button" ${mueve} class="qrow qp ${e.done ? 'qdn' : ''}" data-todo="${esc(e.id)}"><span class="qchk" style="--c:${late ? 'var(--qdanger)' : '#F3B79C'}"><span class="qo"></span><img src="${im('estados/hecho')}" alt=""></span><span class="qg"><span class="qt15 qtt qell" style="display:block">${esc(e.title || firstLine(e.body))}</span><span class="qs13" style="display:block;${late ? 'color:var(--qdanger)' : ''}">${esc(late ? 'De ' + cuando(remDay(e)).toLowerCase() : sub)}</span></span>${dots(e.id)}</button>`;
 }
 
 const dots = (id, l = 'Más opciones') => `<span class="qmore" role="button" data-more="${esc(id)}" aria-label="${l}">${ic('more')}</span>`;
@@ -7190,7 +7302,7 @@ function mSec(id, sub, subj){
   const head = `${backBar(`${nueva}<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(it)}" alt=""><div style="min-width:0"><div class="k qell">${esc(subE || sj ? ruta(it, sub, subj) : it.desc || '')}</div><h2>${esc(subE ? subE.title : subj || it.name)}</h2></div></div>`;
   return head + secBody(it, sub, subj);
 }
-const foldCard = (fid, x, i) => `<button type="button" class="qp" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt=""><div class="qt15" style="margin-top:6px">${esc(x.title || 'Carpeta')}</div><div class="qs13">${subCount(fid, x)}</div></button>`;
+const foldCard = (fid, x, i) => `<button type="button" class="qp" data-ord="${esc(x.id)}" data-ot="e" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt=""><div class="qt15" style="margin-top:6px">${esc(x.title || 'Carpeta')}</div><div class="qs13">${subCount(fid, x)}</div></button>`;
 // Carpetas y notas de un sitio (una sección, una carpeta o una asignatura)
 function carpetasNotas(id, sub, subj){
   const mine = e => !subj || sub || sk(e.subj) === sk(subj);
@@ -7237,8 +7349,8 @@ function lista(it){
   let h = '';
   if (!all.filter(e => !e.done).length) h += `<div class="qempty"><img src="${im('estados/hecho')}" alt=""><b>¡Todo hecho!</b>No te queda nada pendiente.</div>`;
   else {
-    if (today.length) h += `<div class="qcard"><div class="qlbl"><b>Hoy</b><span>${cap(new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }))}</span></div><div class="qrows">${today.map(remRow).join('')}</div></div>`;
-    if (next.length) h += `<div class="qcard" style="margin-top:12px"><div class="qlbl"><b>Próximos días</b></div><div class="qrows">${next.map(remRow).join('')}</div></div>`;
+    if (today.length) h += `<div class="qcard"><div class="qlbl"><b>Hoy</b><span>${cap(new Date().toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric' }))}</span></div><div class="qrows">${today.map(e => remRow(e, true)).join('')}</div></div>`;
+    if (next.length) h += `<div class="qcard" style="margin-top:12px"><div class="qlbl"><b>Próximos días</b></div><div class="qrows">${next.map(e => remRow(e, true)).join('')}</div></div>`;
   }
   h += `<form class="qsearch" data-addrem="${esc(it.id)}" style="margin-top:12px"><input name="t" placeholder="Añadir recordatorio… (ej. «llamar al banco el lunes a las 10»)" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Añadir" style="display:grid;place-items:center">${ic('plus')}</button></form>`;
   return h;
@@ -7375,12 +7487,12 @@ root.addEventListener('keydown', ev => {
 });
 function habitos(it){
   const hs = sortedSnips(it.id).filter(e => !e.t), now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  return `<div class="qstack">${hs.map(e => { const set = habitSet(e); let wk = 0; const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const x = new Date(mon); x.setDate(mon.getDate() + i); const k = dkey(x); if (set.has(k)) wk++; return `<button type="button" class="qp ${set.has(k) ? 'on' : ''} ${ymd(x) === hoyS() ? 'today' : ''}" data-hab="${esc(e.id)}:${k}" ${ymd(x) > hoyS() ? 'disabled style="opacity:.4"' : ''}>${DIAS[x.getDay()]}</button>`; }).join(''); return `<div class="qcard"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><span class="qt15" style="font-size:16px">${esc(e.title)}</span><span class="qs13" style="margin:0;display:flex;align-items:center;gap:4px">${wk}${e.goal ? ' de ' + e.goal : ''} esta semana${dots(e.id)}</span></div><div class="qhab">${days}</div></div>`; }).join('') || `<div class="qempty"><img src="${im('estados/brote-1')}" alt=""><b>Sin hábitos</b>Crea el primero.</div>`}</div>
+  return `<div class="qstack">${hs.map(e => { const set = habitSet(e); let wk = 0; const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const x = new Date(mon); x.setDate(mon.getDate() + i); const k = dkey(x); if (set.has(k)) wk++; return `<button type="button" class="qp ${set.has(k) ? 'on' : ''} ${ymd(x) === hoyS() ? 'today' : ''}" data-hab="${esc(e.id)}:${k}" ${ymd(x) > hoyS() ? 'disabled style="opacity:.4"' : ''}>${DIAS[x.getDay()]}</button>`; }).join(''); return `<div class="qcard" data-ord="${esc(e.id)}" data-ot="e"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><span class="qt15" style="font-size:16px">${esc(e.title)}</span><span class="qs13" style="margin:0;display:flex;align-items:center;gap:4px">${wk}${e.goal ? ' de ' + e.goal : ''} esta semana${dots(e.id)}</span></div><div class="qhab">${days}</div></div>`; }).join('') || `<div class="qempty"><img src="${im('estados/brote-1')}" alt=""><b>Sin hábitos</b>Crea el primero.</div>`}</div>
   <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo hábito</button></div>`;
 }
 function textos(it){
   const l = ents(it.id).sort((a, b) => (a.pos || 0) - (b.pos || 0));
-  return `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar un texto" data-qsec="1"></div><div class="qcard"><div class="qrows">${l.map(e => `<div class="qrow"><div class="qg"><div class="qt15">${esc(e.title || firstLine(e.body))}</div><div class="qs13 qell">${esc(e.title ? e.body : '')}</div></div><button type="button" class="qrb qp" data-copy="${esc(e.id)}" style="width:40px;height:40px;background:var(--qrow)" aria-label="Copiar">${ic('copy')}</button>${dots(e.id)}</div>`).join('') || '<div class="qs13" style="padding:8px">Aún no hay textos.</div>'}</div></div>
+  return `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar un texto" data-qsec="1"></div><div class="qcard"><div class="qrows">${l.map(e => `<div class="qrow" data-ord="${esc(e.id)}" data-ot="e"><div class="qg"><div class="qt15">${esc(e.title || firstLine(e.body))}</div><div class="qs13 qell">${esc(e.title ? e.body : '')}</div></div><button type="button" class="qrb qp" data-copy="${esc(e.id)}" style="width:40px;height:40px;background:var(--qrow)" aria-label="Copiar">${ic('copy')}</button>${dots(e.id)}</div>`).join('') || '<div class="qs13" style="padding:8px">Aún no hay textos.</div>'}</div></div>
   <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo texto</button></div>`;
 }
 function bandeja(){
@@ -7485,15 +7597,15 @@ function hoyScr(){
     const xs = exs.map((x, k) => [x, k]).filter(([x]) => evDay0(x) <= day && day <= evDay1(x) && !ev.some(y => y.t === x.t && y.s === x.s));
     const er = (x, attr, sub) => `<${attr ? 'button type="button"' : 'div'} class="qrow ${attr ? 'qp' : ''}" ${attr} style="${!x.all && x.e <= ms ? 'opacity:.5' : ''}"><i class="qec" style="background:${evColor(x)}"></i><span class="qg"><span class="qt15 qell" style="display:block">${esc(x.t || '(Sin título)')}</span><span class="qs13 qell" style="display:block">${esc(sub)}</span></span><span class="qs13" style="margin:0">${esc(evTime(x, day))}</span></${attr ? 'button' : 'div'}>`;
     const k = x => exs.findIndex(y => y.t === x.t && y.s === x.s);
-    days.push(`<div class="qcard"><div class="qlbl"><b>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIA_L[d.getDay()]}</b><span>${d.getDate()} de ${MESES[d.getMonth()]}</span></div><div class="qrows">${xs.map(([x, n]) => er(x, `data-ex="${n}"`, x.loc || 'Universidad')).join('')}${ev.map(x => er(x, x.cls ? `data-subj="${esc(x.t)}"` : k(x) >= 0 ? `data-ex="${k(x)}"` : '', [x.loc, x.cal].filter(Boolean).join(' · '))).join('')}${rm.map(remRow).join('')}${i ? '' : hechos.map(remRow).join('')}${ev.length + rm.length + xs.length + (i ? 0 : hechos.length) ? '' : '<div class="qs13" style="padding:0 8px 6px">Libre</div>'}</div></div>`);
+    days.push(`<div class="qcard"><div class="qlbl"><b>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIA_L[d.getDay()]}</b><span>${d.getDate()} de ${MESES[d.getMonth()]}</span></div><div class="qrows">${xs.map(([x, n]) => er(x, `data-ex="${n}"`, x.loc || 'Universidad')).join('')}${ev.map(x => er(x, x.cls ? `data-subj="${esc(x.t)}"` : k(x) >= 0 ? `data-ex="${k(x)}"` : '', [x.loc, x.cal].filter(Boolean).join(' · '))).join('')}${rm.map(e => remRow(e)).join('')}${i ? '' : hechos.map(e => remRow(e)).join('')}${ev.length + rm.length + xs.length + (i ? 0 : hechos.length) ? '' : '<div class="qs13" style="padding:0 8px 6px">Libre</div>'}</div></div>`);
   }
-  if (luego.length) days.push(`<div class="qcard"><div class="qlbl"><b>Más adelante</b><span>${luego.length}</span></div><div class="qrows">${luego.map(remRow).join('')}</div></div>`);
+  if (luego.length) days.push(`<div class="qcard"><div class="qlbl"><b>Más adelante</b><span>${luego.length}</span></div><div class="qrows">${luego.map(e => remRow(e)).join('')}</div></div>`);
   return h + `<div class="${isDesk() ? 'qtwo' : 'qstack'}">${isDesk() ? `<div class="qstack">${days.filter((_, i) => i % 2 === 0).join('')}</div><div class="qstack">${days.filter((_, i) => i % 2).join('')}</div>` : days.join('')}</div>`;
 }
 /* ---------- dirigir ---------- */
 function dirigir(it){
   const l = ents(it.id).sort((a, b) => (a.pos || 0) - (b.pos || 0));
-  return `${l.length ? `<div class="qstack" style="gap:8px">${l.map(e => { const t = (e.title || '').trim() || firstLine(e.body) || 'Sin nombre', m = dirMode(e); return `<button type="button" class="qrow qp qdir" data-dir="${esc(e.id)}"><span class="qini">${ic('nav')}</span><span class="qg"><span class="qt15 qell" style="display:block;font-size:16px">${esc(t)}</span><span class="qs13 qell" style="display:block">${esc([m[1], e.body.trim() && e.body.trim() !== t ? firstLine(e.body) : ''].filter(Boolean).join(' · '))}</span></span>${dots(e.id)}</button>`; }).join('')}</div><div class="qs13" style="text-align:center;padding:12px 0 0">Toca un sitio y se abre Google Maps con la ruta. En ··· tienes Waze y Mapas de Apple.</div>` : `<div class="qempty"><img src="${secImg(it)}" alt=""><b>Aún no hay sitios</b>Guarda los sitios a los que vas a menudo.</div>`}<div class="qcenter"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo sitio</button></div>`;
+  return `${l.length ? `<div class="qstack" style="gap:8px">${l.map(e => { const t = (e.title || '').trim() || firstLine(e.body) || 'Sin nombre', m = dirMode(e); return `<button type="button" class="qrow qp qdir" data-ord="${esc(e.id)}" data-ot="e" data-dir="${esc(e.id)}"><span class="qini">${ic('nav')}</span><span class="qg"><span class="qt15 qell" style="display:block;font-size:16px">${esc(t)}</span><span class="qs13 qell" style="display:block">${esc([m[1], e.body.trim() && e.body.trim() !== t ? firstLine(e.body) : ''].filter(Boolean).join(' · '))}</span></span>${dots(e.id)}</button>`; }).join('')}</div><div class="qs13" style="text-align:center;padding:12px 0 0">Toca un sitio y se abre Google Maps con la ruta. En ··· tienes Waze y Mapas de Apple.</div>` : `<div class="qempty"><img src="${secImg(it)}" alt=""><b>Aún no hay sitios</b>Guarda los sitios a los que vas a menudo.</div>`}<div class="qcenter"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo sitio</button></div>`;
 }
 
 /* ================= SECCIONES · ordenador (como la versión 3) ================= */
@@ -7502,7 +7614,7 @@ function dHead(it, title, sub, chips, btn, img){
 }
 function fRow(fid, subs, lbl, parent, subj = ''){
   return `<div class="qhn"><span class="lb">${esc(lbl)}${subs.length ? ' · ' + subs.length : ''}</span>${subs.length > 3 ? `<span class="ar"><button type="button" data-hs="-1" aria-label="Anteriores">${ic('back')}</button><button type="button" data-hs="1" aria-label="Siguientes">${ic('right')}</button></span>` : ''}</div>
-  <div class="qhrow">${subs.map((x, i) => `<button type="button" class="qgp qfc qp" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt="" draggable="false"><div class="nm">${esc(x.title || 'Carpeta')}</div><span class="qpc s">${ic('doc')}${subCount(fid, x)}</span></button>`).join('')}<button type="button" class="qgp qfc qadd qp" data-act="newfolder" data-f="${esc(fid)}" data-p="${esc(parent || '')}" data-s="${esc(subj)}">${ic('plus')}<span class="nm">Nueva carpeta</span></button></div>`;
+  <div class="qhrow">${subs.map((x, i) => `<button type="button" class="qgp qfc qp" data-ord="${esc(x.id)}" data-ot="e" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt="" draggable="false"><div class="nm">${esc(x.title || 'Carpeta')}</div><span class="qpc s">${ic('doc')}${subCount(fid, x)}</span></button>`).join('')}<button type="button" class="qgp qfc qadd qp" data-act="newfolder" data-f="${esc(fid)}" data-p="${esc(parent || '')}" data-s="${esc(subj)}">${ic('plus')}<span class="nm">Nueva carpeta</span></button></div>`;
 }
 function actividad(fid, n = 4, sub = ''){
   const l = [...S.entries.values()].filter(e => (!fid || e.folder === fid) && (!sub || (effSub(e) && subPath(effSub(e)).some(x => x.id === sub))) && !isSub(e) && S.home.items[e.folder]).sort((a, b) => b.updated - a.updated).slice(0, n);
@@ -7554,7 +7666,7 @@ function dSec(id, sub, subj){
     const title = subE ? subE.title : it.name, subt = subE ? ruta(it, sub, subj) : it.desc || '';
     return `${backBar()}<div class="qdsec">${dHead(it, title, subt, [['doc', ns.length + (ns.length === 1 ? ' nota' : ' notas')], ['grid', subs.length + (subs.length === 1 ? ' carpeta' : ' carpetas')]], btn('Nueva nota', `data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}"`), subE ? carpeta(colSub(subE)) : '')}
     ${fRow(id, subs, 'Carpetas', sub, subj)}
-    <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">${subs.length ? 'Notas sueltas' : 'Notas'}</div>${ns.length ? `<div class="qng">${ns.map(noteCard).join('')}</div>` : `<div class="qs13">${subs.length ? 'Todo está dentro de carpetas.' : 'Aún no hay notas.'}</div>`}</div>${actividad(id, 4, sub || '')}</div></div>`;
+    <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">Notas</div>${ns.length ? `<div class="qng">${ns.map(noteCard).join('')}</div>` : `<div class="qs13">${subs.length ? 'Todo está dentro de carpetas. «Nueva nota», arriba, escribe una fuera de ellas.' : 'Pulsa «Nueva nota», arriba, para escribir la primera.'}</div>`}</div>${actividad(id, 4, sub || '')}</div></div>`;
   }
   const chips = it.kind === 'money' ? (() => { const st = monthStats(id, curYM()); return [['doc', money(st.spent) + ' este mes']].concat(it.budget ? [['clock', 'Quedan ' + money(Math.max(0, it.budget - st.spent - st.soon))]] : []); })() : it.kind === 'list' ? [['bell', hoyN + ' hoy'], ['doc', ents(id).filter(e => !e.done).length + ' pendientes']] : it.kind === 'habits' ? [['doc', ents(id).filter(e => !e.t).length + ' hábitos']] : it.kind === 'media' ? [['clock', ents(id).filter(e => !e.dow).length + ' por empezar'], ['doc', ents(id).filter(e => e.dow === 1).length + ' en curso']] : it.kind === 'split' ? [['doc', splitMine(it)]] : [['doc', ents(id).length + (id === 'bandeja' ? ' sin ordenar' : it.kind === 'dir' ? ' sitios' : it.kind === 'copy' ? ' textos' : ' cosas')]];
   const b2 = it.kind === 'money' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : it.kind === 'list' ? btn('Recordatorio', `data-act="rec"`) : it.kind === 'habits' ? btn('Nuevo hábito', `data-add="${esc(id)}"`) : it.kind === 'copy' ? btn('Nuevo texto', `data-add="${esc(id)}"`) : it.kind === 'dir' ? btn('Nuevo sitio', `data-add="${esc(id)}"`) : it.kind === 'media' ? btn('Apuntar algo', `data-add="${esc(id)}"`) : it.kind === 'split' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : btn('Apuntar', `data-act="apuntar"`);
@@ -7600,7 +7712,7 @@ function ajustes(){
     <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${vibOn() ? 'Encendidas' : 'Apagadas'}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
-  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 23:09</div>`;
+  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 23:35</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */
@@ -7618,9 +7730,10 @@ function sheet(html, cls = 'qsheet'){
 function popover(btn, list){
   const r = btn.getBoundingClientRect(), fr = $q('#qf').getBoundingClientRect();
   const el = sheet(list.map((x, i) => `<button type="button" data-pi="${i}" class="${x.red ? 'red' : ''}">${esc(x.t)}${ic(x.i)}</button>`).join(''), 'qpop');
-  const w = 240, left = Math.max(8, Math.min(fr.width - w - 8, r.right - fr.left - w)), below = r.bottom - fr.top + 8, h = list.length * 46 + 12;
-  el.style.width = w + 'px'; el.style.left = left + 'px'; el.style.right = 'auto';
-  el.style.top = (below + h > fr.height - 20 ? Math.max(8, r.top - fr.top - h - 8) : below) + 'px';
+  const w = 256, left = Math.max(8, Math.min(fr.width - w - 8, r.right - fr.left - w)), below = r.bottom - fr.top + 8;
+  el.style.width = w + 'px'; el.style.maxHeight = fr.height - 16 + 'px'; el.style.overflowY = 'auto';
+  const h = el.offsetHeight; el.style.left = left + 'px'; el.style.right = 'auto';
+  el.style.top = Math.max(8, Math.min(fr.height - h - 8, below + h > fr.height - 20 ? r.top - fr.top - h - 8 : below)) + 'px';
   el.style.transformOrigin = (left + w / 2 < r.left - fr.left + r.width / 2 ? '100%' : '0%') + ' 0';
   scrim.style.background = 'transparent';
   el.addEventListener('click', ev => { const b = ev.target.closest('[data-pi]'); if (b) { closeSheet(); vib(); list[+b.dataset.pi].run(); } });
@@ -7792,6 +7905,7 @@ window.addEventListener('pointermove', ev => {
   if (to !== sd.to) { sd.to = to; vib([6]); }
   sd.its.forEach((x, i) => { if (x === sd.el) return; let m = 0; if (sd.from < to && i > sd.from && i <= to) m = -h; if (sd.from > to && i >= to && i < sd.from) m = h; x.style.transform = m ? `translateY(${m}px)` : ''; });
 }, { passive: false });
+window.addEventListener('pointercancel', () => { if (!sd) return; clearTimeout(sd.t); const on = sd.on; sd = null; if (on) { side.__h = ''; drawSide(); } });
 window.addEventListener('pointerup', () => {
   if (!sd) return; const st = sd; sd = null; clearTimeout(st.t); if (!st.on) return;
   const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 60);
@@ -7813,7 +7927,7 @@ let sw = null;
 root.addEventListener('touchstart', ev => {
   sw = null; const t = ev.touches[0]; if (oldOn || t.clientX > 28) return;
   ev.stopPropagation();
-  if (ev.touches.length > 1 || isDesk() || stack.length < 2 || scrim || od || !view.contains(ev.target)) return;
+  if (ev.touches.length > 1 || isDesk() || stack.length < 2 || scrim || od || (ar && ar.on) || !view.contains(ev.target)) return;
   sw = { x0: t.clientX, y0: t.clientY, x: t.clientX, px: t.clientX, pt: ev.timeStamp, v: 0, w: view.clientWidth || 390 };
 }, { passive: true });
 root.addEventListener('touchmove', ev => {
@@ -7842,14 +7956,85 @@ const swFin = cancel => {
 };
 root.addEventListener('touchend', () => swFin(false)); root.addEventListener('touchcancel', () => swFin(true));
 
-let lp = null;
+/* ---------- ordenar: mantener pulsado y arrastrar (widgets, secciones, carpetas y listas) ---------- */
+// Todo lo que lleva data-ord se puede coger. Se mueve entre sus hermanos del mismo tipo (data-ot) y grupo (data-ordg).
+let ar = null;
+const suelto = el => el.matches('.qsqs-grid > .qsq');   // los cuadrados de la rejilla se ordenan entre sí
+function cogible(t){
+  if (t.closest('.qmore,.qctl,input,textarea,[data-asa]')) return null;
+  const sq = t.closest('.qsqs-grid > .qsq'); if (sq) return sq;
+  return t.closest('[data-ord]');
+}
+const hermanos = el => [...el.parentNode.children].filter(x => suelto(el) ? suelto(x) : x.dataset.ot === el.dataset.ot && x.dataset.ordg === el.dataset.ordg);
+const orden = el => hermanos(el).map(x => x.dataset.ord || x.dataset.sq);
+function coge(){
+  const a = ar; if (!a || !a.el.isConnected) { ar = null; return; }
+  const el = a.el, r = el.getBoundingClientRect();
+  a.on = true; a.gx = a.x - r.left; a.gy = a.y - r.top; a.antes = orden(el).join(); a.sc = el.closest('.qscr');
+  hd = null; el.classList.add('qdrag'); document.documentElement.classList.add('qarrastra'); vib([22]); sigue();
+  const borde = () => {
+    if (ar !== a) return;
+    const b = a.sc.getBoundingClientRect(), v = a.y < b.top + 70 ? -9 : a.y > Math.min(b.bottom, window.innerHeight) - (isDesk() ? 56 : 100) ? 9 : 0, fila = el.parentNode.classList.contains('qhrow') ? el.parentNode : null;
+    if (v) { const p = a.sc.scrollTop; a.sc.scrollTop += v; if (a.sc.scrollTop !== p) sigue(); }
+    if (fila) { const f = fila.getBoundingClientRect(), h = a.x < f.left + 60 ? -9 : a.x > f.right - 60 ? 9 : 0; if (h) { fila.scrollLeft += h; sigue(); } }
+    requestAnimationFrame(borde);
+  };
+  requestAnimationFrame(borde);
+}
+function sigue(){
+  const a = ar, el = a.el;
+  el.style.transform = '';
+  const sobre = hermanos(el).find(x => { if (x === el) return false; const r = x.getBoundingClientRect(); return a.x > r.left && a.x < r.right && a.y > r.top && a.y < r.bottom; });
+  if (sobre && sobre !== a.ult) {
+    const h = hermanos(el), antes = h.map(x => x.getBoundingClientRect());
+    if (h.indexOf(el) < h.indexOf(sobre)) sobre.after(el); else sobre.before(el);
+    h.forEach((x, i) => { if (x === el || !x.animate) return; const r = x.getBoundingClientRect(), dx = antes[i].left - r.left, dy = antes[i].top - r.top; if (dx || dy) x.animate([{ transform: `translate(${dx}px,${dy}px)` }, { transform: 'none' }], { duration: 240, easing: 'cubic-bezier(.22,1,.36,1)' }); });
+    vib([6]);
+  }
+  a.ult = sobre || null;
+  const r = el.getBoundingClientRect();
+  el.style.transform = `translate(${a.x - a.gx - r.left}px,${a.y - a.gy - r.top}px) scale(1.03)`;
+}
+function guardaOrden(el, tipo, ids){
+  if (!canWrite()) { toast('Ahora no se puede guardar', 'cloud-off'); return; }
+  if (tipo === 'w') { const on = wzConf().on, v = new Set(ids); let i = 0; wzSet(on.map(k => v.has(k) ? ids[i++] : k)); }
+  else if (tipo === 'sq') {
+    const g = cur().v === 'grp' ? S.home.items[cur().id] : null;
+    if (g) g.children = [...ids, ...g.children.filter(x => !ids.includes(x))]; else S.home.order = [...ids, ...S.home.order.filter(x => !ids.includes(x))];
+    saveHome(); side.__h = '';
+  } else onSnipDrop(ids, el.dataset.ord);
+  scheduleRender(); toast('Orden guardado', 'check');
+}
+const tragaClic = () => { const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 80); };
 root.addEventListener('pointerdown', ev => {
-  const el = ev.target.closest('[data-sq]'); if (!el || wzEdit) return;
-  lp = { el, x: ev.clientX, y: ev.clientY, t: setTimeout(() => { lp && (lp.fired = true); sqMenu(el); }, 450) };
+  if (ar || ev.button || !ev.isPrimary || oldOn) return;
+  const el = cogible(ev.target); if (!el || !view.contains(el)) return;
+  ar = { el, pid: ev.pointerId, x: ev.clientX, y: ev.clientY, x0: ev.clientX, y0: ev.clientY, on: false, raton: ev.pointerType === 'mouse' };
+  ar.t = setTimeout(coge, 360);
 });
-window.addEventListener('pointermove', ev => { if (lp && !lp.fired && Math.hypot(ev.clientX - lp.x, ev.clientY - lp.y) > 8) { clearTimeout(lp.t); lp = null; } });
-window.addEventListener('pointerup', () => { if (!lp) return; clearTimeout(lp.t); if (lp.fired) { const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 80); } lp = null; });
-root.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-sq]')) ev.preventDefault(); });
+window.addEventListener('pointermove', ev => {
+  if (!ar || ev.pointerId !== ar.pid) return; ar.x = ev.clientX; ar.y = ev.clientY;
+  if (ar.on) { ev.preventDefault(); sigue(); return; }
+  if (Math.hypot(ar.x - ar.x0, ar.y - ar.y0) > 8) {
+    clearTimeout(ar.t);
+    if (ar.raton && wzEdit && ar.el.dataset.ot === 'w') coge(); else ar = null;   // ordenando el Inicio, con ratón se arrastra sin esperar
+  }
+});
+// mientras se arrastra con el dedo, la pantalla no se desplaza
+document.addEventListener('touchmove', ev => { if (ar && ar.on && ev.cancelable) ev.preventDefault(); }, { passive: false });
+function deja(ev){
+  if (!ar || ev.pointerId !== ar.pid) return; const a = ar; ar = null; clearTimeout(a.t); if (!a.on) return;
+  const el = a.el, tipo = suelto(el) ? 'sq' : el.dataset.ot, ok = ev.type === 'pointerup' && el.isConnected, ids = ok ? orden(el) : [], cambia = ok && ids.join() !== a.antes;
+  const de = el.style.transform; el.style.transform = ''; el.classList.remove('qdrag'); document.documentElement.classList.remove('qarrastra');
+  if (el.animate && ok) el.animate([{ transform: de }, { transform: 'none' }], { duration: 220, easing: 'cubic-bezier(.22,1,.36,1)' });
+  tragaClic();
+  if (cambia) guardaOrden(el, tipo, ids);
+  else if (ok && Math.hypot(a.x - a.x0, a.y - a.y0) < 8) { const sq = el.matches('[data-sq]') ? el : el.classList.contains('w') && el.querySelector(':scope > .qsq[data-sq]'); if (sq) sqMenu(sq); }
+  setTimeout(() => { if (ar) return; a.sc.__h = ''; draw('stay'); }, cambia || !ok ? 240 : 0);
+}
+window.addEventListener('pointerup', deja); window.addEventListener('pointercancel', deja);
+root.addEventListener('contextmenu', ev => { if (ev.target.closest('[data-sq],[data-ord]')) ev.preventDefault(); });
+root.addEventListener('dragstart', ev => ev.preventDefault());
 function sqMenu(el){
   const id = el.dataset.sq, it = S.home.items[id]; if (!it || !canWrite()) return; vib([22]);
   el.classList.add('qlift'); setTimeout(() => el.classList.remove('qlift'), 500);
@@ -8001,11 +8186,10 @@ root.addEventListener('submit', ev => {
 });
 
 /* ================= EDITOR DE NOTAS ================= */
-// Escribe y guarda el motor (`Editor`); aquí van la cabecera, el menú y, en el ordenador, la lista de al lado.
-const nTop = $('#sNote .navacts'), nMic = $('#nMic'), nMas = document.createElement('button'), nRuta = document.createElement('div'), nLista = document.createElement('aside');
+// Escribe y guarda el motor (`Editor`); aquí van la cabecera, el menú y cómo se abre y se cierra.
+const nTop = $('#sNote .navacts'), nMic = $('#nMic'), nMas = document.createElement('button'), nRuta = document.createElement('div');
 nMas.type = 'button'; nMas.id = 'nMas'; nMas.className = 'iconbtn'; nMas.setAttribute('aria-label', 'Más opciones'); nMas.innerHTML = ic('more');
 nTop.append(nMas); nRuta.id = 'nRuta'; $('#nTitle').before(nRuta);
-nLista.id = 'nLista'; nLista.setAttribute('aria-label', 'Notas de este sitio'); oldBox.append(nLista);
 $('#nBody').placeholder = 'Escribe aquí…';
 // Antes de pasar a otra nota: guarda la que hay (con su asignatura y carpeta) y para el dictado
 function soltarNota(){ Voice.stop(); if (Editor.id) Editor.commit(); }
@@ -8015,23 +8199,14 @@ function sitioNota(){
   return { e, it, sub: e ? effSub(e) : (newCtx || {}).cat || Editor.sub || '', subj: (e ? e.subj : (newCtx || {}).subj) || '' };
 }
 function pintaNota(){
-  const on = oldOn && oldNote && !!Editor.id; oldBox.classList.toggle('nota', on); if (!on) return;
+  if (!(oldOn && oldNote && Editor.id)) return;   // al cerrar no se toca: aún se está viendo encogerse
   const c = sitioNota(); if (!c) return;
   if (!['notes', 'uni'].includes(c.it.kind)) { closeNote(true); return; }   // la acaba de mover a recordatorios u otra cosa
   const subE = c.sub ? S.entries.get(c.sub) : null, sj = c.subj ? subjGet(c.subj) : null;
-  const img = subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(c.it), lugar = subE ? subE.title || 'Carpeta' : c.subj || c.it.name;
+  const img = subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(c.it);
   const put = (el, h) => { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } };
   put(nRuta, `<img src="${img}" alt=""><span class="qell">${esc([...new Set([c.it.name, c.subj, ...(subE ? subPath(c.sub).map(x => x.title || 'Carpeta') : [])].filter(Boolean))].join(' › '))}</span>`);
-  if (!isDesk()) return;
-  const ns = notesIn(c.it.id, c.sub).filter(e => c.sub || sk(e.subj) === sk(c.subj));
-  put(nLista, `<div class="nlh"><img src="${img}" alt=""><b class="qell">${esc(lugar)}</b><button type="button" class="qrb qp" data-nueva="1" aria-label="Nota nueva">${ic('plus')}</button></div>
-  <div class="nll">${c.e ? '' : '<button type="button" class="nli on" disabled><b>Nota nueva</b><span>Sin guardar todavía</span></button>'}${ns.map(e => { const t = (e.title || '').trim(), b = (e.body || '').trim(), pv = (t ? b : b.split('\n').slice(1).join(' ')).trim().slice(0, 90); return `<button type="button" class="nli ${e.id === Editor.id ? 'on' : ''}" data-nota="${esc(e.id)}"><b class="qell">${esc(t || firstLine(b) || 'Nota sin título')}</b><span class="qell">${esc([cuando(ymd(new Date(e.updated))), pv].filter(Boolean).join(' · '))}</span></button>`; }).join('')}</div>`);
 }
-nLista.addEventListener('click', ev => {
-  const b = ev.target.closest('button'), c = sitioNota(); if (!b || !c) return;
-  if (b.dataset.nota) { if (b.dataset.nota !== Editor.id) openNote(b.dataset.nota); }
-  else if (b.dataset.nueva && (c.e || $('#nTitle').value.trim() || $('#nBody').value.trim())) newNoteIn(c.it.id, c.sub, c.subj);
-});
 nMas.addEventListener('pointerdown', ev => ev.preventDefault());   // que no se cierre el teclado
 nMas.addEventListener('click', () => {
   vib(); Editor.commit(); const id = Editor.id, e = S.entries.get(id), ro = Editor.ro;
@@ -8104,7 +8279,7 @@ mqDesk.addEventListener && mqDesk.addEventListener('change', () => { if (devPref
 V3 = {
   render(){ if (!oldOn) refresh(); else { drawNav(); drawSide(); pintaNota(); } },
   folderClosed(){ if (oldOn) closeOld(); },
-  noteClosed(){ if (oldOn && oldNote) { setTimeout(() => { if (Editor.id) return; closeFolder(); }, 10); } },
+  noteClosed(){ if (oldOn && oldNote) { if (oldBox.classList.contains('nota')) oldBox.classList.add('cerrando'); setTimeout(() => { if (Editor.id) return; closeFolder(); }, 10); } },
   isOld: () => oldOn,
   newNote: () => newCtx || {},
   edit(scope){ if (scope === 'home') { wzEdit = true; tab('inicio'); wzEdit = true; draw('stay'); return true; } if (oldOn || !S.home.items[scope]) return false; if (cur().v !== 'sec' || cur().id !== scope) open(scope); go({ v: 'ord', id: scope }); return true; },
