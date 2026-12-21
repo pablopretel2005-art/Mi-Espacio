@@ -6810,9 +6810,10 @@ function open(id){
   const it = S.home.items[id]; if (!it) return; vib();
   if (it.kind === 'link') { const u = safeUrl(it.url); if (u) { const a = document.createElement('a'); a.href = u; a.target = '_blank'; a.rel = 'noopener'; a.click(); } return; }
   if (it.kind === 'group') { exitOld(); if (isDesk()) { stack = [{ v: 'grp', id }]; draw('fade'); } else go({ v: 'grp', id }); return; }
-  if (!['notes', 'list', 'money', 'habits', 'copy', 'uni', 'dir', 'cal'].includes(it.kind)) { openOld(() => openFolder(id)); return; }
+  if (it.kind === 'cal') { tab('hoy'); return; }
+  if (!['notes', 'list', 'money', 'habits', 'copy', 'uni', 'dir'].includes(it.kind)) { openOld(() => openFolder(id)); return; }
   exitOld(); sticky = null;
-  const c = cur(), v = { v: it.kind === 'cal' ? 'hoy' : 'sec', id };
+  const c = cur(), v = { v: 'sec', id };
   if (c.v === v.v && c.id === id && !c.sub && !c.subj) { draw('stay'); return; }      // ya estás aquí
   if (isDesk()) { stack = c.v === 'grp' && groupOf(id) && groupOf(id).id === c.id ? [c, v] : [v]; draw('fade'); } else go(v);
 }
@@ -6886,7 +6887,7 @@ function drawNav(){
   const r = stack[0].v, t = (v, l, i) => `<button type="button" class="qtb qp ${r === v && !oldOn ? 'on' : ''}" data-tab="${v}">${i}${l}</button>`;
   const h = t('inicio', 'Inicio', `<img src="${im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt="">`) + t('buscar', 'Buscar', ic('search')) +
     `<button type="button" class="qadd qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear"><span class="bb"><img src="${im(dark() ? 'cristal/burbuja-oscuro' : 'cristal/burbuja-claro')}" alt="">${ic('plus')}</span></button>` +
-    t('avisos', 'Avisos', ic('bell')) + t('ajustes', 'Ajustes', ic('set'));
+    t('hoy', 'Hoy', ic('cal')) + t('ajustes', 'Ajustes', ic('set'));
   if (nav.__h !== h) { nav.innerHTML = h; nav.__h = h; }
 }
 function drawSide(){
@@ -6895,9 +6896,9 @@ function drawSide(){
   const h = `<div class="me"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""><div><b>Mi espacio</b><span>Pablo</span></div><button type="button" class="crear qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear" title="Crear">${ic('plus')}</button></div>
     <button type="button" class="qsearch" data-tab="buscar">${ic('search')}<span>Buscar</span></button>
     <button type="button" class="it ${on('inicio')}" data-tab="inicio"><img src="${im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt="">Inicio</button>
-    <button type="button" class="it ${on('avisos')}" data-tab="avisos">${ic('bell')}Avisos<span class="qcnt">${pend().filter(e => remDay(e) <= hoyS()).length || ''}</span></button>
+    <button type="button" class="it ${on('hoy')}" data-tab="hoy"><img src="${im('iconos/calendario')}" alt="">Hoy<span class="qcnt">${pend().filter(e => remDay(e) <= hoyS()).length || ''}</span></button>
     <div class="cap">Secciones</div><div class="qhint">Mantén pulsado y arrastra para ordenar</div>
-    ${topItems().map(it => `<button type="button" class="it ${on('sec', it.id)}" data-open="${esc(it.id)}" data-sort="${esc(it.id)}"><img src="${secImg(it)}" alt="">${esc(it.name)}<span class="qcnt">${countOf(it) || ''}</span></button>`).join('')}
+    ${topItems().filter(it => it.kind !== 'cal').map(it => `<button type="button" class="it ${on('sec', it.id)}" data-open="${esc(it.id)}" data-sort="${esc(it.id)}"><img src="${secImg(it)}" alt="">${esc(it.name)}<span class="qcnt">${countOf(it) || ''}</span></button>`).join('')}
     <div style="flex:1;min-height:12px"></div>
     <button type="button" class="it ${on('ajustes')}" data-tab="ajustes"><img src="${im('iconos/ajustes')}" alt="">Ajustes</button>`;
   if (side.__h !== h) { side.innerHTML = h; side.__h = h; }
@@ -6907,7 +6908,6 @@ function screen(c){
   if (!S.ready && S.mode !== 'local') return `<div class="qempty" style="padding-top:40vh">Cargando…</div>`;
   if (c.v === 'inicio') return inicio();
   if (c.v === 'buscar') return buscar();
-  if (c.v === 'avisos') return avisos();
   if (c.v === 'ajustes') return ajustes();
   if (c.v === 'sec') return isDesk() ? dSec(c.id, c.sub, c.subj) : mSec(c.id, c.sub, c.subj);
   if (c.v === 'hor') return horario(c);
@@ -7201,7 +7201,10 @@ function horario(c){
 function hoyScr(){
   try { Cal.maybe(); } catch (e) {}
   const st = calStatus(), ms = Date.now(), exs = (examenes() || { list: [] }).list, b = new Date();
-  let h = `${backBar()}<div class="qsh"><img src="${im('iconos/calendario')}" alt=""><div><div class="k">Los próximos 7 días</div><h2>Hoy</h2></div></div>`;
+  const n = pend().filter(e => remDay(e) <= hoyS()).length, lst = ofKind('list')[0], fin = ymd(new Date(b.getFullYear(), b.getMonth(), b.getDate() + 6));
+  const hechos = rems().filter(e => e.done && ymd(new Date(e.done)) === hoyS()), luego = rems().filter(e => !e.done && remDay(e) > fin).sort((a, z) => remDay(a).localeCompare(remDay(z)));
+  let h = `<div class="qhead"><div><div class="qdd">${n} ${n === 1 ? 'pendiente' : 'pendientes'} hoy</div><h1>Hoy</h1></div><img class="qic" src="${im('iconos/calendario')}" alt=""></div>`;
+  if (lst) h += `<form class="qsearch" data-addrem="${esc(lst.id)}" style="margin-bottom:12px"><input name="t" placeholder="Añadir recordatorio… (ej. «llamar al banco el lunes a las 10»)" autocomplete="off" enterkeyhint="done"><button type="submit" aria-label="Añadir" style="display:grid;place-items:center">${ic('plus')}</button></form>`;
   if (st) h += `<div class="qcard" style="margin-bottom:12px"><span class="qt15">${esc(st.msg)}</span><div class="qs13">${esc(st.sub)}</div></div>`;
   const days = []; for (let i = 0; i < 7; i++) {
     const d = new Date(b.getFullYear(), b.getMonth(), b.getDate() + i), day = ymd(d);
@@ -7209,8 +7212,9 @@ function hoyScr(){
     const xs = exs.map((x, k) => [x, k]).filter(([x]) => evDay0(x) <= day && day <= evDay1(x) && !ev.some(y => y.t === x.t && y.s === x.s));
     const er = (x, attr, sub) => `<${attr ? 'button type="button"' : 'div'} class="qrow ${attr ? 'qp' : ''}" ${attr} style="${!x.all && x.e <= ms ? 'opacity:.5' : ''}"><i class="qec" style="background:${evColor(x)}"></i><span class="qg"><span class="qt15 qell" style="display:block">${esc(x.t || '(Sin título)')}</span><span class="qs13 qell" style="display:block">${esc(sub)}</span></span><span class="qs13" style="margin:0">${esc(evTime(x, day))}</span></${attr ? 'button' : 'div'}>`;
     const k = x => exs.findIndex(y => y.t === x.t && y.s === x.s);
-    days.push(`<div class="qcard"><div class="qlbl"><b>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIA_L[d.getDay()]}</b><span>${d.getDate()} de ${MESES[d.getMonth()]}</span></div><div class="qrows">${xs.map(([x, n]) => er(x, `data-ex="${n}"`, x.loc || 'Universidad')).join('')}${ev.map(x => er(x, x.cls ? `data-subj="${esc(x.t)}"` : k(x) >= 0 ? `data-ex="${k(x)}"` : '', [x.loc, x.cal].filter(Boolean).join(' · '))).join('')}${rm.map(remRow).join('')}${ev.length + rm.length + xs.length ? '' : '<div class="qs13" style="padding:0 8px 6px">Libre</div>'}</div></div>`);
+    days.push(`<div class="qcard"><div class="qlbl"><b>${i === 0 ? 'Hoy' : i === 1 ? 'Mañana' : DIA_L[d.getDay()]}</b><span>${d.getDate()} de ${MESES[d.getMonth()]}</span></div><div class="qrows">${xs.map(([x, n]) => er(x, `data-ex="${n}"`, x.loc || 'Universidad')).join('')}${ev.map(x => er(x, x.cls ? `data-subj="${esc(x.t)}"` : k(x) >= 0 ? `data-ex="${k(x)}"` : '', [x.loc, x.cal].filter(Boolean).join(' · '))).join('')}${rm.map(remRow).join('')}${i ? '' : hechos.map(remRow).join('')}${ev.length + rm.length + xs.length + (i ? 0 : hechos.length) ? '' : '<div class="qs13" style="padding:0 8px 6px">Libre</div>'}</div></div>`);
   }
+  if (luego.length) days.push(`<div class="qcard"><div class="qlbl"><b>Más adelante</b><span>${luego.length}</span></div><div class="qrows">${luego.map(remRow).join('')}</div></div>`);
   return h + `<div class="${isDesk() ? 'qtwo' : 'qstack'}">${isDesk() ? `<div class="qstack">${days.filter((_, i) => i % 2 === 0).join('')}</div><div class="qstack">${days.filter((_, i) => i % 2).join('')}</div>` : days.join('')}</div>`;
 }
 /* ---------- dirigir ---------- */
@@ -7302,10 +7306,6 @@ function resultados(t){
   const rx = new RegExp('(' + t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + ')', 'ig'), mk = s => esc(s).replace(rx, '<mark class="qmark">$1</mark>');
   return [...by.entries()].map(([f, l]) => { const it = S.home.items[f]; return `<div class="qlbl" style="margin-top:8px"><span style="display:flex;align-items:center;gap:6px"><img src="${secImg(it)}" alt="" style="width:20px;height:20px;object-fit:contain">${esc(it.name)}</span><span>${l.length}</span></div><div class="qcard"><div class="qrows">${l.map(e => `<button type="button" class="qrow qp" data-ent="${esc(e.id)}">${isSub(e) ? `<img src="${carpeta(colSub(e))}" alt="" style="width:28px;height:24px;object-fit:contain">` : ''}<div class="qg"><div class="qt15 qell">${mk(e.title || firstLine(e.body))}</div>${e.title && e.body ? `<div class="qs13 qell">${mk(e.body.slice(0, 140))}</div>` : ''}</div>${ic(it.kind === 'copy' ? 'copy' : it.kind === 'dir' ? 'nav' : 'right')}</button>`).join('')}</div></div>`; }).join('');
 }
-function avisos(){
-  const lists = ofKind('list'), n = pend().filter(e => remDay(e) <= hoyS()).length;
-  return `<div class="qhead"><div><div class="qdd">${n} ${n === 1 ? 'pendiente' : 'pendientes'} hoy</div><h1>Avisos</h1></div><img class="qic" src="${im('iconos/campana')}" alt=""></div>` + (lists.length ? lists.map(it => (lists.length > 1 ? `<div class="qlbl" style="margin-top:6px"><b>${esc(it.name)}</b></div>` : '') + lista(it)).join('<div style="height:14px"></div>') : `<div class="qempty"><img src="${im('estados/hecho')}" alt=""><b>Sin listas</b>Crea una sección de recordatorios desde Crear.</div>`);
-}
 function ajustes(){
   const L = look(), dk = dark(), tema = Theme.get();
   return `<div class="qhead"><div><div class="qdd">Mi espacio</div><h1>Ajustes</h1></div><img class="qic" src="${im('iconos/ajustes')}" alt=""></div>
@@ -7320,7 +7320,7 @@ function ajustes(){
     <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${vibOn() ? 'Encendidas' : 'Apagadas'}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
-  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 22:12</div>`;
+  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 22:17</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */
@@ -7625,7 +7625,7 @@ root.addEventListener('click', ev => {
   else if (a === 'newnote') { newNoteIn(d.f, d.c || '', d.s || ''); }
   else if (a === 'newfolder') { vib(); nuevaCarpeta(d.f, d.p || '', d.s || ''); }
   else if (a === 'hor') openHor();
-  else if (a === 'hoy') { const k = ofKind('cal')[0]; if (k) open(k.id); else { vib(); go({ v: 'hoy' }); } }
+  else if (a === 'hoy') { vib(); tab('hoy'); }
   else if (a === 'uclass') nuevaClase(d.s || '');
   else if (a === 'uapunte') { vib(); sticky = S.folder = ofKind('uni')[0].id; openApunteForm(); }
   else if (a === 'uprof') { vib(); sticky = S.folder = ofKind('uni')[0].id; openProfForm(); if (d.s) relleno('#pfSubj', d.s); }

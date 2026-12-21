@@ -1,0 +1,31 @@
+# Mi espacio · estado del proyecto
+
+Léeme primero si sigues el proyecto en un chat nuevo.
+
+## Qué es
+Web privada de Pablo (GitHub Pages). Los datos están en su hoja de Google y pasan por `Codigo.gs`. El rediseño usa el mismo motor y los mismos datos.
+
+- `index.html`: la app de siempre y el motor. **No se toca** hasta que Pablo dé el visto bueno final.
+- `build/v3.css` y `build/v3.js`: toda la versión nueva.
+- `build/build.py`: junta motor y versión nueva en `nuevo/index.html`. `python3 build/build.py`
+- Prueba con datos inventados: `python3 build/build.py /ruta/index.html --prueba` (usa `build/demo.js`). Nunca subir esa copia.
+- `nuevo/index.html`: resultado publicado en https://pablopretel2005-art.github.io/Mi-Espacio/nuevo/ . No editar a mano.
+- `img/` y `fuentes/`: imágenes comprimidas (webp) e Inter.
+- La versión se ve al final de Ajustes (hora UTC).
+
+## Diseño
+Versión 3 «Carpetas de cristal»: Inter, telas de fondo, tarjetas translúcidas, iconos en 8 colores. Móvil: borde negro redondeado solo arriba (también en claro) y barra flotante abajo. Hay diseño de ordenador aparte.
+
+## Secciones
+- Barra: Inicio, Buscar, Crear (+), Hoy, Ajustes.
+- Hoy: clases, calendario, exámenes y recordatorios de 7 días, y «Más adelante».
+- Universidad: las asignaturas no se guardan como tales; salen del título de las clases y del campo `subj` de notas, carpetas (`t:'sub'`) y profesores. Los exámenes vienen de Google Calendar y se emparejan por el nombre (`subjMatch`).
+- Pantallas que aún usan el diseño antiguo dentro del marco: editor de notas, Por ver, gastos compartidos, reordenar y las gráficas de Finanzas.
+
+## Pendiente
+- Confirmar con Pablo que ya no sale la franja negra de abajo en el iPhone.
+- Decidir si teoría y problemas de una asignatura se juntan.
+- Micrófono (dictado): falla.
+- Flecha de Dirigir: Pablo hará la imagen con Gemini; recortar, 8 colores y comprimir.
+- Animación de la ruleta, al final y aparte.
+- Al terminar: pasar `/nuevo/` a la dirección principal y borrar la versión anterior.
