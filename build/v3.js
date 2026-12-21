@@ -39,12 +39,18 @@ const FOLD_KEYS = ['cielo', 'menta', 'arena', 'melocoton', 'lila', 'rosa', 'salv
 const carpeta = col => im('carpetas/carpeta-' + (FOLD_OF[col] || 'azul'));
 const IC3D = { inbox: 'iconos/bandeja', archive: 'iconos/bandeja', 'notepad-pen': 'iconos/libreta', 'notebook-pen': 'iconos/libreta', 'sticky-note': 'iconos/libreta', 'file-text': 'iconos/libreta', 'book-open': 'iconos/libreta', notebook: 'iconos/libreta', 'notepad-text': 'iconos/libreta', clipboard: 'iconos/libreta', 'clipboard-list': 'iconos/libreta', 'graduation-cap': 'iconos/birrete', school: 'iconos/birrete', wallet: 'iconos/cartera', 'piggy-bank': 'iconos/cartera', 'credit-card': 'iconos/cartera', banknote: 'iconos/cartera', euro: 'iconos/cartera', bell: 'iconos/campana', 'message-circle': 'iconos/bocadillo', copy: 'iconos/bocadillo', quote: 'iconos/bocadillo', plane: 'iconos/maleta', briefcase: 'iconos/maleta', tent: 'iconos/maleta', 'settings-2': 'iconos/ajustes', calendar: 'iconos/calendario', 'calendar-days': 'iconos/calendario', clock: 'iconos/calendario', flame: 'estados/brote-3', leaf: 'estados/brote-3', 'list-checks': 'iconos/campana', 'list-todo': 'iconos/campana', 'square-check': 'estados/hecho', check: 'estados/hecho', shirt: 'carpetas/carpeta-granate', folder: 'carpetas/carpeta-azul', 'folder-open': 'carpetas/carpeta-azul' };
 const dark = () => !document.documentElement.classList.contains('light');
+// Cada icono de cristal existe en 8 colores: el color de la sección elige cuál
+const ICOL = { cielo: 'azul', menta: 'verde', arena: 'amarillo', melocoton: 'naranja', lila: 'granate', rosa: 'rojo', salvia: 'verde-oscuro', lavanda: 'azul-oscuro' };
+const COLORABLE = { 'iconos/bandeja': 'bandeja', 'iconos/libreta': 'libreta', 'iconos/birrete': 'birrete', 'iconos/cartera': 'cartera', 'iconos/campana': 'campana', 'iconos/bocadillo': 'bocadillo', 'iconos/maleta': 'maleta', 'iconos/ajustes': 'ajustes', 'iconos/calendario': 'calendario', 'estados/hecho': 'check', 'iconos/piedra': 'piedra' };
+const tinted = (k, col) => COLORABLE[k] && ICOL[col] ? im(`iconos/color/${COLORABLE[k]}-${ICOL[col]}`) : im(k);
 function secImg(it){
   if (!it) return im('carpetas/carpeta-azul');
-  if (it.id === 'bandeja') return im('iconos/bandeja');
-  if (it.icon === 'house') return im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa');
+  if (it.id === 'bandeja') return tinted('iconos/bandeja', it.color);
+  if (it.icon === 'house') return it.color && ICOL[it.color] ? im(`iconos/color/casa-${ICOL[it.color]}`) : im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa');
   const k = IC3D[it.icon];
-  if (k) return im(k);
+  if (k) return k.startsWith('carpetas/') && it.color ? carpeta(it.color) : tinted(k, it.color);
+  const kk = ({ notes: 'iconos/libreta', list: 'iconos/campana', money: 'iconos/cartera', copy: 'iconos/bocadillo', uni: 'iconos/birrete', cal: 'iconos/calendario', dir: 'iconos/maleta' })[it.kind];
+  if (kk && it.color) return tinted(kk, it.color);
   return it.color ? carpeta(it.color) : im(({ notes: 'iconos/libreta', list: 'iconos/campana', money: 'iconos/cartera', habits: 'estados/brote-3', copy: 'iconos/bocadillo', uni: 'iconos/birrete', cal: 'iconos/calendario', media: 'carpetas/carpeta-naranja', split: 'iconos/cartera', dir: 'iconos/maleta', group: 'carpetas/carpeta-azul', link: 'carpetas/carpeta-verde' })[it.kind] || 'carpetas/carpeta-azul');
 }
 
@@ -628,8 +634,24 @@ function sqMenu(el){
     if (inG) list.push({ t: 'Sacar del grupo', i: 'ext', run: () => grpOut(id) });
     if (!cf.on.includes('sec:' + id)) list.push({ t: 'Poner como widget suelto', i: 'plus', run: () => { wzSet([...cf.on, 'sec:' + id]); toast('Añadido al Inicio', 'check'); refresh(); } });
   }
+  if (it.kind !== 'group') list.push({ t: 'Cambiar el color', i: 'edit', run: () => colorPick(id) });
   list.push({ t: 'Abrir', i: 'right', run: () => open(id) });
   popover(el, list);
+}
+function colorPick(id){
+  const it = S.home.items[id]; if (!it || !canWrite()) return;
+  const prev = c => secImg({ ...it, color: c });
+  const el = sheet(`<div class="qgrab"></div><div class="qshh"><span></span><b>Color de ${esc(it.name)}</b><button type="button" data-x="1">Cerrar</button></div>
+  <div style="display:grid;place-items:center;padding:4px 0 14px"><img id="qcpI" src="${secImg(it)}" alt="" style="width:110px;height:110px;object-fit:contain;filter:drop-shadow(0 10px 18px rgba(0,0,0,.18));transition:transform .4s var(--qs)"></div>
+  <div class="qcols">${FOLD_KEYS.map(c => `<button type="button" class="qp ${it.color === c ? 'on' : ''}" data-c="${c}"><img src="${prev(c)}" alt="" style="width:40px;height:40px"></button>`).join('')}</div>
+  <div class="qcenter"><button type="button" class="qbtn alt qp" data-c="">Sin color</button></div>`);
+  el.addEventListener('click', ev => {
+    const b = ev.target.closest('button'); if (!b) return; if (b.dataset.x) { closeSheet(); return; }
+    if (b.dataset.c === undefined) return;
+    it.color = b.dataset.c || ''; if (!it.color) delete it.color; saveHome(); scheduleRender(); vib();
+    const I = el.querySelector('#qcpI'); I.src = secImg(it); I.style.transform = 'scale(1.1)'; setTimeout(() => { I.style.transform = ''; }, 220);
+    el.querySelectorAll('.qcols [data-c]').forEach(x => x.classList.toggle('on', x === b));
+  });
 }
 function grpPick(id, groups){
   const el = sheet(`<div class="qgrab"></div><div class="qshh"><span></span><b>Añadir a un grupo</b><button type="button" data-x="1">Cerrar</button></div><div class="qrows">${groups.map(g => `<button type="button" class="qrow qp" data-g="${esc(g.id)}"><span class="qsqg" style="width:34px;height:34px;flex:none">${(g.children || []).slice(0, 4).map(c => S.home.items[c] ? `<img src="${secImg(S.home.items[c])}" alt="">` : '').join('')}</span><span class="qg qt15">${esc(g.name)}</span>${ic('right')}</button>`).join('')}</div>`);
@@ -691,6 +713,7 @@ root.addEventListener('click', ev => {
     vib([22]); const c = cur(), it = S.home.items[c.id]; if (!it) return;
     popover(b, [
       { t: 'Abrir la vista completa', i: 'ext', run: () => openOld(() => openFolder(it.id)) },
+      { t: 'Cambiar el color', i: 'edit', run: () => colorPick(it.id) },
       { t: 'Apuntar algo', i: 'plus', run: () => capture() },
       { t: 'Ordenar el Inicio', i: 'grid', run: () => { wzEdit = true; tab('inicio'); } },
     ]);
