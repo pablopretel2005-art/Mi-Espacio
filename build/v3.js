@@ -505,8 +505,8 @@ function widget(k){
     return `<div class="qinv"><button type="button" class="qp" data-act="hoy" style="display:flex;width:100%;justify-content:space-between;font-size:14px;color:var(--qinvs);margin-bottom:12px"><span>${cap(MESES[now.getMonth()])}</span><span>${n} ${n === 1 ? 'recordatorio' : 'recordatorios'} hoy</span></button><div class="qdays">${d}</div><div class="qdl">${exl.map(x => `<div data-ex="${x.i}"><i></i><span class="qg qell">${esc(x.ev.t || 'Examen')}</span><span style="color:var(--qinvs)">${exTipo(x.ev)}</span></div>`).join('')}${on.length || exl.length ? on.map(e => `<div data-more="${esc(e.id)}" style="${e.done ? 'opacity:.45;text-decoration:line-through' : ''}"><i></i><span class="qg qell">${esc(e.title || firstLine(e.body))}</span><span style="color:var(--qinvs)">${esc(e.hs || '')}</span></div>`).join('') : `<div style="color:var(--qinvs)">Nada para ${sel === hoy ? 'hoy' : 'ese día'}</div>`}</div></div>`;
   }
   if (k === 'cuatri') {
-    const s = semestre(now), n = Math.round(s.p * 24), u = ofKind('uni')[0];
-    return `<button type="button" class="qinv qp" ${u ? `data-open="${esc(u.id)}"` : ''}><div style="display:flex;justify-content:space-between;font-size:16px;font-weight:500;margin-bottom:14px"><span>Cuatrimestre</span><span>${Math.round(s.p * 100)}%</span></div><div class="qdots">${Array.from({ length: 24 }, (_, i) => `<span class="${i < n ? '' : 'off'}"></span>`).join('')}</div></button>`;
+    const u = ofKind('uni')[0];
+    return `<button type="button" class="qcard qk qp qcu" ${u ? `data-open="${esc(u.id)}"` : ''}>${cuatriCris(now)}</button>`;
   }
   if (k === 'uni') {
     const u = ofKind('uni')[0]; if (!u) return '';
@@ -794,7 +794,7 @@ function uniM(it){
   return `<div class="qstack">${examHero()}${examList(6, '', 1)}
   <div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Asignaturas</b><span>${subs.length || ''}</span></div>
   <div class="qfold">${subs.map((s, i) => `<button type="button" class="qp" data-subj="${esc(s.name)}"><img src="${carpeta(s.col || FOLD_KEYS[i % 8])}" alt=""><div class="qt15" style="margin-top:6px">${esc(s.name)}</div><div class="qs13">${esc(subjSub(s))}</div></button>`).join('')}<button type="button" class="qadd qp" data-act="uclass">${ic('plus')}<span class="qs13" style="margin:0">Añadir asignatura</span></button></div>
-  ${examenes() && examenes().list.length ? '' : examList()}${widget('clases')}${cuatriInv()}${apuntesCard(it)}${profsCard(it)}
+  ${examenes() && examenes().list.length ? '' : examList()}${widget('clases')}<div class="qcard qk qcu">${cuatriCris()}</div>${apuntesCard(it)}${profsCard(it)}
   ${sueltas.length || sf.length ? `<div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Sin asignatura</b><span>${sueltas.length + sf.length}</span></div>${sf.length ? `<div class="qfold">${sf.map((x, i) => foldCard(it.id, x, i)).join('')}</div>` : ''}${sueltas.map(noteCard).join('')}` : ''}</div>`;
 }
 /* ---------- asignaturas ---------- */
@@ -843,7 +843,8 @@ function profsCard(it, list, n = ''){
   const l = (list || uniEntries(it.id, 'prof')).slice().sort((a, b) => a.title.localeCompare(b.title, 'es'));
   return `<div class="qcard"><div class="qlbl"><span class="qwt">${ic('user')}${n ? 'Profesor' : 'Profesores'}</span><span>${l.length > 1 ? l.length : ''}</span></div><div class="qrows">${l.map(profRow).join('')}<button type="button" class="qrow qp qghost" data-act="uprof" data-s="${esc(n)}">${ic('plus')}Añadir profesor</button></div></div>`;
 }
-const cuatriInv = () => { const s = semestre(), n = Math.round(s.p * 24); return `<div class="qinv"><div style="display:flex;justify-content:space-between;font-size:16px;font-weight:500;margin-bottom:14px"><span>Cuatrimestre</span><span>${Math.round(s.p * 100)}%</span></div><div class="qdots">${Array.from({ length: 24 }, (_, i) => `<span class="${i < n ? '' : 'off'}"></span>`).join('')}</div></div>`; };
+// 24 cuentas de cristal: encendidas las que ya han pasado, y la de ahora con más luz.
+const cuatriCris = d => { const s = semestre(d), n = Math.round(s.p * 24); return `<span class="qkc"><b>Cuatrimestre</b><span>${Math.round(s.p * 100)}%</span></span><span class="qdots">${Array.from({ length: 24 }, (_, i) => `<i class="${i < n - 1 ? 'on' : i === n - 1 ? 'on ya' : ''}"></i>`).join('')}</span>`; };
 // El examen que toca, con los días que quedan: toda la tarjeta lo abre. Con una asignatura, solo los suyos.
 function examHero(subj = ''){
   const all = (examenes() || { list: [] }).list, x = subj ? subjData(subj).exs[0] : all.length ? { ev: all[0], i: 0 } : null; if (!x) return '';
