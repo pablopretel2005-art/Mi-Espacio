@@ -213,7 +213,9 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 .qpop button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:11px 18px;font-size:15px;font-weight:500;text-align:left}
 .qpop button.red{color:var(--qdanger)!important}
 /* ---------- ordenador ---------- */
-.qd .qf{inset:22px!important;border-radius:44px;display:flex;gap:12px;padding:12px}
+.qd{--qm:12px;--qmt:var(--qm)}
+@media (display-mode:standalone){.qd{--qmt:0px}}/* la barra de título ya pone negro arriba */
+.qd .qf{inset:max(env(safe-area-inset-top,0px),var(--qmt)) var(--qm) var(--qm)!important;border-radius:46px;display:flex;gap:12px;padding:12px}
 .qd .qmain{position:relative;flex:1;min-width:0;border-radius:34px;overflow:hidden}
 .qd .qscr{padding:14px 14px 40px}
 .qd .qnav{display:none}
@@ -396,3 +398,97 @@ html.light .qluz{mix-blend-mode:normal}
 .qarow .qmore{width:44px;height:44px;margin:0 4px 0 0;align-self:center}
 #qf{--lec-bot:calc(80px + max(env(safe-area-inset-bottom,0px) - 14px,0px))}
 html.qdesk #qf{--lec-bot:0px}
+
+/* ---------- editor de notas ---------- */
+#nShare,#nLink,#nCopy,#nDel{display:none!important}
+#app #sNote .nav{padding-top:22px;padding-bottom:6px;min-height:0;height:auto}
+#app #sNote .nav .back{width:44px;padding:0;justify-content:center}
+#app #sNote .nav .back span{display:none}
+#app #sNote .navacts{gap:8px;align-items:center}
+#app #sNote .iconbtn,#app #sNote .back{color:var(--qtext)}
+#app #sNote .iconbtn .ni{width:20px;height:20px}
+#app #sNote #nDone{height:44px;padding:0 18px;border-radius:99px;font-weight:500;font-size:15px}
+#nRuta{display:flex;align-items:center;gap:8px;margin:8px 0 8px;font-size:13.5px;color:var(--qsub);min-width:0}
+#nRuta img{width:24px;height:24px;object-fit:contain;flex:none}
+#app .ntitle{font-size:30px;line-height:1.14}
+#app .ndate{margin:6px 0 18px;color:var(--qsub);font-size:13.5px}
+#app .nbody{font-size:17px;line-height:1.55;letter-spacing:-.1px;min-height:260px;padding-bottom:32px;color:var(--qtext)}
+#app .ntitle,#app .nbody{caret-color:#f5b921}
+#app #sNote textarea::placeholder{color:var(--qfaint)}
+#app .nlinks{margin:0 0 24px;padding:14px;border:0;border-radius:26px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb)}
+#app .nlinks p{font-size:13.5px;font-weight:500;padding:0 4px;color:var(--qsub)}
+#app .nlinks .chips{margin-bottom:12px}#app .nlinks .chips:last-child{margin-bottom:0}
+#app .lchip{min-height:44px;border-radius:99px;background:var(--qrow);color:var(--qtext);font-weight:500;font-size:14.5px;padding:0 16px}
+#app .lchip.new{background:transparent;box-shadow:inset 0 0 0 1.5px var(--qline);color:var(--qsub)}
+#app .nsug{background:var(--qsheet);border-radius:26px;margin:0 0 12px;padding:8px}
+html:not(.qdesk) #nScroll:focus-within{padding-bottom:50vh}
+/* dictado: la burbuja de cristal con la luz ámbar detrás, la voz en líneas finas y los botones en cápsulas de cristal */
+#app #sNote #nMic,.sheet .micbtn{transition:color .25s,box-shadow .25s}
+#app #sNote #nMic.on,.sheet .micbtn.on{background:var(--burbuja) center/100% 100%,radial-gradient(closest-side,rgba(255,176,0,.75),rgba(255,176,0,.12) 100%);color:var(--qtext);box-shadow:0 0 18px 2px rgba(255,176,0,.3);animation:none}
+.qdict{--v:0;position:fixed;z-index:190;left:8px;right:8px;margin:0 auto;max-width:440px;bottom:calc(var(--kb,0px) + max(env(safe-area-inset-bottom,0px) - 14px,10px));padding:16px 14px 14px;border-radius:38px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 18px 50px rgba(0,0,0,.3),inset 0 0 0 1px var(--qcardb);color:var(--qtext);font-family:var(--font);letter-spacing:-.15px;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;overflow:hidden;animation:qdentra .42s var(--qs) both;transition:opacity .22s,transform .25s var(--qe)}
+.qdict.enhoja{position:static;margin:12px 0 0;max-width:none;box-shadow:inset 0 0 0 1px var(--qcardb);background:var(--qcard);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:30px}
+.qdict.fuera{opacity:0!important;transform:translateY(24px) scale(.97);pointer-events:none}
+@keyframes qdentra{from{opacity:0;transform:translateY(40px) scale(.96)}}
+.qdonda{display:flex;align-items:center;justify-content:center;gap:3px;height:34px}
+.qdonda i{width:1.5px;height:34px;flex:none;border-radius:2px;background:var(--qtext);opacity:.7;transform:scaleY(.08);transition:transform .11s linear,opacity .25s}
+[data-est="pausa"] .qdonda i,[data-est="prep"] .qdonda i{opacity:.22}
+.qdaviso{margin:0;text-align:center;font-size:15px;font-weight:400;line-height:1.4;color:var(--qtext);text-wrap:balance}
+.qdaviso:not(:empty){padding:6px 8px 0}
+[data-est="teclado"] .qdonda,[data-est="error"] .qdonda{display:none}
+.qdfila{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:4px;margin-top:4px}
+.qdb{justify-self:start;width:100%;max-width:108px;height:54px;padding:0 0 2px;background:var(--cap) center/100% 100% no-repeat;color:var(--qtext);font:500 15px/1 var(--font);letter-spacing:-.15px;transition:opacity .2s,transform .3s var(--qs)}
+.qdb:active{transform:scale(.94)}
+.qdb:disabled{opacity:.4}
+.qdb.listo{justify-self:end}
+.qdluz{position:relative;width:118px;height:120px;display:grid;place-items:center;color:var(--qtext);transition:transform .3s var(--qs)}
+.qdluz:active{transform:scale(.95)}
+.qdluz img{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+/* la luz de detrás: dos manchas desiguales que giran despacio, para que no parezca un círculo de compás */
+.qdhalo{position:absolute;inset:0;pointer-events:none;opacity:calc(.7 + var(--v)*.3);transform:scale(calc(.94 + var(--v)*.2));transition:transform .14s linear,opacity .4s}
+.qdhalo i{position:absolute;inset:-14%;background:radial-gradient(closest-side,rgba(255,190,40,.95),rgba(255,160,0,.45) 55%,rgba(255,150,0,0));transform-origin:54% 46%;animation:qdgira 7s linear infinite}
+.qdhalo i+i{inset:-4% -26% -20% -2%;background:radial-gradient(closest-side,rgba(255,110,30,.6),rgba(255,120,30,0));transform-origin:40% 58%;animation:qdgira 11s linear infinite reverse}
+@keyframes qdgira{to{transform:rotate(360deg)}}
+.qdico{position:relative;display:grid;place-items:center}
+.qdico .ni{width:28px;height:28px;stroke-width:1.5}
+.qdpausa{display:block;width:13px;height:22px;border-left:2px solid currentColor;border-right:2px solid currentColor}
+[data-est="pausa"] .qdhalo,[data-est="error"] .qdhalo,[data-est="teclado"] .qdhalo{opacity:.22}
+[data-est="pausa"] .qdhalo i,[data-est="error"] .qdhalo i,[data-est="teclado"] .qdhalo i{animation-play-state:paused}
+[data-est="teclado"] [data-d="deshacer"]{visibility:hidden}
+.qdpie{display:flex;justify-content:center;gap:8px;margin:4px 0 0;min-height:17px;font-size:12.5px;font-weight:400;color:var(--qsub)}
+.qdt{font-variant-numeric:tabular-nums}
+[data-est="teclado"] .qdpie{display:none}
+.qdict.enhoja .qdluz{width:96px;height:98px}
+html.qdictando #app .nbody{min-height:0}
+html.qdictando #app #sNote #nScroll{padding-bottom:300px}
+html.qdictando #app #sNote #nDone{display:none}
+@media (prefers-reduced-motion:reduce){.qdict,.qdhalo i{animation:none}.qdhalo{transform:none}}
+/* ordenador: las notas del mismo sitio, al lado */
+#nLista{display:none}
+.qdesk #nDone{display:none!important}
+.qdesk #qold.nota #app #sFolder{visibility:hidden}
+.qdesk #qold.nota #app #sNote{left:0;--pl:max(28px,calc((100% - 700px)/2));--pr:max(28px,calc((100% - 700px)/2))}
+@media (min-width:1100px){
+  .qdesk #qold.nota #nLista{position:absolute;left:0;top:0;bottom:0;width:288px;display:flex;flex-direction:column;border-radius:34px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb);padding:16px 12px 0}
+  .qdesk #qold.nota #app #sNote{left:300px}
+}
+.nlh{display:flex;align-items:center;gap:10px;padding:0 4px 12px 6px}
+.nlh img{width:32px;height:32px;object-fit:contain;flex:none}
+.nlh b{flex:1;min-width:0;font-size:17px;font-weight:500}
+.nlh .qrb{width:40px;height:40px;background:var(--qrow)}
+.nll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:4px;padding-bottom:16px}
+.nli{display:block;width:100%;flex:none;text-align:left;padding:11px 14px;border-radius:18px;color:var(--qtext)}
+.nli b{display:block;font-size:15px;font-weight:500}
+.nli span{display:block;margin-top:3px;font-size:13px;color:var(--qsub)}
+.nli.on{background:var(--qrow)}
+@media (hover:hover){.nli:not(.on):hover{background:var(--qinner)}}
+
+/* ---------- lista de notas en el móvil: carpetas bajas, para que las notas se vean sin bajar ---------- */
+.q:not(.qd) .qfn>button{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:9px;min-height:72px;padding:11px 28px 11px 11px;text-align:left;border-radius:22px;aspect-ratio:auto}
+.q:not(.qd) .qfn>button>img{grid-column:1;grid-row:1/3;width:36px;height:30px;margin:0;object-fit:contain}
+.q:not(.qd) .qfn>button>.qt15{grid-column:2;margin:0!important;align-self:end;min-width:0;line-height:1.2;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+.q:not(.qd) .qfn>button>.qs13{grid-column:2;margin-top:2px;align-self:start;line-height:1.25}
+.q:not(.qd) .qfn>button>.qmore{position:absolute;top:50%;right:0;transform:translateY(-50%)}
+.q:not(.qd) .qfn>button.qadd{display:flex;flex-direction:row;justify-content:center;gap:8px;padding:11px;min-height:72px}
+.q:not(.qd) .qfn>button.qadd>.qs13{align-self:center;margin:0}
+.qlf{margin:14px 6px 8px}
+.qd .qrb-n{display:none}

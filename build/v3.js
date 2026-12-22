@@ -22,6 +22,7 @@ const QI = {
   arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>', grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>', trash: '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
   pin: '<path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  enlace: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   edit: '<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>', ext: '<path d="M7 17 17 7M8 7h9v9"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', asa: '<path d="M5 9h14M5 15h14"/>',
 };
 const MESES = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
@@ -75,7 +76,8 @@ root.innerHTML = `<div class="qf" id="qf"><div class="qtela" id="qtela"></div><d
 document.body.prepend(root);
 // Alto real de la pantalla: en el iPhone, como app de la pantalla de inicio, 100vh se queda corto
 // (le resta la barra de estado) y dejaba una franja negra abajo. Se mide y se ajusta a mano.
-function fitH(){ let h = window.innerHeight; try { if (navigator.standalone || matchMedia('(display-mode: standalone)').matches) h = Math.max(h, matchMedia('(orientation: landscape)').matches ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height)); } catch (e) {} if (!(h > 100)) h = window.innerHeight || document.documentElement.clientHeight; document.documentElement.style.setProperty('--qvh', h + 'px'); }
+// Solo ahí: en Windows la barra de título ocupa sitio y el alto de la pantalla cortaba el marco por abajo.
+function fitH(){ let h = window.innerHeight; try { if (navigator.standalone && navigator.maxTouchPoints > 1) h = Math.max(h, matchMedia('(orientation: landscape)').matches ? Math.min(window.screen.width, window.screen.height) : Math.max(window.screen.width, window.screen.height)); } catch (e) {} if (!(h > 100)) h = window.innerHeight || document.documentElement.clientHeight; document.documentElement.style.setProperty('--qvh', h + 'px'); }
 fitH(); window.addEventListener('resize', fitH); window.addEventListener('orientationchange', () => setTimeout(fitH, 300));
 if (window.visualViewport) visualViewport.addEventListener('resize', fitH);
 const $q = s => root.querySelector(s), $$q = s => [...root.querySelectorAll(s)];
@@ -161,15 +163,15 @@ function closeOld(){
   S.folder = folderOf(cur()); draw('stay');
 }
 function openNote(id){
-  const e = S.entries.get(id); if (!e) return; vib(); newCtx = null;
+  const e = S.entries.get(id); if (!e) return; vib(); soltarNota(); newCtx = null;
   oldNote = true;
-  openOld(() => { openFolder(e.folder); if (S.home.items[e.folder] && S.home.items[e.folder].kind === 'notes') S.sub = effSub(e); Editor.open(id); backLbl(e.folder, effSub(e), e.subj); });
+  openOld(() => { openFolder(e.folder); if (S.home.items[e.folder] && S.home.items[e.folder].kind === 'notes') S.sub = effSub(e); Editor.open(id); backLbl(e.folder, effSub(e), e.subj); pintaNota(); });
 }
 let newCtx = null;   // dónde nace la nota nueva (asignatura y carpeta)
 const backLbl = (fid, sub, subj) => { const l = $('#nBackLbl'); if (l) l.textContent = (sub && S.entries.get(sub) || {}).title || subj || S.home.items[fid].name; };
 function newNoteIn(fid, sub = '', subj = ''){
-  if (!canWrite()) return; vib(); oldNote = true;
-  openOld(() => { openFolder(fid); S.sub = sub || ''; newCtx = { cat: sub || '', subj: subj || '' }; newNote(); backLbl(fid, sub, subj); });
+  if (!canWrite()) return; vib(); soltarNota(); oldNote = true;
+  openOld(() => { openFolder(fid); S.sub = sub || ''; newCtx = { cat: sub || '', subj: subj || '' }; newNote(); backLbl(fid, sub, subj); pintaNota(); });
 }
 function oldAdd(fid){ S.folder = fid; const it = S.home.items[fid]; S.moneyMonth = curYM(); try { renderFolder(); } catch (e) {} $('#fAdd').click(); }
 
@@ -376,7 +378,10 @@ const ruta = (it, sub, subj) => [it.name, ...(sub && subj ? [subj] : []), ...(su
 function mSec(id, sub, subj){
   const it = S.home.items[id]; if (!it) return '';
   const subE = sub ? S.entries.get(sub) : null, sj = subj ? subjGet(subj) : null;
-  const head = `${backBar(`<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(it)}" alt=""><div style="min-width:0"><div class="k qell">${esc(subE || sj ? ruta(it, sub, subj) : it.desc || '')}</div><h2>${esc(subE ? subE.title : subj || it.name)}</h2></div></div>`;
+  // donde hay notas, «Nota nueva» va arriba, a mano, sin tener que bajar hasta el final
+  const conNotas = id !== 'bandeja' && (it.kind === 'notes' || (it.kind === 'uni' && sub));
+  const nueva = conNotas ? `<button type="button" class="qrb qrb-n qp" data-act="newnote" data-f="${esc(id)}" data-p="${esc(sub || '')}" data-s="${esc(subj || '')}" aria-label="Nota nueva">${ic('edit')}</button>` : '';
+  const head = `${backBar(`${nueva}<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(it)}" alt=""><div style="min-width:0"><div class="k qell">${esc(subE || sj ? ruta(it, sub, subj) : it.desc || '')}</div><h2>${esc(subE ? subE.title : subj || it.name)}</h2></div></div>`;
   return head + secBody(it, sub, subj);
 }
 const foldCard = (fid, x, i) => `<button type="button" class="qp" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt=""><div class="qt15" style="margin-top:6px">${esc(x.title || 'Carpeta')}</div><div class="qs13">${subCount(fid, x)}</div></button>`;
@@ -385,9 +390,18 @@ function carpetasNotas(id, sub, subj){
   const mine = e => !subj || sub || sk(e.subj) === sk(subj);
   const subs = subsIn(id, sub || '').filter(mine), ns = notesIn(id, sub || '').filter(mine);
   const at = `data-f="${esc(id)}" data-c="${esc(sub || '')}" data-p="${esc(sub || '')}" data-s="${esc(subj || '')}"`;
-  return { subs, ns, h: `<div class="qfold" style="margin-bottom:12px">${subs.map((x, i) => foldCard(id, x, i)).join('')}<button type="button" class="qadd qp" data-act="newfolder" ${at}>${ic('plus')}<span class="qs13" style="margin:0">Nueva carpeta</span></button></div>`
-    + (ns.length ? `<div class="qstack">${ns.map(noteCard).join('')}</div>` : subs.length ? '' : `<div class="qempty" style="padding-top:8px"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Aún no hay nada</b>Escribe la primera nota o crea una carpeta.</div>`)
-    + `<div class="qcenter"><button type="button" class="qbtn qp" data-act="newnote" ${at}>${ic('plus')}Nueva nota</button></div>` };
+  return { subs, ns, h: `<div class="qfold qfn" style="margin-bottom:12px">${subs.map((x, i) => foldCard(id, x, i)).join('')}<button type="button" class="qadd qp" data-act="newfolder" ${at}>${ic('plus')}<span class="qs13" style="margin:0">Nueva carpeta</span></button></div>`
+    + (ns.length ? porFecha(ns) : subs.length ? '' : `<div class="qempty" style="padding-top:8px"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Aún no hay nada</b>Escribe la primera nota o crea una carpeta.</div>`)
+    + (ns.length || subs.length ? '' : `<div class="qcenter"><button type="button" class="qbtn qp" data-act="newnote" ${at}>${ic('plus')}Nueva nota</button></div>`) };
+}
+// Las notas, por cuándo las tocaste (con pocas, una lista seguida)
+function porFecha(ns){
+  const pila = l => `<div class="qstack">${l.map(noteCard).join('')}</div>`;
+  if (ns.length < 4) return pila(ns);
+  const g = [['Fijadas', []], ['Hoy', []], ['Últimos 7 días', []], ['Antes', []]];
+  for (const e of ns) { const n = -dHasta(ymd(new Date(e.updated))); g[e.rep ? 0 : n <= 0 ? 1 : n < 7 ? 2 : 3][1].push(e); }
+  const con = g.filter(x => x[1].length);
+  return con.length < 2 ? pila(ns) : con.map(([t, l]) => `<div class="qlbl qlf"><b>${t}</b></div>${pila(l)}`).join('');
 }
 // Buscar dentro de una sección o carpeta mira también en las carpetas de dentro
 function buscarEn(id, sub, t){
@@ -1182,10 +1196,247 @@ root.addEventListener('submit', ev => {
   if (e) { vib([22]); toast(w.found ? 'Para ' + whenText(e.day, e.hs) : 'Añadido', 'check'); f.t.value = ''; }
 });
 
+/* ================= EDITOR DE NOTAS ================= */
+// Escribe y guarda el motor (`Editor`); aquí van la cabecera, el menú y, en el ordenador, la lista de al lado.
+const nTop = $('#sNote .navacts'), nMic = $('#nMic'), nMas = document.createElement('button'), nRuta = document.createElement('div'), nLista = document.createElement('aside');
+nMas.type = 'button'; nMas.id = 'nMas'; nMas.className = 'iconbtn'; nMas.setAttribute('aria-label', 'Más opciones'); nMas.innerHTML = ic('more');
+nTop.append(nMas); nRuta.id = 'nRuta'; $('#nTitle').before(nRuta);
+nLista.id = 'nLista'; nLista.setAttribute('aria-label', 'Notas de este sitio'); oldBox.append(nLista);
+$('#nBody').placeholder = 'Escribe aquí…';
+// Antes de pasar a otra nota: guarda la que hay (con su asignatura y carpeta) y para el dictado
+function soltarNota(){ Voice.stop(); if (Editor.id) Editor.commit(); }
+// Dónde está la nota abierta; si aún no tiene nada escrito, dónde nacerá
+function sitioNota(){
+  const e = S.entries.get(Editor.id), f = e ? e.folder : Editor.folder, it = S.home.items[f]; if (!it) return null;
+  return { e, it, sub: e ? effSub(e) : (newCtx || {}).cat || Editor.sub || '', subj: (e ? e.subj : (newCtx || {}).subj) || '' };
+}
+function pintaNota(){
+  const on = oldOn && oldNote && !!Editor.id; oldBox.classList.toggle('nota', on); if (!on) return;
+  const c = sitioNota(); if (!c) return;
+  if (!['notes', 'uni'].includes(c.it.kind)) { closeNote(true); return; }   // la acaba de mover a recordatorios u otra cosa
+  const subE = c.sub ? S.entries.get(c.sub) : null, sj = c.subj ? subjGet(c.subj) : null;
+  const img = subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(c.it), lugar = subE ? subE.title || 'Carpeta' : c.subj || c.it.name;
+  const put = (el, h) => { if (el.__h !== h) { el.__h = h; el.innerHTML = h; } };
+  put(nRuta, `<img src="${img}" alt=""><span class="qell">${esc([...new Set([c.it.name, c.subj, ...(subE ? subPath(c.sub).map(x => x.title || 'Carpeta') : [])].filter(Boolean))].join(' › '))}</span>`);
+  if (!isDesk()) return;
+  const ns = notesIn(c.it.id, c.sub).filter(e => c.sub || sk(e.subj) === sk(c.subj));
+  put(nLista, `<div class="nlh"><img src="${img}" alt=""><b class="qell">${esc(lugar)}</b><button type="button" class="qrb qp" data-nueva="1" aria-label="Nota nueva">${ic('plus')}</button></div>
+  <div class="nll">${c.e ? '' : '<button type="button" class="nli on" disabled><b>Nota nueva</b><span>Sin guardar todavía</span></button>'}${ns.map(e => { const t = (e.title || '').trim(), b = (e.body || '').trim(), pv = (t ? b : b.split('\n').slice(1).join(' ')).trim().slice(0, 90); return `<button type="button" class="nli ${e.id === Editor.id ? 'on' : ''}" data-nota="${esc(e.id)}"><b class="qell">${esc(t || firstLine(b) || 'Nota sin título')}</b><span class="qell">${esc([cuando(ymd(new Date(e.updated))), pv].filter(Boolean).join(' · '))}</span></button>`; }).join('')}</div>`);
+}
+nLista.addEventListener('click', ev => {
+  const b = ev.target.closest('button'), c = sitioNota(); if (!b || !c) return;
+  if (b.dataset.nota) { if (b.dataset.nota !== Editor.id) openNote(b.dataset.nota); }
+  else if (b.dataset.nueva && (c.e || $('#nTitle').value.trim() || $('#nBody').value.trim())) newNoteIn(c.it.id, c.sub, c.subj);
+});
+nMas.addEventListener('pointerdown', ev => ev.preventDefault());   // que no se cierre el teclado
+nMas.addEventListener('click', () => {
+  vib(); Editor.commit(); const id = Editor.id, e = S.entries.get(id), ro = Editor.ro;
+  popover(nMas, [
+    ...(ro ? [] : [{ t: 'Enlazar otra nota', i: 'enlace', run: () => $('#nLink').click() }]),
+    ...(e && !ro ? [{ t: e.rep ? 'Quitar de arriba' : 'Fijar arriba', i: 'pin', run: () => { if (!canWrite()) return; e.rep = e.rep ? 0 : 1; saveEntry(e); scheduleRender(); toast(e.rep ? 'Fijada arriba' : 'Ya no está fijada', 'check'); } }, { t: 'Mover a…', i: 'folder', run: () => moverA(id) }] : []),
+    { t: 'Copiar el texto', i: 'copy', run: () => $('#nCopy').click() },
+    ...(canShare ? [{ t: 'Compartir', i: 'ext', run: () => $('#nShare').click() }] : []),
+    ...(ro ? [] : [{ t: 'Eliminar', i: 'trash', red: true, run: () => $('#nDel').click() }]),
+  ]);
+});
+
+/* ================= DICTADO ================= */
+// Un panel abajo: onda con la voz, un círculo con la luz ámbar (pausa y seguir), «Deshacer» y «Listo».
+// El iPhone, con la app en la pantalla de inicio, a veces enciende el micrófono y no devuelve nunca texto ni error
+// (fallo de Apple, WebKit 321436). Aquí solo cuenta que llegue texto: si no llega, se pasa al micrófono del teclado,
+// que siempre funciona, y tras dos fallos se va directo a él durante una semana.
+// En el ordenador el dictado sigue aunque el navegador corte en los silencios; en el iPhone cada frase acaba en
+// pausa, porque volver a encenderlo sin un toque es justo lo que lo deja colgado.
+const K_DICT = 'miespacio.v3.dictado', esIOS = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+const conOnda = !esIOS && !/Android/.test(navigator.userAgent);   // en el móvil, abrir el micrófono dos veces rompe el dictado
+const ESTADOS = { prep: 'Un momento…', on: 'Habla cuando quieras', oye: 'Te escucho', pausa: 'Toca la burbuja para seguir', teclado: '', error: '' };
+let dic = null;   // el dictado abierto
+
+function panelDictado(btn){
+  const p = document.createElement('div'), hoja = btn.closest('.sheet'), fila = btn.closest('.cap-row');
+  const tono = dark() ? 'oscuro' : 'claro';
+  p.className = 'qdict'; p.style.setProperty('--cap', `url("${im('cristal/capsula-' + tono)}")`); btn.style.setProperty('--burbuja', `url("${im('cristal/burbuja-' + tono)}")`); p.setAttribute('role', 'group'); p.setAttribute('aria-label', 'Dictado');
+  p.innerHTML = `<div class="qdonda" aria-hidden="true">${'<i></i>'.repeat(57)}</div>
+    <p class="qdaviso"></p>
+    <div class="qdfila">
+      <button type="button" class="qdb" data-d="deshacer" disabled>Deshacer</button>
+      <button type="button" class="qdluz" data-d="orbe"><span class="qdhalo"><i></i><i></i></span><img src="${im('cristal/burbuja-' + tono)}" alt=""><span class="qdico"></span></button>
+      <button type="button" class="qdb listo" data-d="listo">Listo</button>
+    </div>
+    <p class="qdpie"><span class="qdest" role="status"></span><span class="qdt"></span></p>`;
+  if (hoja && fila) { p.classList.add('enhoja'); fila.after(p); }
+  else { document.body.append(p); document.documentElement.classList.add('qdictando'); }
+  p.addEventListener('pointerdown', ev => ev.preventDefault());
+  p.addEventListener('click', ev => {
+    ev.stopPropagation(); const b = ev.target.closest('[data-d]'); if (!b || !dic) return; vib();
+    const a = b.dataset.d;
+    if (a === 'listo') Voice.stop();
+    else if (a === 'deshacer') deshacer();
+    else if (dic.est === 'teclado') { try { dic.ta.blur(); dic.ta.focus(); } catch (e) {} }
+    else if (dic.est === 'pausa' || dic.est === 'error') { dic.vacio = Date.now(); escucha(); }
+    else pausa();
+  });
+  return p;
+}
+function estado(est, aviso){
+  const d = dic; if (!d) return; const p = d.p; d.est = est; p.dataset.est = est;
+  p.querySelector('.qdest').textContent = ESTADOS[est]; p.querySelector('.qdaviso').textContent = aviso || '';
+  const orbe = p.querySelector('.qdluz'), parado = est === 'pausa' || est === 'error', icono = est === 'teclado' || parado ? 'mic' : 'pausa';
+  p.querySelector('.qdico').innerHTML = icono === 'mic' ? ic('mic') : '<i class="qdpausa"></i>';
+  orbe.setAttribute('aria-label', est === 'teclado' ? 'Abrir el teclado' : parado ? 'Seguir dictando' : 'Pausar');
+  d.btn.classList.toggle('on', !parado && est !== 'teclado'); d.btn.setAttribute('aria-pressed', String(!parado && est !== 'teclado'));
+  d.btn.setAttribute('aria-label', 'Cerrar el dictado');
+  if (parado || est === 'teclado') apagaOnda(); else enciendeOnda();
+  coloca();
+}
+// con el teclado abierto, el panel se queda encima de él
+function coloca(){
+  const d = dic, v = window.visualViewport; if (!d || !v || d.p.classList.contains('enhoja')) return;
+  d.p.style.setProperty('--kb', Math.max(0, innerHeight - v.height - v.offsetTop) + 'px');
+  if (isDesk() && d.ta.id === 'nBody') { const r = $('#sNote').getBoundingClientRect(); d.p.style.left = r.left + 'px'; d.p.style.right = (innerWidth - r.right) + 'px'; d.p.style.bottom = '32px'; }   // centrado bajo la nota
+}
+/* la onda: en el ordenador mide la voz de verdad; en el móvil se mueve al ritmo de lo que va entendiendo */
+function enciendeOnda(){
+  const d = dic; if (!d || d.reloj) return;
+  d.reloj = setInterval(tic, 70);
+  if (conOnda && navigator.mediaDevices && window.AudioContext) {
+    const mio = d.pide = {};
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(st => {
+      if (dic !== d || d.pide !== mio) { st.getTracks().forEach(t => t.stop()); return; }
+      const cx = new AudioContext(), an = cx.createAnalyser(); an.fftSize = 512; cx.createMediaStreamSource(st).connect(an);
+      d.audio = { st, cx, an, buf: new Uint8Array(an.fftSize) };
+    }).catch(() => {});
+  }
+}
+function apagaOnda(){
+  const d = dic; if (!d) return;
+  clearInterval(d.reloj); d.reloj = 0; d.pide = null;
+  if (d.audio) { d.audio.st.getTracks().forEach(t => t.stop()); d.audio.cx.close(); d.audio = null; }
+  d.niv.fill(0); d.golpe = 0; dibuja(0);
+}
+function dibuja(v){
+  const d = dic, n = d.barras.length, m = (n - 1) / 2;
+  d.niv.unshift(v); d.niv.length = m + 1;
+  // sale del centro hacia los lados
+  for (let i = 0; i < n; i++) { const k = Math.abs(i - m), x = (d.niv[k] || 0) * (1 - k / (m + 6)); d.barras[i].style.transform = `scaleY(${(.1 + .9 * x).toFixed(3)})`; }
+  d.p.style.setProperty('--v', v.toFixed(3));
+}
+function tic(){
+  const d = dic; if (!d) return;
+  if (!d.ta.isConnected || (d.nota && Editor.id !== d.nota)) { Voice.stop(); return; }
+  let v;
+  if (d.audio) { const a = d.audio; a.an.getByteTimeDomainData(a.buf); let s = 0; for (const x of a.buf) s += (x - 128) * (x - 128); v = Math.min(1, Math.sqrt(s / a.buf.length) / 34); }
+  else { d.golpe *= .9; v = d.est === 'prep' ? 0 : Math.min(1, d.golpe * (.45 + .55 * Math.random()) + .06 * Math.random()); }
+  dibuja(v);
+  const t = Math.floor((d.ms + Date.now() - d.desde) / 1000);
+  d.p.querySelector('.qdt').textContent = Math.floor(t / 60) + ':' + String(t % 60).padStart(2, '0');
+}
+function pon(valor, cursor){
+  const d = dic; d.ultimo = d.ta.value = valor; try { d.ta.setSelectionRange(cursor, cursor); } catch (e) {}
+  d.ta.dispatchEvent(new Event('input', { bubbles: true })); if (d.after) d.after();
+  d.p.querySelector('[data-d="deshacer"]').disabled = valor === d.base;
+  // que lo último dicho no quede tapado por el panel
+  const sc = d.ta.id === 'nBody' && $('#nScroll');
+  if (sc && !d.resto.trim()) { const sobra = d.ta.getBoundingClientRect().bottom - d.p.getBoundingClientRect().top + 12; if (sobra > 0) sc.scrollTop += sobra; }
+}
+function deshacer(){
+  const d = dic; if (!d || d.ta.value !== d.ultimo) return;
+  const sigue = Voice.rec; if (sigue) { Voice.rec = null; try { sigue.abort(); } catch (e) {} }
+  clearTimeout(Voice.wd);
+  d.gen++;   // lo que llegue tarde ya no cuenta
+  d.hecho = d.antes; pon(d.base, d.antes.length);
+  pausa();
+}
+function suelta(){ const r = Voice.rec; Voice.rec = null; clearTimeout(Voice.wd); if (r) { try { r.stop(); } catch (e) {} } }
+function para(est, aviso){ const d = dic; if (!d) return; if (!d.parado) d.ms += Date.now() - d.desde; d.parado = true; suelta(); estado(est, aviso); }
+const pausa = aviso => para('pausa', aviso);
+function alTeclado(){
+  if (!dic) return; suelta();
+  estado('teclado', esIOS ? 'Toca el micrófono del teclado y habla' : 'Aquí no se puede dictar con este botón: usa el dictado del teclado');
+  try { dic.ta.focus({ preventScroll: true }); } catch (e) {}
+}
+// Un tramo de reconocimiento. El navegador los corta solo; lo ya escrito queda en `dic.hecho`.
+function escucha(){
+  const d = dic; if (!d) return;
+  if (d.ta.value !== d.ultimo) { d.antes = d.hecho = d.ta.value; d.base = d.ultimo = d.ta.value; d.resto = ''; }   // lo han cambiado a mano durante la pausa
+  if (d.parado) { d.desde = Date.now(); d.parado = false; }
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition, fallos = lsG(K_DICT, { n: 0, t: 0 });
+  if (!SR || (esIOS && fallos.n >= 2 && Date.now() - fallos.t < 7 * 864e5)) { alTeclado(); return; }
+  let rec; try { rec = new SR(); } catch (e) { alTeclado(); return; }
+  rec.lang = 'es-ES'; rec.continuous = !esIOS; rec.interimResults = true; rec.maxAlternatives = 1;
+  const desde = d.hecho, sep = desde && !/\s$/.test(desde) ? ' ' : '', gen = d.gen;
+  let texto = false;
+  const mia = () => Voice.rec === rec;
+  const corta = fn => { if (!mia()) return; Voice.rec = null; try { rec.abort(); } catch (e) {} fn(); };
+  const espera = (ms, fn) => { clearTimeout(Voice.wd); Voice.wd = setTimeout(() => corta(fn), ms); };
+  const falla = () => { if (esIOS) lsS(K_DICT, { n: fallos.n + 1, t: Date.now() }); alTeclado(); };
+  const nadie = () => esIOS ? falla() : pausa('No te oigo');
+  rec.onstart = rec.onaudiostart = () => { if (!mia() || texto) return; if (d.est === 'prep') estado('on'); espera(esIOS ? 8000 : 30000, nadie); };
+  rec.onspeechstart = () => { if (!mia()) return; d.golpe = .7; if (!texto) { estado('oye'); espera(esIOS ? 10000 : 30000, nadie); } };
+  rec.onresult = ev => {
+    // tras «Listo» aún puede llegar la última palabra: se escribe si nadie ha tocado el texto
+    if (Voice.rec && !mia()) return;
+    if (d.gen !== gen) return;
+    if (d.ta.value !== d.ultimo || (d.nota && Editor.id !== d.nota)) { if (mia()) Voice.stop(); return; }
+    let dicho = Voice.join(ev.results); if (!dicho) return;
+    if (!texto) { texto = true; clearTimeout(Voice.wd); if (esIOS && fallos.n) lsS(K_DICT, { n: 0, t: 0 }); }
+    if (!desde.trim() || /[.!?\n]\s*$/.test(desde)) dicho = dicho.charAt(0).toUpperCase() + dicho.slice(1);
+    d.hecho = desde + sep + dicho; d.vacio = Date.now(); d.golpe = 1;
+    if (mia() && d.est !== 'oye') estado('oye');
+    const escribe = valor => { if (dic === d) pon(valor, d.hecho.length); else { d.ta.value = d.ultimo = valor; d.ta.dispatchEvent(new Event('input', { bubbles: true })); if (d.after) d.after(); } };
+    escribe(d.hecho + d.resto);
+  };
+  rec.onerror = ev => {
+    if (!mia()) return; const e = ev && ev.error;
+    if (e === 'aborted' && texto) return;
+    if (e === 'no-speech') { if (esIOS) { Voice.rec = null; clearTimeout(Voice.wd); falla(); } return; }   // en el ordenador, onend vuelve a encenderlo
+    Voice.rec = null; clearTimeout(Voice.wd);
+    if (esIOS) falla();
+    else if (e === 'not-allowed') para('error', 'El micrófono está bloqueado para esta web. Actívalo en el candado de la dirección');
+    else if (e === 'network') pausa('Para dictar hace falta internet');
+    else if (e !== 'aborted') alTeclado();
+    else pausa();
+  };
+  rec.onend = () => {
+    if (!mia()) return; Voice.rec = null; clearTimeout(Voice.wd);
+    if (esIOS) { if (texto) pausa(); else falla(); }
+    else if (Date.now() - d.vacio < 30000) setTimeout(() => { if (dic === d && !Voice.rec && d.gen === gen && (d.est === 'on' || d.est === 'oye')) escucha(); }, 150);
+    else pausa();
+  };
+  Voice.rec = rec;
+  if (d.est !== 'on' && d.est !== 'oye') estado('prep');
+  espera(30000, alTeclado);   // tiempo de sobra para contestar al permiso del micrófono
+  try { rec.start(); } catch (e) { Voice.rec = null; clearTimeout(Voice.wd); falla(); }
+}
+function cierraPanel(){
+  const d = dic; if (!d) return; apagaOnda(); dic = null;
+  d.ta.removeEventListener('focus', d.foco); d.ta.removeEventListener('input', d.tecla);
+  document.documentElement.classList.remove('qdictando');
+  d.btn.classList.remove('on'); d.btn.setAttribute('aria-label', 'Dictar'); d.btn.setAttribute('aria-pressed', 'false');
+  if (window.visualViewport) { visualViewport.removeEventListener('resize', coloca); visualViewport.removeEventListener('scroll', coloca); }
+  d.p.classList.add('fuera'); setTimeout(() => d.p.remove(), 260);
+}
+Voice.toggle = function(ta, btn, after){ if (dic) { ta.blur(); this.stop(); } else this.start(ta, btn, after); };
+Voice.stop = function(){ suelta(); cierraPanel(); };
+Voice.start = function(ta, btn, after){
+  this.stop();
+  const base = ta.value, sel = ta.selectionStart == null ? base.length : ta.selectionStart, antes = base.slice(0, sel);
+  ta.blur();   // sin teclado mientras se habla
+  const p = panelDictado(btn);
+  dic = { ta, btn, after, p, base, antes, hecho: antes, resto: base.slice(sel), ultimo: base, gen: 0, est: '', nota: ta.id === 'nBody' ? Editor.id : null,
+    ms: 0, desde: Date.now(), vacio: Date.now(), parado: false, golpe: 0, niv: [], barras: p.querySelectorAll('.qdonda i'), reloj: 0, audio: null };
+  dic.foco = () => { const mio = dic; setTimeout(() => { if (dic === mio && mio.est !== 'teclado' && document.activeElement === ta) this.stop(); }, 0); };   // si se pone a escribir, el dictado se aparta
+  dic.tecla = () => { if (dic && dic.est === 'teclado') this.stop(); };   // ya está escribiendo con el teclado
+  ta.addEventListener('focus', dic.foco); ta.addEventListener('input', dic.tecla);
+  if (window.visualViewport) { visualViewport.addEventListener('resize', coloca); visualViewport.addEventListener('scroll', coloca); }
+  vib(); estado('prep'); escucha();
+};
+nMic.removeAttribute('data-ic'); nMic.innerHTML = ic('mic');   // sin data-ic, o el motor le pone otro micrófono al arrancar
+
 /* ---------- enganches con el motor ---------- */
 mqDesk.addEventListener && mqDesk.addEventListener('change', () => { if (devPref() === 'auto') { side.__h = ''; nav.__h = ''; draw('fade'); } });
 V3 = {
-  render(){ if (!oldOn) refresh(); else { drawNav(); drawSide(); } },
+  render(){ if (!oldOn) refresh(); else { drawNav(); drawSide(); pintaNota(); } },
   folderClosed(){ if (oldOn) closeOld(); },
   noteClosed(){ if (oldOn && oldNote) { setTimeout(() => { if (Editor.id) return; closeFolder(); }, 10); } },
   isOld: () => oldOn,
