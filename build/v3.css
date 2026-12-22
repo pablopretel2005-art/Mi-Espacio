@@ -367,6 +367,68 @@ html.qdesk,html.qdesk body{background:#000!important}
 .qord.lifted .qasa{cursor:grabbing}
 .qd .qchips{margin:0 -14px;padding-left:14px;padding-right:14px}
 
+/* calendario del Inicio: cápsula, tubos de luz y abanico (sin filtros, para que el iPhone no sufra) */
+.qk,.qkm{--lz:255,176,0;--nu:255,226,120;
+  --vid:linear-gradient(180deg,rgba(120,120,124,.5),rgba(38,38,41,.72) 42%,rgba(84,84,88,.5));
+  --vin:inset 0 1.5px 1px rgba(255,255,255,.3),inset 0 -1.5px 2px rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.1),inset 0 8px 14px -2px rgba(0,0,0,.4),0 10px 18px -10px rgba(0,0,0,.8);
+  --len:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08) 55%,rgba(255,255,255,.2));
+  --lin:inset 0 1.5px 1px rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.18),0 6px 14px -4px rgba(0,0,0,.6);--qkb:#d0d0d4;--bri:.45}
+html.light .qk,html.light .qkm{--lz:255,190,0;--nu:255,226,110;
+  --vid:linear-gradient(180deg,rgba(255,255,255,.72),rgba(208,214,221,.55) 42%,rgba(255,255,255,.7));
+  --vin:inset 0 1.5px 1px #fff,inset 0 -2px 3px rgba(255,255,255,.95),inset 0 0 0 1px rgba(160,168,180,.32),inset 0 7px 12px -2px rgba(110,120,138,.17),0 10px 18px -10px rgba(70,70,85,.32);
+  --len:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.5) 55%,rgba(255,255,255,.86));
+  --lin:inset 0 1.5px 1px #fff,inset 0 0 0 1px rgba(255,255,255,.95),0 6px 14px -4px rgba(80,70,40,.32),0 0 0 .5px rgba(120,120,130,.25);--qkb:#4b4b50;--bri:1}
+.qk{border-radius:34px;padding:16px 18px 14px;overflow:hidden}
+.qkc{display:flex;width:100%;justify-content:space-between;align-items:baseline;margin-bottom:12px;font-size:14px;color:var(--qsub)!important}
+.qkc b{font-size:17px;font-weight:500;letter-spacing:-.4px;color:var(--qtext)}
+.qkl{min-height:114px;margin-top:10px}
+.qkf{display:flex;align-items:center;gap:10px;width:100%;height:38px;font-size:14.5px;text-align:left}
+.qkf img{width:26px;height:26px;object-fit:contain;flex:none}
+.qkf .h{color:var(--qsub);font-size:13.5px;font-variant-numeric:tabular-nums}
+.qkf.mas{color:var(--qsub)!important}.qkf.he{opacity:.45}.qkf.he .qg{text-decoration:line-through}
+/* cápsula */
+.qkp{height:78px;border-radius:39px;background:var(--vid);box-shadow:var(--vin);padding:5px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.qkr{position:relative;height:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.qkr>i{position:absolute;left:0;width:14.2857%;transform:translateX(calc(var(--i)*100%))}
+.qkr>.luz{top:-30%;height:160%;transition:transform .55s var(--qe)}
+.qkr>.luz::before{content:"";position:absolute;inset:0 -85%;background:radial-gradient(closest-side,rgba(var(--lz),.95),rgba(var(--lz),.45) 45%,rgba(var(--lz),0))}
+.qkr>.len{top:0;height:100%;border-radius:30px;background:var(--len);box-shadow:var(--lin);transition:transform .5s cubic-bezier(.34,1.4,.64,1)}
+.qkr button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12.5px}
+.qkr b{font-size:18px;font-weight:500;letter-spacing:-.6px;line-height:1.2}
+.qkr .pt{display:flex;gap:3px;height:5px}.qkr .pt i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.55}
+/* tubos de luz */
+.qkt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.qkt button{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px;color:var(--qsub)!important;padding-top:5px}
+.qkt .tb{position:relative;width:32px;height:108px;border-radius:16px;background:var(--vid);box-shadow:var(--vin);overflow:hidden;transition:transform .4s var(--qs)}
+.qkt .tb i{position:absolute;inset:3px;border-radius:13px;background:linear-gradient(180deg,rgb(var(--nu)),rgb(var(--lz)));opacity:min(1,calc(var(--f)*9));transform:translateY(calc(100% - var(--f)*100%));transition:transform .6s var(--qe)}
+.qkt .tb i::before{content:"";position:absolute;left:3px;right:3px;top:2px;height:7px;border-radius:50%;background:rgba(255,255,255,.6)}
+.qkt .tb::after{content:"";position:absolute;left:6px;top:9px;bottom:14px;width:5px;border-radius:5px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.12));opacity:var(--bri)}
+.qkt b{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:500;letter-spacing:-.4px;color:var(--qtext)}
+.qkt .on{color:var(--qtext)!important;font-weight:500}.qkt .on .tb{transform:translateY(-4px)}.qkt .on b{background:var(--len);box-shadow:var(--lin)}
+/* abanico */
+.qka{display:flex;gap:6px;height:204px;margin-bottom:4px}
+.qka .ho{position:relative;flex:1 1 0;min-width:0;border-radius:23px;background:var(--vid);box-shadow:var(--vin);overflow:hidden;transition:flex-grow .5s var(--qe)}
+.qka .ho.on{flex-grow:5}
+.qka .luz{position:absolute;left:-20%;right:-20%;bottom:-34%;height:88%;background:radial-gradient(closest-side,rgba(var(--lz),.95),rgba(var(--lz),.35) 55%,rgba(var(--lz),0));opacity:var(--f)}
+.qka .to{position:absolute;inset:0;width:100%;font-size:12.5px;color:var(--qkb)!important}
+.qka .to span,.qka .to b{position:absolute;left:0;width:100%;max-width:46px;text-align:center}
+.qka .to span{top:14px}.qka .to b{top:30px;font-size:19px;font-weight:500;letter-spacing:-.7px;color:var(--qtext)}
+.qka .de{position:absolute;left:12px;right:8px;top:60px;opacity:0;pointer-events:none;transition:opacity .16s}
+.qka .on .de{opacity:1;pointer-events:auto;transition:opacity .3s .16s}
+.qka .qkf{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;align-content:center;height:44px;font-size:13.5px;line-height:1.2}
+.qka .qkf img{display:none}.qka .qkf .h{font-size:12.5px;color:var(--qkb)}.qka .qkf .h:empty{display:none}
+.qka .qkf.mas{color:var(--qkb)!important}
+/* elegir la forma */
+.qkm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.qkm>button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 2px;border-radius:20px;font-size:12.5px;font-weight:500;color:var(--qsub)!important;letter-spacing:-.2px}
+.qkm>.on{background:var(--qrow);color:var(--qtext)!important;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.qkm .mi{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;width:58px;height:40px;overflow:hidden}
+.qkm .ahora{height:28px;border-radius:11px;background:var(--qinv)}.qkm .ahora i{width:7px;height:7px;border-radius:50%;background:var(--qinvs)}.qkm .ahora i:nth-child(2){width:13px;height:13px;background:var(--qinvt)}
+.qkm .capsula{height:28px;border-radius:14px;background:radial-gradient(circle at 36% 50%,rgba(var(--lz),.95),rgba(var(--lz),0) 46%),var(--vid);box-shadow:var(--vin)}.qkm .capsula i{position:absolute;left:14px;top:3px;width:14px;height:22px;border-radius:8px;background:var(--len);box-shadow:var(--lin)}
+.qkm .tubos i,.qkm .abanico i{height:38px;border-radius:6px;box-shadow:var(--vin)}
+.qkm .tubos i{width:10px;background:linear-gradient(0deg,rgb(var(--lz)) var(--l,60%),transparent 0),var(--vid)}.qkm .tubos i:nth-child(2){--l:95%}.qkm .tubos i:nth-child(3){--l:35%}.qkm .tubos i:nth-child(4){--l:0%}
+.qkm .abanico i{width:8px;background:radial-gradient(circle at 50% 110%,rgba(var(--lz),.95),rgba(var(--lz),0) 60%),var(--vid)}.qkm .abanico i:first-child{width:22px}
+
 /* ruleta: la luz va dibujada (sin filtros, para que el iPhone no sufra) dentro del aro de cristal */
 @property --a{syntax:"<angle>";inherits:true;initial-value:0deg}
 .qrul{--s:132px;--luz:255,176,0;--nuc:255,226,120;position:relative;display:grid;place-items:center;width:var(--s);height:var(--s);flex:none}
@@ -385,7 +447,9 @@ html.light .qluz{mix-blend-mode:normal}
 .qnum b{display:block;font-size:calc(var(--s)*.27);font-weight:500;letter-spacing:-.05em;font-variant-numeric:tabular-nums}
 .qnum.lar b{font-size:calc(var(--s)*.18)}
 .qnum small{display:block;margin-top:4px;font-size:12.5px;color:var(--qsub)}
-.enc .qluz,.enc .qhalo{animation:qluz 1.3s var(--qe) both}
+.enc .qluz{animation:qluz 1.3s var(--qe) both}
+.enc .qhalo{animation:qhalo 1.3s var(--qe) both}
+@keyframes qhalo{from{opacity:0}}
 @keyframes qluz{from{--a:0deg;opacity:0}}
 .qhn2{display:block;margin-top:3px;font-size:21px;font-weight:500;letter-spacing:-.6px;line-height:1.15;overflow-wrap:anywhere}
 .qdd2{width:46px;flex:none;text-align:center;line-height:1}
@@ -455,25 +519,23 @@ html.qdictando #app .nbody{min-height:0}
 html.qdictando #app #sNote #nScroll{padding-bottom:300px}
 html.qdictando #app #sNote #nDone{display:none}
 @media (prefers-reduced-motion:reduce){.qdict,.qdhalo i{animation:none}.qdhalo{transform:none}}
-/* ordenador: las notas del mismo sitio, al lado */
-#nLista{display:none}
+/* la nota abierta: en el móvil ocupa la pantalla; en el ordenador es una hoja sobre lo que estabas viendo */
 .qdesk #nDone{display:none!important}
-.qdesk #qold.nota #app #sFolder{visibility:hidden}
+#qold.nota{bottom:0}
+#qold.nota #app #sFolder,#qold.nota #app #sHome{visibility:hidden}
+#qold.nota #app #sNote,#qold.nota::before,#qold.nota .qbg,#qold.nota .qbv{transition:none}
+#qold.nota.cerrando{pointer-events:none}
+#qold.nota.cerrando #app #sNote{transform:none!important;opacity:1!important;visibility:visible!important}
+.qd #qold.nota{background:rgba(0,0,0,.36)}
+.qd #qold.nota::before,.qd #qold.nota .qbg,.qd #qold.nota .qbv{display:none}
+.qd #qold.nota>#app{inset:28px max(32px,calc((100% - 780px)/2));background:var(--qpage);border-radius:30px;overflow:hidden;box-shadow:0 30px 80px rgba(0,0,0,.35),inset 0 0 0 1px var(--qcardb)}
 .qdesk #qold.nota #app #sNote{left:0;--pl:max(28px,calc((100% - 700px)/2));--pr:max(28px,calc((100% - 700px)/2))}
-@media (min-width:1100px){
-  .qdesk #qold.nota #nLista{position:absolute;left:0;top:0;bottom:0;width:288px;display:flex;flex-direction:column;border-radius:34px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb);padding:16px 12px 0}
-  .qdesk #qold.nota #app #sNote{left:300px}
-}
-.nlh{display:flex;align-items:center;gap:10px;padding:0 4px 12px 6px}
-.nlh img{width:32px;height:32px;object-fit:contain;flex:none}
-.nlh b{flex:1;min-width:0;font-size:17px;font-weight:500}
-.nlh .qrb{width:40px;height:40px;background:var(--qrow)}
-.nll{flex:1;min-height:0;overflow-y:auto;scrollbar-width:none;display:flex;flex-direction:column;gap:4px;padding-bottom:16px}
-.nli{display:block;width:100%;flex:none;text-align:left;padding:11px 14px;border-radius:18px;color:var(--qtext)}
-.nli b{display:block;font-size:15px;font-weight:500}
-.nli span{display:block;margin-top:3px;font-size:13px;color:var(--qsub)}
-.nli.on{background:var(--qrow)}
-@media (hover:hover){.nli:not(.on):hover{background:var(--qinner)}}
+
+/* ---------- mantener pulsado y arrastrar ---------- */
+.q [data-ord],.q .qsqs-grid>.qsq{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+.q [data-ord] img,.q .qsq img{-webkit-user-drag:none;-webkit-touch-callout:none}
+.q .qdrag{position:relative;z-index:20;transition:none!important;cursor:grabbing;filter:drop-shadow(0 16px 24px rgba(0,0,0,.24))}
+html.qarrastra,html.qarrastra *{cursor:grabbing!important;-webkit-user-select:none!important;user-select:none!important}
 
 /* ---------- lista de notas en el móvil: carpetas bajas, para que las notas se vean sin bajar ---------- */
 .q:not(.qd) .qfn>button{display:grid;grid-template-columns:36px minmax(0,1fr);grid-template-rows:auto auto;align-content:center;align-items:center;column-gap:9px;min-height:72px;padding:11px 28px 11px 11px;text-align:left;border-radius:22px;aspect-ratio:auto}
@@ -485,3 +547,9 @@ html.qdictando #app #sNote #nDone{display:none}
 .q:not(.qd) .qfn>button.qadd>.qs13{align-self:center;margin:0}
 .qlf{margin:14px 6px 8px}
 .qd .qrb-n{display:none}
+/* ---------- archivos PDF (build/archivos.js) y el sitio del lector dentro del marco ---------- */
+.qrow.qarow{padding:0;gap:0}
+.qabtn{display:flex;align-items:center;gap:12px;flex:1;min-width:0;text-align:left;padding:13px 4px 13px 14px;border-radius:18px}
+.qarow .qmore{width:44px;height:44px;margin:0 4px 0 0;align-self:center}
+#qf{--lec-bot:calc(80px + max(env(safe-area-inset-bottom,0px) - 14px,0px))}
+html.qdesk #qf{--lec-bot:0px}

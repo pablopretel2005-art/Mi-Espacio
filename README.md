@@ -6,6 +6,8 @@ App personal de notas, textos para copiar, listas, finanzas, hábitos, Universid
 |---|---|
 | `index.html` | La app entera. Es lo que publica GitHub Pages. |
 | `Codigo.gs` | El servidor. Va pegado dentro de la hoja de Google (Apps Script). GitHub Pages no lo usa: aquí está como copia de referencia. |
+| `appsscript.json` | Los permisos del servidor. También va pegado en Apps Script. |
+| `lector/` | El lector de PDF. Se carga solo al abrir uno. |
 | `sw.js` | Permite abrir la app sin conexión. Guarda solo la app, nunca tus datos. |
 | `manifest.webmanifest`, `icon-180.png`, `icon-512.png` | Nombre e icono al añadirla a la pantalla de inicio. |
 
@@ -39,6 +41,19 @@ App personal de notas, textos para copiar, listas, finanzas, hábitos, Universid
   - **No uses «Nueva implementación»**: cambia la dirección `/exec` y deja de funcionar la app y los atajos de Siri hasta que pongas la dirección nueva en todos sitios.
 - No edites la pestaña «datos» a mano. Para meter cosas desde la hoja, usa la pestaña «añadir».
 
+## Guardar los PDF en Google Drive (una sola vez)
+
+La app solo puede ver los archivos que sube ella, no el resto del Drive.
+
+1. Abre tu hoja y ve a **Extensiones → Apps Script**.
+2. A la izquierda, junto a **Servicios**, pulsa **+**, elige **Google Drive API** y pulsa **Añadir**.
+3. En la rueda de la izquierda (**Configuración del proyecto**) marca **Mostrar el archivo de manifiesto «appsscript.json» en el editor**.
+4. Vuelve al editor. En `Código.gs` borra todo y pega el `Codigo.gs` nuevo. En `appsscript.json` borra todo y pega el de aquí. Guarda los dos.
+5. Recarga la hoja y pulsa **Mi espacio → 5. Conectar Google Drive**. Google pedirá permiso: acéptalo, y pulsa el botón otra vez si no sale el aviso de que está conectado.
+6. Solo cuando salga ese aviso: en Apps Script, **Implementar → Gestionar implementaciones → lápiz → Versión: Nueva versión → Implementar**.
+
+Los PDF van a la carpeta «Mi espacio» de tu Drive. Puedes moverla o cambiarle el nombre.
+
 ## Usarlo
 
 - En cada dispositivo abre la app y escribe la contraseña. Se queda conectado hasta que pulses **Configuración → Salir de este dispositivo** o pasen 60 días sin usarlo.
@@ -49,7 +64,7 @@ App personal de notas, textos para copiar, listas, finanzas, hábitos, Universid
 
 ## Menú de la hoja
 
-- 1. Preparar la hoja · 2. Contraseña · 3. Conectar Google Calendar · 4. Preparar la pestaña «añadir»
+- 1. Preparar la hoja · 2. Contraseña · 3. Conectar Google Calendar · 4. Preparar la pestaña «añadir» · 5. Conectar Google Drive
 - Pasar ahora lo de «añadir» a la app
 - Ver dispositivos conectados
 - Cerrar todas las sesiones (por ejemplo, si pierdes el móvil)
