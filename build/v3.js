@@ -408,6 +408,7 @@ function inicio(){
     ? `<div class="qhead" style="padding-top:6px"><div><div class="qdd" style="font-size:19px">${fecha}</div></div><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${ic(wzEdit ? 'check' : 'grid')}${wzEdit ? 'Listo' : 'Ordenar widgets'}</button></div>`
     : `<div class="qhead"><div><div class="qdd">${fecha}</div><h1>Mi espacio</h1></div><button type="button" class="qpp qp" data-tab="ajustes" aria-label="Ajustes"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""></button></div>`;
   if (S.banner) h += '';
+  if (wzEdit && cf.on.includes('semana')) h += `<div style="margin-bottom:26px">${calElige()}</div>`;
   h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div ${w ? `data-ord="${esc(k)}" data-ot="w"` : ''} class="w ${k === 'bandeja' || k.startsWith('sec:') ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k] || 'Sección')} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
   if (wzEdit) {
     h += `<div class="qs13" style="padding:12px 6px 0">Mantén pulsado y arrastra para cambiar el orden.</div>`;
@@ -447,8 +448,54 @@ function examList(max = 6, subj = '', desde = 0){
   return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">${subj ? 'Exámenes y entregas' : desde ? 'Después' : 'Cuánto queda'}</span><span>${subj || desde ? l.length : x.list.length || ''}</span></div><div class="qrows">${l.length ? l.map(([ev, i]) => { const dd = exDias(ev); return `<button type="button" class="qrow qp" data-ex="${i}"><span class="qdd2"><b>${dd ? dd : 'Hoy'}</b>${dd ? `<small>${dd === 1 ? 'día' : 'días'}</small>` : ''}</span><span class="qg"><span class="qt15 q2l">${esc(subj ? exTit(ev) : exNom(ev))}</span><span class="qs13" style="display:block">${exTipo(ev)} · ${exFecha(ev)}</span></span>${ic('right')}</button>`; }).join('') : `<div class="qs13" style="padding:4px 8px 8px">${x.ok ? 'No hay nada próximo en tu calendario «Universidad».' : 'Buscando tu calendario de Google… Si no aparece, elige cuál es desde ··· arriba.'}</div>`}</div></div>`;
 }
 function clasesHoy(){ const now = new Date(), dow = ((now.getDay() + 6) % 7) + 1, hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`; const cl = allClasses(cuatNow()).filter(e => e.dow === dow).sort((a, b) => a.hs.localeCompare(b.hs)); return { cl, nx: cl.find(e => e.he > hm), hm }; }
+/* ---------- calendario del Inicio: cuatro formas ---------- */
+const K_CAL = 'miespacio.calendario.v1', CALS = [['ahora', 'De siempre'], ['capsula', 'Cápsula'], ['tubos', 'Tubos'], ['abanico', 'Abanico']];
+const calForma = () => { const k = lsG(K_CAL, 'ahora'); return CALS.some(c => c[0] === k) ? k : 'ahora'; };
+// Lo que toca un día: exámenes, clases y recordatorios. Hoy arrastra lo pendiente de días anteriores, como en «Hoy».
+function calDia(s, hoy){
+  const d = new Date(s + 'T12:00'), dow = d.getDay();
+  const exs = ((examenes() || {}).list || []).map((ev, i) => ({ ev, i })).filter(x => evDay0(x.ev) <= s && s <= evDay1(x.ev));
+  const cls = allClasses(cuatNow(d)).filter(e => e.dow === dow).map(e => ({ h: e.hs, a: `data-subj="${esc(e.title.trim())}"`, i: 'birrete', t: e.title }));
+  const rec = rems().filter(e => s === hoy ? remDay(e) <= hoy && (!e.done || ymd(new Date(e.done)) === hoy) : remDay(e) === s).map(e => ({ h: e.hs || '', a: `data-more="${esc(e.id)}"`, i: 'campana', t: e.title || firstLine(e.body), done: !!e.done }));
+  const l = [...exs.map(x => ({ h: '', r: exTipo(x.ev), a: `data-ex="${x.i}"`, i: 'libreta', t: exNom(x.ev) })), ...[...cls, ...rec].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.h || '99').localeCompare(b.h || '99'))];
+  const n = l.filter(x => !x.done).length;
+  return { s, d, l, n, f: [0, .42, .74, 1][Math.min(3, n)], nom: s === hoy ? `Hoy, ${DIA_L[dow].toLowerCase()} ${d.getDate()}` : `${DIA_L[dow]} ${d.getDate()}`, cu: n ? `${n} ${n === 1 ? 'cosa' : 'cosas'}` : l.length ? 'Todo hecho' : 'Libre' };
+}
+const calLista = c => {
+  const mas = c.l.length > 3 ? c.l.length - 2 : 0;
+  return (mas ? c.l.slice(0, 2) : c.l).map(x => `<button type="button" class="qkf ${x.done ? 'he' : ''}" ${x.a}><img src="${im('iconos/' + x.i)}" alt=""><span class="qg qell">${esc(x.t)}</span><span class="h">${esc(x.h || x.r || '')}</span></button>`).join('')
+    + (mas ? `<button type="button" class="qkf mas" data-act="hoy">Y ${mas} más</button>` : '') + (c.l.length ? '' : '<div class="qkf mas">Nada este día</div>');
+};
+function calCristal(k){
+  const hoy = hoyS(), base = new Date(); base.setHours(12, 0, 0, 0);
+  if (k !== 'abanico') base.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+  const dias = Array.from({ length: k === 'abanico' ? 5 : 7 }, (_, i) => { const x = new Date(base); x.setDate(base.getDate() + i); return calDia(ymd(x), hoy); });
+  const i = Math.max(0, dias.findIndex(c => c.s === wzDay), wzDay && dias.some(c => c.s === wzDay) ? 0 : dias.findIndex(c => c.s === hoy)), sel = dias[i];
+  const bot = c => `data-wday="${c.s}" aria-pressed="${c === sel}" aria-label="${esc(c.nom)}: ${c.cu.toLowerCase()}"`, on = c => c === sel ? 'on' : '', dl = c => DIAS[c.d.getDay()];
+  const cuerpo = k === 'capsula'
+    ? `<div class="qkp" style="--i:${i}"><div class="qkr"><i class="luz"></i><i class="len"></i>${dias.map(c => `<button type="button" class="${on(c)}" ${bot(c)}><span>${dl(c)}</span><b>${c.d.getDate()}</b><span class="pt">${'<i></i>'.repeat(Math.min(3, c.n))}</span></button>`).join('')}</div></div>`
+    : k === 'tubos'
+      ? `<div class="qkt">${dias.map(c => `<button type="button" class="${on(c)}" style="--f:${c.f}" ${bot(c)}><span class="tb"><i></i></span><span>${dl(c)}</span><b>${c.d.getDate()}</b></button>`).join('')}</div>`
+      : `<div class="qka">${dias.map(c => `<div class="ho ${on(c)}" style="--f:${c.f}"><i class="luz"></i><button type="button" class="to" ${bot(c)}><span>${dl(c)}</span><b>${c.d.getDate()}</b></button><div class="de" ${c === sel ? '' : 'inert'}>${calLista(c)}</div></div>`).join('')}</div>`;
+  return `<div class="qcard qk" data-cal="${k}"><button type="button" class="qkc qp" data-act="hoy"><b>${sel.nom}</b><span>${sel.cu}</span></button>${cuerpo}${k === 'abanico' ? '' : `<div class="qkl">${calLista(sel)}</div>`}</div>`;
+}
+// Cambiar de día sin volver a dibujar la pantalla: así la luz, los tubos y el abanico se mueven de verdad.
+function calPasa(w, s){
+  if (s === (w.querySelector('[data-wday][aria-pressed=true]') || { dataset: {} }).dataset.wday) return false;
+  wzDay = s;
+  const t = document.createElement('div'); t.innerHTML = calCristal(w.dataset.cal);
+  const n = t.firstChild, q = c => [w.querySelector(c), n.querySelector(c)];
+  const [c1, c2] = q('.qkc'); c1.innerHTML = c2.innerHTML;
+  const bs = n.querySelectorAll('[data-wday]');
+  w.querySelectorAll('[data-wday]').forEach((b, j) => { const m = bs[j]; if (!m) return; b.className = m.className; b.setAttribute('aria-pressed', m.getAttribute('aria-pressed')); const h = b.closest('.ho'); if (h) { h.className = m.closest('.ho').className; h.querySelector('.de').inert = b.getAttribute('aria-pressed') !== 'true'; } });
+  const [p1, p2] = q('.qkp'); if (p1) p1.style.cssText = p2.style.cssText;
+  const [l1, l2] = q('.qkl'); if (l1) { l1.innerHTML = l2.innerHTML; if (l1.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) l1.animate([{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+  return true;
+}
+const calElige = () => `<div class="qcard"><div class="qlbl"><b>Calendario del Inicio</b></div><div class="qkm">${CALS.map(([k, l]) => `<button type="button" class="qp ${calForma() === k ? 'on' : ''}" data-calf="${k}" aria-pressed="${calForma() === k}"><span class="mi ${k}">${k === 'capsula' ? '<i></i>' : '<i></i>'.repeat(k === 'ahora' ? 3 : 4)}</span>${l}</button>`).join('')}</div></div>`;
 function widget(k){
   const hoy = hoyS(), now = new Date();
+  if (k === 'semana' && calForma() !== 'ahora') return calCristal(calForma());
   if (k === 'semana') {
     const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
     const sel = wzDay || hoy, rs = rems(), on = rs.filter(e => sel === hoy ? remDay(e) <= hoy && (!e.done || ymd(new Date(e.done)) === hoy) : remDay(e) === sel).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.hs || '99').localeCompare(b.hs || '99')).slice(0, 3);
@@ -947,6 +994,7 @@ function ajustes(){
   <div class="qcard"><div class="qlbl"><b>Modo</b></div><div class="qseg">${[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']].map(([k, l]) => `<button type="button" class="${tema === k ? 'on' : ''}" data-tema="${k}">${l}</button>`).join('')}</div></div>
   <div class="qcard"><div class="qlbl"><b>Tela de fondo · modo ${dk ? 'oscuro' : 'claro'}</b></div><div class="qtelas">${TELAS.map(([k, l]) => `<button type="button" class="qp ${(dk ? L.telaO : L.telaC) === k ? 'on' : ''}" data-tela="${k}" style="background-image:url(${im('telas/' + k)})"><span>${l}</span></button>`).join('')}</div>
   <div class="qlbl" style="margin-top:14px"><b>Desenfoque</b><span id="qblurv">${L.blur} px</span></div><input type="range" min="0" max="60" step="2" value="${L.blur}" data-blur="1"></div>
+  ${calElige()}
   <div class="qcard"><div class="qlbl"><b>Este aparato es</b></div><div class="qseg">${[['auto', 'Automático'], ['movil', 'Móvil'], ['ordenador', 'Ordenador']].map(([k, l]) => `<button type="button" class="${devPref() === k ? 'on' : ''}" data-dev="${k}">${l}</button>`).join('')}</div><div class="qs13" style="padding:8px 6px 0">${devPref() === 'auto' ? `Ahora se ve como ${isDesk() ? 'ordenador' : 'móvil'}, según el ancho de la pantalla.` : 'Elegido a mano en este aparato.'}</div></div>
   </div><div class="qstack">
   <div class="qcard"><div class="qrows">
@@ -1348,6 +1396,16 @@ function grpOut(id){
 }
 /* FORMULARIOS */
 /*ARCHIVOS*/
+// Cápsula del calendario: la luz sigue al dedo. Lo que empieza aquí no llega a los demás gestos.
+let kp = null;
+root.addEventListener('pointerdown', ev => { const p = ev.target.closest('.qkp'); if (!p || ev.button || wzEdit) return; ev.stopPropagation(); kp = { p, id: ev.pointerId, x: ev.clientX, on: false }; }, true);
+window.addEventListener('pointermove', ev => {
+  if (!kp || ev.pointerId !== kp.id) return;
+  if (!kp.on && Math.abs(ev.clientX - kp.x) < 6) return; kp.on = true;
+  const r = kp.p.getBoundingClientRect(), bs = kp.p.querySelectorAll('[data-wday]'), b = bs[Math.max(0, Math.min(6, Math.floor((ev.clientX - r.left) / r.width * 7)))];
+  if (b && calPasa(kp.p.closest('.qk'), b.dataset.wday)) vib();
+});
+['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, ev => { if (kp && ev.pointerId === kp.id) kp = null; }));
 /* ---------- toques ---------- */
 root.addEventListener('click', ev => {
   const b = ev.target.closest('[data-more],[data-mail],[data-ex],[data-subj],button,[data-wday],rect[data-ym]'); if (!b || !root.contains(b) || (sh && sh.contains(b)) || oldBox.contains(b)) return;
@@ -1374,7 +1432,8 @@ root.addEventListener('click', ev => {
   if (d.split) { vib(); S.folder = cur().id; if ((S.entries.get(d.split) || {}).inc) entryActions(d.split); else openSplitForm(d.split); return; }
   if (d.pay) { vib(); settlePay(cur().id, +d.pay); return; }
   if (d.add) { vib(); oldAdd(d.add); return; }
-  if (d.wday) { wzDay = d.wday; vib(); refresh(); return; }
+  if (d.wday) { const w = b.closest('.qk'); if (w) { if (calPasa(w, d.wday)) vib(); return; } wzDay = d.wday; vib(); refresh(); return; }
+  if (d.calf) { lsS(K_CAL, d.calf); wzDay = ''; vib(); refresh(); return; }
   if (d.todo) { b.classList.toggle('qdn'); const was = !!(S.entries.get(d.todo) || {}).done; vib(was ? [10] : [14, 60, 24]); toggleTodo(d.todo); setTimeout(() => { refresh(); if (!was && !pend().filter(e => remDay(e) <= hoyS()).length) toast('¡Todo hecho por hoy!', 'check'); }, 650); return; }
   if (d.hab) { const [id, k] = d.hab.split(':'); const on = !habitSet(S.entries.get(id) || {}).has(k); b.classList.toggle('on', on); b.classList.toggle('qdn', on); vib(on ? [14, 60, 24] : [10]); toggleHabitDay(id, k); setTimeout(refresh, 450); return; }
   if (d.copy) { vib(); copySnip(d.copy); return; }
