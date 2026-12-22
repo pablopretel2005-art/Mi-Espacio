@@ -1413,6 +1413,68 @@ html.qdesk,html.qdesk body{background:#000!important}
 .qord.lifted .qasa{cursor:grabbing}
 .qd .qchips{margin:0 -14px;padding-left:14px;padding-right:14px}
 
+/* calendario del Inicio: cápsula, tubos de luz y abanico (sin filtros, para que el iPhone no sufra) */
+.qk,.qkm{--lz:255,176,0;--nu:255,226,120;
+  --vid:linear-gradient(180deg,rgba(120,120,124,.5),rgba(38,38,41,.72) 42%,rgba(84,84,88,.5));
+  --vin:inset 0 1.5px 1px rgba(255,255,255,.3),inset 0 -1.5px 2px rgba(255,255,255,.12),inset 0 0 0 1px rgba(255,255,255,.1),inset 0 8px 14px -2px rgba(0,0,0,.4),0 10px 18px -10px rgba(0,0,0,.8);
+  --len:linear-gradient(180deg,rgba(255,255,255,.34),rgba(255,255,255,.08) 55%,rgba(255,255,255,.2));
+  --lin:inset 0 1.5px 1px rgba(255,255,255,.55),inset 0 0 0 1px rgba(255,255,255,.18),0 6px 14px -4px rgba(0,0,0,.6);--qkb:#d0d0d4;--bri:.45}
+html.light .qk,html.light .qkm{--lz:255,190,0;--nu:255,226,110;
+  --vid:linear-gradient(180deg,rgba(255,255,255,.72),rgba(208,214,221,.55) 42%,rgba(255,255,255,.7));
+  --vin:inset 0 1.5px 1px #fff,inset 0 -2px 3px rgba(255,255,255,.95),inset 0 0 0 1px rgba(160,168,180,.32),inset 0 7px 12px -2px rgba(110,120,138,.17),0 10px 18px -10px rgba(70,70,85,.32);
+  --len:linear-gradient(180deg,rgba(255,255,255,.96),rgba(255,255,255,.5) 55%,rgba(255,255,255,.86));
+  --lin:inset 0 1.5px 1px #fff,inset 0 0 0 1px rgba(255,255,255,.95),0 6px 14px -4px rgba(80,70,40,.32),0 0 0 .5px rgba(120,120,130,.25);--qkb:#4b4b50;--bri:1}
+.qk{border-radius:34px;padding:16px 18px 14px;overflow:hidden}
+.qkc{display:flex;width:100%;justify-content:space-between;align-items:baseline;margin-bottom:12px;font-size:14px;color:var(--qsub)!important}
+.qkc b{font-size:17px;font-weight:500;letter-spacing:-.4px;color:var(--qtext)}
+.qkl{min-height:114px;margin-top:10px}
+.qkf{display:flex;align-items:center;gap:10px;width:100%;height:38px;font-size:14.5px;text-align:left}
+.qkf img{width:26px;height:26px;object-fit:contain;flex:none}
+.qkf .h{color:var(--qsub);font-size:13.5px;font-variant-numeric:tabular-nums}
+.qkf.mas{color:var(--qsub)!important}.qkf.he{opacity:.45}.qkf.he .qg{text-decoration:line-through}
+/* cápsula */
+.qkp{height:78px;border-radius:39px;background:var(--vid);box-shadow:var(--vin);padding:5px;overflow:hidden;touch-action:pan-y;user-select:none;-webkit-user-select:none}
+.qkr{position:relative;height:100%;display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.qkr>i{position:absolute;left:0;width:14.2857%;transform:translateX(calc(var(--i)*100%))}
+.qkr>.luz{top:-30%;height:160%;transition:transform .55s var(--qe)}
+.qkr>.luz::before{content:"";position:absolute;inset:0 -85%;background:radial-gradient(closest-side,rgba(var(--lz),.95),rgba(var(--lz),.45) 45%,rgba(var(--lz),0))}
+.qkr>.len{top:0;height:100%;border-radius:30px;background:var(--len);box-shadow:var(--lin);transition:transform .5s cubic-bezier(.34,1.4,.64,1)}
+.qkr button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12.5px}
+.qkr b{font-size:18px;font-weight:500;letter-spacing:-.6px;line-height:1.2}
+.qkr .pt{display:flex;gap:3px;height:5px}.qkr .pt i{width:5px;height:5px;border-radius:50%;background:currentColor;opacity:.55}
+/* tubos de luz */
+.qkt{display:grid;grid-template-columns:repeat(7,minmax(0,1fr))}
+.qkt button{display:flex;flex-direction:column;align-items:center;gap:7px;font-size:13px;color:var(--qsub)!important;padding-top:5px}
+.qkt .tb{position:relative;width:32px;height:108px;border-radius:16px;background:var(--vid);box-shadow:var(--vin);overflow:hidden;transition:transform .4s var(--qs)}
+.qkt .tb i{position:absolute;inset:3px;border-radius:13px;background:linear-gradient(180deg,rgb(var(--nu)),rgb(var(--lz)));opacity:min(1,calc(var(--f)*9));transform:translateY(calc(100% - var(--f)*100%));transition:transform .6s var(--qe)}
+.qkt .tb i::before{content:"";position:absolute;left:3px;right:3px;top:2px;height:7px;border-radius:50%;background:rgba(255,255,255,.6)}
+.qkt .tb::after{content:"";position:absolute;left:6px;top:9px;bottom:14px;width:5px;border-radius:5px;background:linear-gradient(180deg,rgba(255,255,255,.95),rgba(255,255,255,.12));opacity:var(--bri)}
+.qkt b{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;font-size:16px;font-weight:500;letter-spacing:-.4px;color:var(--qtext)}
+.qkt .on{color:var(--qtext)!important;font-weight:500}.qkt .on .tb{transform:translateY(-4px)}.qkt .on b{background:var(--len);box-shadow:var(--lin)}
+/* abanico */
+.qka{display:flex;gap:6px;height:204px;margin-bottom:4px}
+.qka .ho{position:relative;flex:1 1 0;min-width:0;border-radius:23px;background:var(--vid);box-shadow:var(--vin);overflow:hidden;transition:flex-grow .5s var(--qe)}
+.qka .ho.on{flex-grow:5}
+.qka .luz{position:absolute;left:-20%;right:-20%;bottom:-34%;height:88%;background:radial-gradient(closest-side,rgba(var(--lz),.95),rgba(var(--lz),.35) 55%,rgba(var(--lz),0));opacity:var(--f)}
+.qka .to{position:absolute;inset:0;width:100%;font-size:12.5px;color:var(--qkb)!important}
+.qka .to span,.qka .to b{position:absolute;left:0;width:100%;max-width:46px;text-align:center}
+.qka .to span{top:14px}.qka .to b{top:30px;font-size:19px;font-weight:500;letter-spacing:-.7px;color:var(--qtext)}
+.qka .de{position:absolute;left:12px;right:8px;top:60px;opacity:0;pointer-events:none;transition:opacity .16s}
+.qka .on .de{opacity:1;pointer-events:auto;transition:opacity .3s .16s}
+.qka .qkf{display:grid;grid-template-columns:minmax(0,1fr);gap:1px;align-content:center;height:44px;font-size:13.5px;line-height:1.2}
+.qka .qkf img{display:none}.qka .qkf .h{font-size:12.5px;color:var(--qkb)}.qka .qkf .h:empty{display:none}
+.qka .qkf.mas{color:var(--qkb)!important}
+/* elegir la forma */
+.qkm{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.qkm>button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 2px;border-radius:20px;font-size:12.5px;font-weight:500;color:var(--qsub)!important;letter-spacing:-.2px}
+.qkm>.on{background:var(--qrow);color:var(--qtext)!important;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.qkm .mi{position:relative;display:flex;align-items:center;justify-content:center;gap:4px;width:58px;height:40px;overflow:hidden}
+.qkm .ahora{height:28px;border-radius:11px;background:var(--qinv)}.qkm .ahora i{width:7px;height:7px;border-radius:50%;background:var(--qinvs)}.qkm .ahora i:nth-child(2){width:13px;height:13px;background:var(--qinvt)}
+.qkm .capsula{height:28px;border-radius:14px;background:radial-gradient(circle at 36% 50%,rgba(var(--lz),.95),rgba(var(--lz),0) 46%),var(--vid);box-shadow:var(--vin)}.qkm .capsula i{position:absolute;left:14px;top:3px;width:14px;height:22px;border-radius:8px;background:var(--len);box-shadow:var(--lin)}
+.qkm .tubos i,.qkm .abanico i{height:38px;border-radius:6px;box-shadow:var(--vin)}
+.qkm .tubos i{width:10px;background:linear-gradient(0deg,rgb(var(--lz)) var(--l,60%),transparent 0),var(--vid)}.qkm .tubos i:nth-child(2){--l:95%}.qkm .tubos i:nth-child(3){--l:35%}.qkm .tubos i:nth-child(4){--l:0%}
+.qkm .abanico i{width:8px;background:radial-gradient(circle at 50% 110%,rgba(var(--lz),.95),rgba(var(--lz),0) 60%),var(--vid)}.qkm .abanico i:first-child{width:22px}
+
 /* ruleta: la luz va dibujada (sin filtros, para que el iPhone no sufra) dentro del aro de cristal */
 @property --a{syntax:"<angle>";inherits:true;initial-value:0deg}
 .qrul{--s:132px;--luz:255,176,0;--nuc:255,226,120;position:relative;display:grid;place-items:center;width:var(--s);height:var(--s);flex:none}
@@ -7090,6 +7152,7 @@ function inicio(){
     ? `<div class="qhead" style="padding-top:6px"><div><div class="qdd" style="font-size:19px">${fecha}</div></div><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${ic(wzEdit ? 'check' : 'grid')}${wzEdit ? 'Listo' : 'Ordenar widgets'}</button></div>`
     : `<div class="qhead"><div><div class="qdd">${fecha}</div><h1>Mi espacio</h1></div><button type="button" class="qpp qp" data-tab="ajustes" aria-label="Ajustes"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""></button></div>`;
   if (S.banner) h += '';
+  if (wzEdit && cf.on.includes('semana')) h += `<div style="margin-bottom:26px">${calElige()}</div>`;
   h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div class="w ${k === 'bandeja' || k.startsWith('sec:') ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k] || 'Sección')} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
   if (wzEdit) {
     h += `<button type="button" class="qrow qp" data-act="ordsec" style="margin-top:16px"><span class="qg"><span class="qt15" style="display:block">Ordenar tus secciones</span><span class="qs13" style="display:block">En qué orden salen los cuadrados</span></span>${ic('right')}</button>`;
@@ -7127,8 +7190,54 @@ function examList(max = 6, subj = '', desde = 0){
   return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/calendario')}" alt="">${subj ? 'Exámenes y entregas' : desde ? 'Después' : 'Cuánto queda'}</span><span>${subj || desde ? l.length : x.list.length || ''}</span></div><div class="qrows">${l.length ? l.map(([ev, i]) => { const dd = exDias(ev); return `<button type="button" class="qrow qp" data-ex="${i}"><span class="qdd2"><b>${dd ? dd : 'Hoy'}</b>${dd ? `<small>${dd === 1 ? 'día' : 'días'}</small>` : ''}</span><span class="qg"><span class="qt15 q2l">${esc(subj ? exTit(ev) : exNom(ev))}</span><span class="qs13" style="display:block">${exTipo(ev)} · ${exFecha(ev)}</span></span>${ic('right')}</button>`; }).join('') : `<div class="qs13" style="padding:4px 8px 8px">${x.ok ? 'No hay nada próximo en tu calendario «Universidad».' : 'Buscando tu calendario de Google… Si no aparece, elige cuál es desde ··· arriba.'}</div>`}</div></div>`;
 }
 function clasesHoy(){ const now = new Date(), dow = ((now.getDay() + 6) % 7) + 1, hm = `${pad(now.getHours())}:${pad(now.getMinutes())}`; const cl = allClasses(cuatNow()).filter(e => e.dow === dow).sort((a, b) => a.hs.localeCompare(b.hs)); return { cl, nx: cl.find(e => e.he > hm), hm }; }
+/* ---------- calendario del Inicio: cuatro formas ---------- */
+const K_CAL = 'miespacio.calendario.v1', CALS = [['ahora', 'De siempre'], ['capsula', 'Cápsula'], ['tubos', 'Tubos'], ['abanico', 'Abanico']];
+const calForma = () => { const k = lsG(K_CAL, 'ahora'); return CALS.some(c => c[0] === k) ? k : 'ahora'; };
+// Lo que toca un día: exámenes, clases y recordatorios. Hoy arrastra lo pendiente de días anteriores, como en «Hoy».
+function calDia(s, hoy){
+  const d = new Date(s + 'T12:00'), dow = d.getDay();
+  const exs = ((examenes() || {}).list || []).map((ev, i) => ({ ev, i })).filter(x => evDay0(x.ev) <= s && s <= evDay1(x.ev));
+  const cls = allClasses(cuatNow(d)).filter(e => e.dow === dow).map(e => ({ h: e.hs, a: `data-subj="${esc(e.title.trim())}"`, i: 'birrete', t: e.title }));
+  const rec = rems().filter(e => s === hoy ? remDay(e) <= hoy && (!e.done || ymd(new Date(e.done)) === hoy) : remDay(e) === s).map(e => ({ h: e.hs || '', a: `data-more="${esc(e.id)}"`, i: 'campana', t: e.title || firstLine(e.body), done: !!e.done }));
+  const l = [...exs.map(x => ({ h: '', r: exTipo(x.ev), a: `data-ex="${x.i}"`, i: 'libreta', t: exNom(x.ev) })), ...[...cls, ...rec].sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.h || '99').localeCompare(b.h || '99'))];
+  const n = l.filter(x => !x.done).length;
+  return { s, d, l, n, f: [0, .42, .74, 1][Math.min(3, n)], nom: s === hoy ? `Hoy, ${DIA_L[dow].toLowerCase()} ${d.getDate()}` : `${DIA_L[dow]} ${d.getDate()}`, cu: n ? `${n} ${n === 1 ? 'cosa' : 'cosas'}` : l.length ? 'Todo hecho' : 'Libre' };
+}
+const calLista = c => {
+  const mas = c.l.length > 3 ? c.l.length - 2 : 0;
+  return (mas ? c.l.slice(0, 2) : c.l).map(x => `<button type="button" class="qkf ${x.done ? 'he' : ''}" ${x.a}><img src="${im('iconos/' + x.i)}" alt=""><span class="qg qell">${esc(x.t)}</span><span class="h">${esc(x.h || x.r || '')}</span></button>`).join('')
+    + (mas ? `<button type="button" class="qkf mas" data-act="hoy">Y ${mas} más</button>` : '') + (c.l.length ? '' : '<div class="qkf mas">Nada este día</div>');
+};
+function calCristal(k){
+  const hoy = hoyS(), base = new Date(); base.setHours(12, 0, 0, 0);
+  if (k !== 'abanico') base.setDate(base.getDate() - ((base.getDay() + 6) % 7));
+  const dias = Array.from({ length: k === 'abanico' ? 5 : 7 }, (_, i) => { const x = new Date(base); x.setDate(base.getDate() + i); return calDia(ymd(x), hoy); });
+  const i = Math.max(0, dias.findIndex(c => c.s === wzDay), wzDay && dias.some(c => c.s === wzDay) ? 0 : dias.findIndex(c => c.s === hoy)), sel = dias[i];
+  const bot = c => `data-wday="${c.s}" aria-pressed="${c === sel}" aria-label="${esc(c.nom)}: ${c.cu.toLowerCase()}"`, on = c => c === sel ? 'on' : '', dl = c => DIAS[c.d.getDay()];
+  const cuerpo = k === 'capsula'
+    ? `<div class="qkp" style="--i:${i}"><div class="qkr"><i class="luz"></i><i class="len"></i>${dias.map(c => `<button type="button" class="${on(c)}" ${bot(c)}><span>${dl(c)}</span><b>${c.d.getDate()}</b><span class="pt">${'<i></i>'.repeat(Math.min(3, c.n))}</span></button>`).join('')}</div></div>`
+    : k === 'tubos'
+      ? `<div class="qkt">${dias.map(c => `<button type="button" class="${on(c)}" style="--f:${c.f}" ${bot(c)}><span class="tb"><i></i></span><span>${dl(c)}</span><b>${c.d.getDate()}</b></button>`).join('')}</div>`
+      : `<div class="qka">${dias.map(c => `<div class="ho ${on(c)}" style="--f:${c.f}"><i class="luz"></i><button type="button" class="to" ${bot(c)}><span>${dl(c)}</span><b>${c.d.getDate()}</b></button><div class="de" ${c === sel ? '' : 'inert'}>${calLista(c)}</div></div>`).join('')}</div>`;
+  return `<div class="qcard qk" data-cal="${k}"><button type="button" class="qkc qp" data-act="hoy"><b>${sel.nom}</b><span>${sel.cu}</span></button>${cuerpo}${k === 'abanico' ? '' : `<div class="qkl">${calLista(sel)}</div>`}</div>`;
+}
+// Cambiar de día sin volver a dibujar la pantalla: así la luz, los tubos y el abanico se mueven de verdad.
+function calPasa(w, s){
+  if (s === (w.querySelector('[data-wday][aria-pressed=true]') || { dataset: {} }).dataset.wday) return false;
+  wzDay = s;
+  const t = document.createElement('div'); t.innerHTML = calCristal(w.dataset.cal);
+  const n = t.firstChild, q = c => [w.querySelector(c), n.querySelector(c)];
+  const [c1, c2] = q('.qkc'); c1.innerHTML = c2.innerHTML;
+  const bs = n.querySelectorAll('[data-wday]');
+  w.querySelectorAll('[data-wday]').forEach((b, j) => { const m = bs[j]; if (!m) return; b.className = m.className; b.setAttribute('aria-pressed', m.getAttribute('aria-pressed')); const h = b.closest('.ho'); if (h) { h.className = m.closest('.ho').className; h.querySelector('.de').inert = b.getAttribute('aria-pressed') !== 'true'; } });
+  const [p1, p2] = q('.qkp'); if (p1) p1.style.cssText = p2.style.cssText;
+  const [l1, l2] = q('.qkl'); if (l1) { l1.innerHTML = l2.innerHTML; if (l1.animate && !matchMedia('(prefers-reduced-motion:reduce)').matches) l1.animate([{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], { duration: 320, easing: 'cubic-bezier(.22,1,.36,1)' }); }
+  return true;
+}
+const calElige = () => `<div class="qcard"><div class="qlbl"><b>Calendario del Inicio</b></div><div class="qkm">${CALS.map(([k, l]) => `<button type="button" class="qp ${calForma() === k ? 'on' : ''}" data-calf="${k}" aria-pressed="${calForma() === k}"><span class="mi ${k}">${k === 'capsula' ? '<i></i>' : '<i></i>'.repeat(k === 'ahora' ? 3 : 4)}</span>${l}</button>`).join('')}</div></div>`;
 function widget(k){
   const hoy = hoyS(), now = new Date();
+  if (k === 'semana' && calForma() !== 'ahora') return calCristal(calForma());
   if (k === 'semana') {
     const mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
     const sel = wzDay || hoy, rs = rems(), on = rs.filter(e => sel === hoy ? remDay(e) <= hoy && (!e.done || ymd(new Date(e.done)) === hoy) : remDay(e) === sel).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.hs || '99').localeCompare(b.hs || '99')).slice(0, 3);
@@ -7623,6 +7732,7 @@ function ajustes(){
   <div class="qcard"><div class="qlbl"><b>Modo</b></div><div class="qseg">${[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']].map(([k, l]) => `<button type="button" class="${tema === k ? 'on' : ''}" data-tema="${k}">${l}</button>`).join('')}</div></div>
   <div class="qcard"><div class="qlbl"><b>Tela de fondo · modo ${dk ? 'oscuro' : 'claro'}</b></div><div class="qtelas">${TELAS.map(([k, l]) => `<button type="button" class="qp ${(dk ? L.telaO : L.telaC) === k ? 'on' : ''}" data-tela="${k}" style="background-image:url(${im('telas/' + k)})"><span>${l}</span></button>`).join('')}</div>
   <div class="qlbl" style="margin-top:14px"><b>Desenfoque</b><span id="qblurv">${L.blur} px</span></div><input type="range" min="0" max="60" step="2" value="${L.blur}" data-blur="1"></div>
+  ${calElige()}
   <div class="qcard"><div class="qlbl"><b>Este aparato es</b></div><div class="qseg">${[['auto', 'Automático'], ['movil', 'Móvil'], ['ordenador', 'Ordenador']].map(([k, l]) => `<button type="button" class="${devPref() === k ? 'on' : ''}" data-dev="${k}">${l}</button>`).join('')}</div><div class="qs13" style="padding:8px 6px 0">${devPref() === 'auto' ? `Ahora se ve como ${isDesk() ? 'ordenador' : 'móvil'}, según el ancho de la pantalla.` : 'Elegido a mano en este aparato.'}</div></div>
   </div><div class="qstack">
   <div class="qcard"><div class="qrows">
@@ -7630,7 +7740,7 @@ function ajustes(){
     <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${vibOn() ? 'Encendidas' : 'Apagadas'}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
-  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 21-12 23:26</div>`;
+  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 22-12 08:15</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */
@@ -7936,6 +8046,16 @@ function grpOut(id){
   const at = S.home.order.indexOf(g.id); S.home.order.splice(at + 1, 0, id);
   saveHome(); scheduleRender(); vib([22]); toast('Fuera del grupo', 'check');
 }
+// Cápsula del calendario: la luz sigue al dedo. Lo que empieza aquí no llega a los demás gestos.
+let kp = null;
+root.addEventListener('pointerdown', ev => { const p = ev.target.closest('.qkp'); if (!p || ev.button || wzEdit) return; ev.stopPropagation(); kp = { p, id: ev.pointerId, x: ev.clientX, on: false }; }, true);
+window.addEventListener('pointermove', ev => {
+  if (!kp || ev.pointerId !== kp.id) return;
+  if (!kp.on && Math.abs(ev.clientX - kp.x) < 6) return; kp.on = true;
+  const r = kp.p.getBoundingClientRect(), bs = kp.p.querySelectorAll('[data-wday]'), b = bs[Math.max(0, Math.min(6, Math.floor((ev.clientX - r.left) / r.width * 7)))];
+  if (b && calPasa(kp.p.closest('.qk'), b.dataset.wday)) vib();
+});
+['pointerup', 'pointercancel'].forEach(t => window.addEventListener(t, ev => { if (kp && ev.pointerId === kp.id) kp = null; }));
 /* ---------- toques ---------- */
 root.addEventListener('click', ev => {
   const b = ev.target.closest('[data-more],[data-mail],[data-ex],[data-subj],button,[data-wday],rect[data-ym]'); if (!b || !root.contains(b) || (sh && sh.contains(b)) || oldBox.contains(b)) return;
@@ -7962,7 +8082,8 @@ root.addEventListener('click', ev => {
   if (d.split) { vib(); S.folder = cur().id; if ((S.entries.get(d.split) || {}).inc) entryActions(d.split); else openSplitForm(d.split); return; }
   if (d.pay) { vib(); settlePay(cur().id, +d.pay); return; }
   if (d.add) { vib(); oldAdd(d.add); return; }
-  if (d.wday) { wzDay = d.wday; vib(); refresh(); return; }
+  if (d.wday) { const w = b.closest('.qk'); if (w) { if (calPasa(w, d.wday)) vib(); return; } wzDay = d.wday; vib(); refresh(); return; }
+  if (d.calf) { lsS(K_CAL, d.calf); wzDay = ''; vib(); refresh(); return; }
   if (d.todo) { b.classList.toggle('qdn'); const was = !!(S.entries.get(d.todo) || {}).done; vib(was ? [10] : [14, 60, 24]); toggleTodo(d.todo); setTimeout(() => { refresh(); if (!was && !pend().filter(e => remDay(e) <= hoyS()).length) toast('¡Todo hecho por hoy!', 'check'); }, 650); return; }
   if (d.hab) { const [id, k] = d.hab.split(':'); const on = !habitSet(S.entries.get(id) || {}).has(k); b.classList.toggle('on', on); b.classList.toggle('qdn', on); vib(on ? [14, 60, 24] : [10]); toggleHabitDay(id, k); setTimeout(refresh, 450); return; }
   if (d.copy) { vib(); copySnip(d.copy); return; }
