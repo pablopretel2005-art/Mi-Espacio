@@ -49,6 +49,6 @@ if '--prueba' not in sys.argv:
     fijos = sorted(glob.glob('img/**/*.webp', recursive=True) + glob.glob('fuentes/*.woff2'))
     h = hashlib.sha1()
     for f in fijos: h.update(f.encode() + open(f, 'rb').read())
-    basico = ['../' + f for f in fijos if not f.startswith(('img/iconos/color/', 'img/fondos/')) and 'latin-ext' not in f]   # los iconos de colores se guardan al verlos
+    basico = ['../' + f for f in fijos if not f.startswith(('img/iconos/color/', 'img/fondos/')) and not re.match(r'img/telas/.*-(movil|ordenador)\.webp', f) and 'latin-ext' not in f]   # los iconos de colores y los fondos nítidos se guardan al verlos
     open(os.path.join(os.path.dirname(out) or '.', 'sw.js'), 'w').write(open('build/sw.js').read().replace("'MARCA'", repr(h.hexdigest()[:8])).replace('LISTA', json.dumps(basico)))
 print('ok', out, len(s))

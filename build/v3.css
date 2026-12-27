@@ -50,6 +50,11 @@ html.light:not(.sbdef) body::before{display:none}
 #qold.on::before{opacity:1}
 #qold .qbg{position:absolute;inset:-90px;background-size:cover;background-position:center;filter:blur(var(--qblur,22px)) saturate(1.1);transform:scale(1.08);opacity:0;transition:opacity .35s}
 #qold.on .qbg{opacity:1}
+/* fondos nítidos: sin filtro y a su tamaño; en las pantallas del motor, encajados con el de detrás */
+.qnit .qtela{inset:0;filter:none;transform:none}
+.qnit #qold .qbg{inset:0 0 -80px;filter:none;transform:none}
+.qnit .qd #qold .qbg{inset:-12px -12px -12px -288px}
+.qnit .qhead .qdd{color:color-mix(in srgb,var(--qtext) 76%,transparent)}
 #qold .qbv{position:absolute;inset:0;background:var(--qveil);opacity:0;transition:opacity .35s}
 #qold.on .qbv{opacity:1}
 /* el motor: tarjetas, botones y hojas con el estilo nuevo */

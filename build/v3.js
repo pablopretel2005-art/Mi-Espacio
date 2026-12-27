@@ -63,8 +63,14 @@ function secImg(it){
 
 /* ---------- ajustes de este aparato ---------- */
 const TELAS = [['cuadros-azules', 'Cuadros azules'], ['pana-azul', 'Pana marino'], ['cuadros-oscuros', 'Cuadros oscuros'], ['lino', 'Lino beige'], ['pana-gris', 'Pana gris'], ['punto-verde', 'Punto verde'], ['fieltro', 'Fieltro granate']];
+// Fondos nítidos: se ven sin desenfocar. Hay una imagen vertical (móvil) y otra apaisada (ordenador), y una miniatura para Ajustes.
+// so y sc: cuánto velo llevan en oscuro y en claro para que lo escrito directamente encima se lea bien.
+const NITIDOS = [['madera', 'Madera', .34, .62], ['piedra', 'Piedra', .66, .2], ['tela-verde', 'Lino verde', .26, .66], ['tela-marino', 'Lino marino', .2, .66], ['tela-granate', 'Lino granate', .24, .68], ['tela-blanca', 'Lino blanco', .68, .12]].map(([k, n, so, sc]) => ({ k, n, so, sc }));
+const nitido = k => NITIDOS.find(f => f.k === k);
 const K_LOOK = 'miespacio.v3.look', K_WZ = 'miespacio.widgets.v1', K_VIB = 'miespacio.vibrar.v1', K_DEV = 'miespacio.dispositivo.v1';
-const look = () => Object.assign({ telaC: 'lino', telaO: 'cuadros-oscuros', blur: 22 }, lsG(K_LOOK, {}));
+const look = () => Object.assign({ telaC: 'lino', telaO: 'cuadros-oscuros', blur: 22, blurN: 0 }, lsG(K_LOOK, {}));
+const fondoDe = (L, dk = dark()) => dk ? L.telaO : L.telaC;
+const campoBlur = L => nitido(fondoDe(L)) ? 'blurN' : 'blur';   // los nítidos recuerdan su propio desenfoque
 const vibOn = () => lsG(K_VIB, true) !== false;
 const devPref = () => lsG(K_DEV, 'auto');
 const mqDesk = window.matchMedia('(min-width: 900px)');
@@ -91,13 +97,21 @@ oldBox.append($('#app'));
 let stack = [{ v: 'inicio' }], wzEdit = false, crearOn = false, query = '', oldOn = false, oldNote = false;
 const cur = () => stack[stack.length - 1];
 
-let lookK = '';
+let lookK = '', fondoSrc = '';
 function applyLook(){
   const L = look(), dk = dark();
-  const url = `url(${im('telas/' + (dk ? L.telaO : L.telaC))})`, k = url + L.blur;
+  const f = fondoDe(L, dk), n = nitido(f), blur = L[campoBlur(L)], src = im('telas/' + f + (n ? isDesk() ? '-ordenador' : '-movil' : '')), k = [src, blur, dk].join();
   if (k !== lookK) {   // solo si cambia: tocarlo obliga al navegador a recalcular toda la página
-    lookK = k; $q('#qtela').style.backgroundImage = url; $q('#qbg').style.backgroundImage = url;
-    document.documentElement.style.setProperty('--qblur', L.blur + 'px');
+    const primera = !lookK; lookK = k;
+    const pon = () => {
+      if (lookK !== k) return;   // mientras llegaba la imagen se ha elegido otro
+      const h = document.documentElement, url = `url(${src})`;
+      $q('#qtela').style.backgroundImage = url; $q('#qbg').style.backgroundImage = url;
+      h.style.setProperty('--qblur', blur + 'px'); h.classList.toggle('qnit', !!n && !blur);
+      if (n) h.style.setProperty('--qveil', dk ? `rgba(0,0,0,${n.so})` : `rgba(246,246,248,${n.sc})`); else h.style.removeProperty('--qveil');
+    };
+    if (primera || src === fondoSrc) pon(); else { const i = new Image(); i.src = src; i.decode().then(pon, pon); }   // el fondo anterior se queda hasta que el nuevo está listo
+    fondoSrc = src;
   }
   root.classList.toggle('qd', isDesk());
   document.documentElement.classList.toggle('qdesk', isDesk());
@@ -993,8 +1007,8 @@ function ajustes(){
   return `<div class="qhead"><div><div class="qdd">Mi espacio</div><h1>Ajustes</h1></div><img class="qic" src="${im('iconos/ajustes')}" alt=""></div>
   <div class="${isDesk() ? 'qtwo' : 'qstack'}"><div class="qstack">
   <div class="qcard"><div class="qlbl"><b>Modo</b></div><div class="qseg">${[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']].map(([k, l]) => `<button type="button" class="${tema === k ? 'on' : ''}" data-tema="${k}">${l}</button>`).join('')}</div></div>
-  <div class="qcard"><div class="qlbl"><b>Tela de fondo · modo ${dk ? 'oscuro' : 'claro'}</b></div><div class="qtelas">${TELAS.map(([k, l]) => `<button type="button" class="qp ${(dk ? L.telaO : L.telaC) === k ? 'on' : ''}" data-tela="${k}" style="background-image:url(${im('telas/' + k)})"><span>${l}</span></button>`).join('')}</div>
-  <div class="qlbl" style="margin-top:14px"><b>Desenfoque</b><span id="qblurv">${L.blur} px</span></div><input type="range" min="0" max="60" step="2" value="${L.blur}" data-blur="1"></div>
+  <div class="qcard"><div class="qlbl"><b>Fondo · modo ${dk ? 'oscuro' : 'claro'}</b></div><div class="qtelas">${[...NITIDOS.map(f => [f.k, f.n, 'mini/' + f.k]), ...TELAS.map(([k, l]) => [k, l, k])].map(([k, l, i]) => `<button type="button" class="qp ${fondoDe(L) === k ? 'on' : ''}" data-tela="${k}" style="background-image:url(${im('telas/' + i)})"><span>${l}</span></button>`).join('')}</div>
+  <div class="qlbl" style="margin-top:14px"><b>Desenfoque</b><span id="qblurv">${L[campoBlur(L)]} px</span></div><input type="range" min="0" max="60" step="2" value="${L[campoBlur(L)]}" data-blur="1"></div>
   ${calElige()}
   <div class="qcard"><div class="qlbl"><b>Este aparato es</b></div><div class="qseg">${[['auto', 'Automático'], ['movil', 'Móvil'], ['ordenador', 'Ordenador']].map(([k, l]) => `<button type="button" class="${devPref() === k ? 'on' : ''}" data-dev="${k}">${l}</button>`).join('')}</div><div class="qs13" style="padding:8px 6px 0">${devPref() === 'auto' ? `Ahora se ve como ${isDesk() ? 'ordenador' : 'móvil'}, según el ancho de la pantalla.` : 'Elegido a mano en este aparato.'}</div></div>
   </div><div class="qstack">
@@ -1493,7 +1507,7 @@ root.addEventListener('input', ev => {
   if (t.dataset.qglobal) { query = t.value; const r = $q('.qscr:last-child #qres'); if (r) r.innerHTML = resultados(query.trim().toLowerCase()); }
   if (t.dataset.qsec) { const v = t.value.toLowerCase(); $$q('.qscr:last-child [data-note], .qscr:last-child .qcard .qrow, .qscr:last-child .qfold>button[data-sub]').forEach(x => { x.style.display = x.textContent.toLowerCase().includes(v) ? '' : 'none'; }); }
   if (t.dataset.qdeep) { const [f, s] = t.dataset.qdeep.split(':'), v = norm(t.value.trim()), sc = t.closest('.qscr'), a = sc.querySelector('.qsr'), z = sc.querySelector('.qsb'); a.hidden = !v; z.hidden = !!v; a.innerHTML = v ? buscarEn(f, s, v) : ''; }
-  if (t.dataset.blur) { const L = look(); L.blur = +t.value; lsS(K_LOOK, L); applyLook(); const v = $q('#qblurv'); if (v) v.textContent = t.value + ' px'; }
+  if (t.dataset.blur) { const L = look(); L[campoBlur(L)] = +t.value; lsS(K_LOOK, L); applyLook(); const v = $q('#qblurv'); if (v) v.textContent = t.value + ' px'; }
 });
 root.addEventListener('submit', ev => {
   const f = ev.target; if (!f.dataset.addrem) return; ev.preventDefault();
