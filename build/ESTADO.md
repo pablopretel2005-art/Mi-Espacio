@@ -52,7 +52,7 @@ Lámpara (`build/lampara.js`, que `build.py` mete en `v3.js`): botón junto al n
 - «Nueva sección» crea notas, lista, Por ver, gastos compartidos (con sus personas), finanzas, hábitos y textos (`KINDS_NEW`). Todavía no ofrece Dirigir ni Universidad.
 
 ## Pendiente
-- Archivos: Pablo tiene que actualizar el servidor en su hoja (README, «Guardar los PDF en Google Drive») y probarlo en su iPhone.
+- Archivos: servidor actualizado (versión 5, 27-12-2026) y probado con su Drive desde el ordenador con un PDF pequeño. Falta probarlo en su iPhone y con uno grande.
 - Confirmar con Pablo que ya no sale la franja negra de abajo en el iPhone.
 - Que Pablo pruebe el Faro en su iPhone (teclado al escribir temas y fluidez).
 - Decidir si teoría y problemas de una asignatura se juntan.
