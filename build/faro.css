@@ -18,40 +18,40 @@ html .q #qfaro,html .q #qfaro .qrul,html .q .casa{--luz:var(--r1),var(--r2),var(
 .fwd .t{display:block;margin-top:3px;font-size:21px;font-weight:500;letter-spacing:-.6px;line-height:1.15;overflow-wrap:anywhere}
 .fwd .s{display:block;margin-top:5px;font-size:13.5px;color:var(--qsub)}
 .fwd .qrul{--s:112px}
-.casa{transition:opacity 0s .84s}
+.casa{transition:opacity 0s .6s}
 .noche .casa{opacity:0;transition:none}
 /* en claro el cristal de la tarjeta es blanco: uno se funde con el otro */
-html.light .casa{transition:opacity .3s .6s}
+html.light .casa{transition:opacity .25s .4s}
 .casa.luna .qnum{color:#f5f5f7}
 html .q .casa.luna .qluz{mix-blend-mode:screen}
 html.light .noche .casa{transition:opacity .25s}
 .qd .fwd{height:100%}
 .qd .fwd .qrul{--s:132px}
 /* la capa. Siempre de noche, también con la app en claro */
-#qfaro{--lx:50%;--ly:150px;--lr:460px;--qtext:#f5f5f7;--qsub:#a9a59b;--qcardb:rgba(255,255,255,.08);--qsel:#f5f5f7;--qselt:#0b0b0c;position:absolute;inset:0 0 80px;z-index:46;color:var(--qtext);pointer-events:none;transition:--a 1s var(--qe),--e 1s var(--qe),--f 1s var(--qe),--r1 .9s,--r2 .9s,--r3 .9s,--n1 .9s,--n2 .9s,--n3 .9s}
+#qfaro{--qv:cubic-bezier(.32,.72,.18,1);--lx:50%;--ly:150px;--lr:460px;--qtext:#f5f5f7;--qsub:#a9a59b;--qcardb:rgba(255,255,255,.08);--qsel:#f5f5f7;--qselt:#0b0b0c;position:absolute;inset:0 0 80px;z-index:46;color:var(--qtext);pointer-events:none;transition:--a 1s var(--qe),--e 1s var(--qe),--f 1s var(--qe),--r1 .9s,--r2 .9s,--r3 .9s,--n1 .9s,--n2 .9s,--n3 .9s}
 #qfaro[hidden]{display:none}
 .qd #qfaro{--lx:29%;--ly:46%;--lr:900px;inset:0}
 .noche #qfaro{pointer-events:auto}
 html .q #qfaro .qluz{mix-blend-mode:screen}
-.vneg,.vtela,.vsuelo{position:absolute;inset:0 0 -80px;opacity:0;transition:opacity .9s ease}
-.qd .vneg,.qd .vtela,.qd .vsuelo{bottom:0}
+.vneg,.vsuelo{position:absolute;inset:0 0 -80px;opacity:0;transition:opacity .5s ease}
+.qd .vneg,.qd .vsuelo{bottom:0}
 .vneg{background:#050504}
 .noche .vneg{opacity:1;transition:opacity 1.1s ease .25s}
-/* la tela solo se ve donde llega la luz */
-.vtela{background:url(IMGROOT/img/telas/cuadros-oscuros.webp) center/cover;filter:blur(14px) brightness(1.9) sepia(.3) saturate(.8);--m:radial-gradient(circle at var(--lx) var(--ly),#000 0,rgba(0,0,0,.5) calc(var(--lr)*.45),transparent var(--lr));-webkit-mask-image:var(--m);mask-image:var(--m)}
-.luna .vtela{filter:blur(14px) brightness(1.9) saturate(.4)}
-.vsuelo{background:radial-gradient(circle at var(--lx) var(--ly),rgba(var(--luz),.2),rgba(var(--luz),.06) calc(var(--lr)*.5),transparent var(--lr))}
-.noche .vtela{opacity:calc(.16 + .3*var(--f));transition:opacity 1.2s ease .5s}
+/* la luz sobre la tela, en una sola capa: la tela ya viene desenfocada y un degradado del mismo negro la tapa donde no llega. Con filter y mask, o con más capas a pantalla completa, la vuelta se atascaba */
+.vsuelo{--tela:url(IMGROOT/img/telas/faro-alto.webp);background:radial-gradient(circle at var(--lx) var(--ly),rgba(var(--luz),.2),rgba(var(--luz),.06) calc(var(--lr)*.5),transparent var(--lr)),radial-gradient(circle at var(--lx) var(--ly),rgba(5,5,4,.52) 0,rgba(5,5,4,.76) calc(var(--lr)*.45),#050504 var(--lr)),var(--tela) center/cover}
+.luna .vsuelo{--tela:url(IMGROOT/img/telas/faro-alto-luna.webp)}
+.qd .vsuelo{--tela:url(IMGROOT/img/telas/faro-ancho.webp)}
+.qd .luna .vsuelo{--tela:url(IMGROOT/img/telas/faro-ancho-luna.webp)}
 .noche .vsuelo{opacity:calc(.3 + .7*var(--f));transition:opacity 1.2s ease .5s}
-.vscr{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;padding:22px 18px calc(env(safe-area-inset-bottom,0px) + 112px);visibility:hidden;transition:visibility 0s .9s}
+.vscr{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;padding:22px 18px calc(env(safe-area-inset-bottom,0px) + 112px);visibility:hidden;transition:visibility 0s .5s}
 .vscr::-webkit-scrollbar{display:none}
 .noche .vscr{visibility:visible;transition:visibility 0s}
 /* el aro viaja del Inicio a su sitio, con rebote; a la vuelta, sin él */
 .lamp{display:grid;place-items:center}
-#qfaro .vr{--s:236px;opacity:var(--fo,1);transform:translate(var(--fx,0),var(--fy,180px)) scale(var(--fs,.58));transition:transform .85s var(--qe),opacity .5s;visibility:visible}
-html.light #qfaro .vr{transition:transform .85s var(--qe),opacity .3s .6s}
+#qfaro .vr{--s:236px;opacity:var(--fo,1);transform:translate(var(--fx,0),var(--fy,180px)) scale(var(--fs,.58));transition:transform .62s var(--qv),opacity .4s;visibility:visible;will-change:transform}
+html.light #qfaro .vr{transition:transform .62s var(--qv),opacity .25s .4s}
 .noche #qfaro .vr,html.light .noche #qfaro .vr{opacity:1;transform:none;transition:transform 1.05s cubic-bezier(.3,1.32,.5,1) .12s,opacity .5s .12s}
-.vin{opacity:0;transform:translateY(14px);transition:opacity .3s,transform .4s}
+.vin{opacity:0;transform:translateY(14px);transition:opacity .2s,transform .3s}
 .noche .vin{opacity:1;transform:none;transition:opacity .7s var(--qe) var(--d),transform .8s var(--qs) var(--d)}
 .vt{text-align:center;margin-top:18px}
 .vt p{margin:0;font-size:14px;color:var(--qsub)}
@@ -97,7 +97,7 @@ html.light #qfaro .vr{transition:transform .85s var(--qe),opacity .3s .6s}
 .tonos button.on{background:rgba(255,255,255,.13);color:var(--qtext);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .tonos .qrul{--s:46px}
 /* la barra: cada faro con su propia luz */
-.fb{position:absolute;left:50%;bottom:max(calc(env(safe-area-inset-bottom,0px) - 14px),10px);max-width:calc(100% - 28px);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:rgba(34,33,31,.96);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.3);overflow:auto hidden;scroll-padding:0 72px 0 10px;scrollbar-width:none;transform:translate(-50%,120px);opacity:0;transition:transform .5s var(--qe),opacity .3s}
+.fb{position:absolute;left:50%;bottom:max(calc(env(safe-area-inset-bottom,0px) - 14px),10px);max-width:calc(100% - 28px);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:rgba(34,33,31,.96);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.3);overflow:auto hidden;scroll-padding:0 72px 0 10px;scrollbar-width:none;transform:translate(-50%,120px);opacity:0;transition:transform .4s var(--qe),opacity .2s}
 .fb::-webkit-scrollbar{display:none}
 .noche .fb{transform:translate(-50%,0);opacity:1;transition:transform .8s var(--qs) .5s,opacity .5s .5s}
 .fb button{flex:0 0 72px;height:62px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--qsub);transition:background-color .3s,color .3s,transform .38s var(--qs)}
