@@ -23,7 +23,7 @@ Versión 3 «Carpetas de cristal»: Inter, telas de fondo, tarjetas translúcida
 
 Fondos nítidos (`NITIDOS` en `v3.js`: madera, piedra y cuatro linos): se ven sin desenfoque (clase `qnit`) y recuerdan el suyo aparte (`blurN`). Cada uno tiene `img/telas/<nombre>-movil.webp`, `-ordenador.webp` y `mini/<nombre>.webp`, y lleva su propio velo en claro y en oscuro para que se lea lo escrito encima. El móvil y el ordenador bajan solo el suyo, al elegirlo.
 
-Lámpara (`build/lampara.js`, que `build.py` mete en `v3.js`): botón junto al nombre en el ordenador y en la cabecera del Inicio en el móvil, y en Ajustes. La luz sobre el fondo se calcula una vez con WebGL (`lampDibuja`) y queda como imagen fija en `.qlamp`; `.qlvelo` entibia y oscurece las tarjetas según la distancia (`lampTono`). Tres luces en `lampSitio()`: Salón, Rincón y Mesilla. Encendida o apagada se guarda en cada aparato. **Sin publicar hasta que Pablo elija la luz** (falta poner el selector de luz en Ajustes o dejar una sola).
+Lámpara (`build/lampara.js`, que `build.py` mete en `v3.js`): botón junto al nombre en el ordenador y en la cabecera del Inicio en el móvil, y en Ajustes. La luz sobre el fondo se calcula una vez con WebGL (`lampDibuja`) y queda como imagen fija en `.qlamp`; `.qlvelo` entibia y oscurece las tarjetas según la distancia (`lampTono`). Tres luces en `lampSitio()`: Salón, Rincón y Mesilla. Encendida o apagada se guarda en cada aparato. Se eligen en Ajustes; elegir una la enciende.
 
 ## Secciones
 - Barra: Inicio, Buscar, Crear (+), Hoy, Ajustes.

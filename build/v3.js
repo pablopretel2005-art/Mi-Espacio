@@ -1012,7 +1012,7 @@ function ajustes(){
   <div class="qcard"><div class="qlbl"><b>Modo</b></div><div class="qseg">${[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']].map(([k, l]) => `<button type="button" class="${tema === k ? 'on' : ''}" data-tema="${k}">${l}</button>`).join('')}</div></div>
   <div class="qcard"><div class="qlbl"><b>Fondo · modo ${dk ? 'oscuro' : 'claro'}</b></div><div class="qtelas">${[...NITIDOS.map(f => [f.k, f.n, 'mini/' + f.k]), ...TELAS.map(([k, l]) => [k, l, k])].map(([k, l, i]) => `<button type="button" class="qp ${fondoDe(L) === k ? 'on' : ''}" data-tela="${k}" style="background-image:url(${im('telas/' + i)})"><span>${l}</span></button>`).join('')}</div>
   <div class="qlbl" style="margin-top:14px"><b>Desenfoque</b><span id="qblurv">${L[campoBlur(L)]} px</span></div><input type="range" min="0" max="60" step="2" value="${L[campoBlur(L)]}" data-blur="1"></div>
-  <div class="qcard"><button type="button" class="qrow" data-act="lampara" aria-pressed="${lampOn()}"><span class="qg"><span class="qt15" style="display:block">Lámpara</span><span class="qs13" style="display:block">${lampOn() ? 'Encendida' : 'Apagada'} en este aparato</span></span><span class="qtog ${lampOn() ? 'on' : ''}"></span></button></div>
+  <div class="qcard"><button type="button" class="qrow" data-act="lampara" aria-pressed="${lampOn()}"><span class="qg"><span class="qt15" style="display:block">Lámpara</span><span class="qs13" style="display:block">${lampOn() ? 'Encendida' : 'Apagada'} en este aparato</span></span><span class="qtog ${lampOn() ? 'on' : ''}"></span></button><div class="qseg" style="margin-top:10px" role="group" aria-label="Tipo de luz">${ESCENAS.map(([k, l]) => `<button type="button" class="${lampEsc() === k ? 'on' : ''}" data-luz="${k}" aria-pressed="${lampEsc() === k}">${l}</button>`).join('')}</div></div>
   ${calElige()}
   <div class="qcard"><div class="qlbl"><b>Este aparato es</b></div><div class="qseg">${[['auto', 'Automático'], ['movil', 'Móvil'], ['ordenador', 'Ordenador']].map(([k, l]) => `<button type="button" class="${devPref() === k ? 'on' : ''}" data-dev="${k}">${l}</button>`).join('')}</div><div class="qs13" style="padding:8px 6px 0">${devPref() === 'auto' ? `Ahora se ve como ${isDesk() ? 'ordenador' : 'móvil'}, según el ancho de la pantalla.` : 'Elegido a mano en este aparato.'}</div></div>
   </div><div class="qstack">
@@ -1463,6 +1463,7 @@ root.addEventListener('click', ev => {
   if (d.wmv) { const [i, dir] = d.wmv.split(':').map(Number), on = wzConf().on, j = i + dir; if (j < 0 || j >= on.length) return; [on[i], on[j]] = [on[j], on[i]]; wzSet(on); vib(); refresh(); return; }
   if (d.whide) { wzSet(wzConf().on.filter(k => k !== d.whide)); vib([22]); refresh(); return; }
   if (d.wshow) { wzSet([...wzConf().on, d.wshow]); vib(); refresh(); return; }
+  if (d.luz) { lsS(K_LESC, d.luz); lsS(K_LAMP, true); vib(); lampara(); refresh(); return; }   // elegir una luz la enciende
   if (d.tema) { vib(); Theme.set(d.tema); return; }
   if (d.tela) { const L = look(); L[dark() ? 'telaO' : 'telaC'] = d.tela; lsS(K_LOOK, L); vib(); applyLook(); refresh(); return; }
   if (d.dev) { lsS(K_DEV, d.dev); vib(); stack = [{ v: 'ajustes' }]; draw('fade'); return; }
