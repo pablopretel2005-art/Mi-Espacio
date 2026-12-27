@@ -5,12 +5,14 @@
 :root{
   --font:"Inter",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --qs:cubic-bezier(.34,1.56,.64,1);--qe:cubic-bezier(.22,1,.36,1);
-  --qpage:#070707;--qtext:#f5f5f7;--qsub:#98989d;--qfaint:#6e6e73;--qcard:rgba(30,30,33,.62);--qcardb:rgba(255,255,255,.08);--qinner:rgba(44,44,48,.72);--qrow:rgba(52,52,56,.82);--qline:rgba(255,255,255,.08);--qsel:#f5f5f7;--qselt:#0b0b0c;--qinv:#f5f5f7;--qinvt:#0d0d0d;--qinvs:#6e6e73;--qinvdim:#c7c7cc;--qveil:rgba(0,0,0,.42);--qshadow:0 20px 40px -24px rgba(0,0,0,.5);--qdanger:#ff6b6b;--qok:#4cd486;--qsheet:rgba(28,28,31,.94);--qtrack:rgba(255,255,255,.1);
+  --qpage:#070707;--qtext:#f5f5f7;--qsub:#98989d;--qfaint:#6e6e73;--qcard:rgba(30,30,33,.62);--qcardb:rgba(255,255,255,.08);--qinner:rgba(44,44,48,.72);--qrow:rgba(52,52,56,.82);--qline:rgba(255,255,255,.08);--qsel:#f5f5f7;--qselt:#0b0b0c;--qinv:#f5f5f7;--qinvt:#0d0d0d;--qinvs:#6e6e73;--qinvdim:#c7c7cc;--qveil:rgba(0,0,0,.42);--qshadow:0 20px 40px -24px rgba(0,0,0,.5);--qdanger:#ff6b6b;--qok:#4cd486;--qsheet:rgba(28,28,31,.985);--qtrack:rgba(255,255,255,.1);
   /* el motor de siempre usa estas variables: así sus hojas y pantallas toman el estilo nuevo */
   --bg:transparent;--card:var(--qcard);--card-hi:var(--qinner);--raised:var(--qrow);--sheet:var(--qsheet);--field:var(--qrow);--line:var(--qline);--text:var(--qtext);--muted:var(--qsub);--faint:var(--qfaint);--r-card:26px;--panel:var(--qsheet);
 }
+/* muelle de verdad donde el navegador sabe; si no, la curva de arriba */
+@supports (transition-timing-function:linear(0,1)){:root{--qs:linear(0,0.0363,0.1282,0.2533,0.3933,0.5343,0.6664,0.783,0.8807,0.9582,1.0161,1.056,1.0806,1.0925,1.0945,1.0895,1.0798,1.0675,1.0541,1.0408,1.0286,1.018,1.0093,1.0024,0.9974,0.994,0.992,0.9911,1)}}
 html.light{
-  --qpage:#ebebed;--qtext:#1d1d1f;--qsub:#6e6e73;--qfaint:#a1a1a6;--qcard:rgba(255,255,255,.66);--qcardb:rgba(255,255,255,.95);--qinner:rgba(246,246,247,.78);--qrow:#ffffff;--qline:#ebebed;--qsel:#141414;--qselt:#f5f5f7;--qinv:#0d0d0d;--qinvt:#f5f5f7;--qinvs:#8e8e93;--qinvdim:#3a3a3c;--qveil:rgba(246,246,248,.38);--qshadow:0 20px 40px -24px rgba(0,0,0,.12);--qdanger:#e5484d;--qok:#2fb36d;--qsheet:rgba(250,250,251,.95);--qtrack:#ebebed;
+  --qpage:#ebebed;--qtext:#1d1d1f;--qsub:#6e6e73;--qfaint:#a1a1a6;--qcard:rgba(255,255,255,.66);--qcardb:rgba(255,255,255,.95);--qinner:rgba(246,246,247,.78);--qrow:#ffffff;--qline:#ebebed;--qsel:#141414;--qselt:#f5f5f7;--qinv:#0d0d0d;--qinvt:#f5f5f7;--qinvs:#8e8e93;--qinvdim:#3a3a3c;--qveil:rgba(246,246,248,.38);--qshadow:0 20px 40px -24px rgba(0,0,0,.12);--qdanger:#e5484d;--qok:#2fb36d;--qsheet:rgba(250,250,251,.985);--qtrack:#ebebed;
   --bg:transparent;--card:var(--qcard);--card-hi:var(--qinner);--raised:var(--qrow);--sheet:var(--qsheet);--field:var(--qrow);--line:var(--qline);--text:var(--qtext);--muted:var(--qsub);--faint:var(--qfaint);--panel:var(--qsheet);
 }
 html,body{background:var(--qpage)!important}
@@ -36,6 +38,12 @@ html.light:not(.sbdef) body::before{display:none}
 .qscr.in{transform:translateX(100%)}
 .qscr.under{transform:translateX(-22%);opacity:0}
 .qscr.fade{opacity:0;transform:scale(.985)}
+.qviaja{position:absolute;z-index:44;pointer-events:none;will-change:transform}
+.qviaja img{max-width:none;object-fit:contain}
+/* las hojas se llenan por piezas */
+@media (prefers-reduced-motion:no-preference){.qcr.show>*{animation:qpieza .42s var(--qs) both}.qcr.show>:nth-child(2){animation-delay:.03s}.qcr.show>:nth-child(3){animation-delay:.06s}.qcr.show>:nth-child(4){animation-delay:.09s}.qcr.show>:nth-child(n+5){animation-delay:.12s}}
+@keyframes qpieza{from{opacity:0;transform:translateY(14px) scale(.975)}}
+.q .qseva{position:absolute!important;margin:0!important;z-index:2;pointer-events:none}
 .ni{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 .qp{transition:transform .38s var(--qs)}
 .qp:active{transform:scale(.94)}
@@ -65,7 +73,7 @@ html.light:not(.sbdef) body::before{display:none}
 #app .pill,.sheet .pill,.dialog .pill{background:var(--qsel);color:var(--qselt)}
 #app .head h2{font-weight:500;letter-spacing:-1px}
 #app .ntitle{font-weight:500;letter-spacing:-1px}
-.sheet{background:var(--qsheet)!important}
+.sheet{background:var(--qsheet)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .dialog{border-radius:30px!important;background:var(--qsheet)!important}
 .sheet .group,.dialog .group{border-radius:20px}
 .toast{border-radius:99px!important;background:var(--qsel)!important;color:var(--qselt)!important;font-weight:500}
@@ -162,9 +170,9 @@ html.light:not(.sbdef) body::before{display:none}
 .qnav{position:absolute;left:50%;bottom:calc(max(env(safe-area-inset-bottom,0px) - 14px, 10px) + 80px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.14);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);transition:transform .5s var(--qs);z-index:20}
 .qnav.qup{z-index:45}
 .qnav.hide{transform:translateX(-50%) translateY(130px)}
-.qnav .qtb{width:58px;height:50px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--qsub)!important;transition:background-color .25s,color .25s}
-.qnav .qtb.on{background:var(--qrow);color:var(--qtext)!important;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-html:not(.light) .qnav .qtb.on{background:rgba(255,255,255,.12)}
+.qnav .qtb{position:relative;width:58px;height:50px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--qsub)!important;transition:background-color .25s,color .25s}
+.qnav .qtb.on{color:var(--qtext)!important}.qnav .qtb.on::before{box-shadow:0 2px 8px rgba(0,0,0,.1)}
+html:not(.light) .qnav .qtb.on::before{background:rgba(255,255,255,.12)}
 .qnav .qtb img{width:24px;height:24px;object-fit:contain}
 .qnav .qadd{width:60px;height:56px;margin:0 1px;display:grid;place-items:center}
 .qnav .bb{position:relative;width:44px;height:44px;display:grid;place-items:center}
@@ -174,7 +182,7 @@ html:not(.light) .qnav .qtb.on{background:rgba(255,255,255,.12)}
 /* ---------- hojas, menús ---------- */
 .qscrim{position:absolute;inset:0;background:rgba(0,0,0,.24);opacity:0;transition:opacity .3s;z-index:40}
 .qscrim.show{opacity:1}
-.qsheet{position:absolute;left:8px;right:8px;bottom:calc(max(env(safe-area-inset-bottom,0px) - 14px, 10px) + 74px);max-height:88%;overflow:auto;border-radius:34px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 -10px 40px rgba(0,0,0,.18);padding:10px 18px 22px;transform:translateY(110%);transition:transform .5s var(--qs);z-index:41}
+.qsheet{position:absolute;left:8px;right:8px;bottom:calc(max(env(safe-area-inset-bottom,0px) - 14px, 10px) + 74px);max-height:88%;overflow:auto;border-radius:34px;background:var(--qsheet);box-shadow:0 -10px 40px rgba(0,0,0,.18);padding:10px 18px 22px;transform:translateY(110%);transition:transform .5s var(--qs);z-index:41}
 .qsheet.show{transform:none}
 .qgrab{width:38px;height:5px;border-radius:9px;background:var(--qline);margin:0 auto 12px}
 .qshh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -182,9 +190,11 @@ html:not(.light) .qnav .qtb.on{background:rgba(255,255,255,.12)}
 .qshh button{font-size:15.5px;color:var(--qsub)!important}
 .qshh button.qgo{color:var(--qtext)!important;font-weight:600}
 .qfield{width:100%;border:0;outline:none;border-radius:20px;background:var(--qrow);padding:14px 16px;font-size:16px;color:var(--qtext);box-shadow:inset 0 0 0 1px var(--qline)}
-.qseg{display:flex;padding:4px;border-radius:99px;background:var(--qtrack);gap:2px}
-.qseg button{flex:1;height:36px;border-radius:99px;font-size:14px;font-weight:500;color:var(--qsub)!important;transition:background-color .2s,color .2s}
-.qseg button.on{background:var(--qrow);color:var(--qtext)!important;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.qseg{isolation:isolate;display:flex;padding:4px;border-radius:99px;background:var(--qtrack);gap:2px}
+.qseg button{position:relative;flex:1;height:36px;border-radius:99px;font-size:14px;font-weight:500;color:var(--qsub)!important;transition:background-color .2s,color .2s}
+.qseg button.on{color:var(--qtext)!important}
+.qseg .on::before,.qnav .qtb.on::before,.qside .it.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--qrow);transform-origin:0 0;pointer-events:none}
+.qseg .on::before{box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .qtelas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .qtelas button{aspect-ratio:3/4;border-radius:16px;background-size:cover;background-position:center;position:relative;overflow:hidden}
 .qtelas button span{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 6px;font-size:11px;font-weight:500;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));text-align:center}
@@ -210,8 +220,8 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 .qcols button{height:56px;border-radius:18px;background:var(--qrow);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--qline)}
 .qcols button.on{box-shadow:inset 0 0 0 2px var(--qsel)}
 .qcols img{width:44px;height:36px;object-fit:contain}
-.qpop{position:absolute;min-width:220px;border-radius:22px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 18px 44px rgba(0,0,0,.22),inset 0 0 0 1px var(--qcardb);padding:6px 0;transform-origin:100% 0;transform:scale(.4);opacity:0;filter:blur(6px);transition:transform .4s var(--qs),opacity .25s,filter .3s;z-index:41}
-.qpop.show{transform:none;opacity:1;filter:none}
+.qpop{position:absolute;min-width:220px;border-radius:22px;background:var(--qsheet);box-shadow:0 18px 44px rgba(0,0,0,.22),inset 0 0 0 1px var(--qcardb);padding:6px 0;transform-origin:100% 0;transform:scale(.4);opacity:0;transition:transform .4s var(--qs),opacity .2s;z-index:41}
+.qpop.show{transform:none;opacity:1}
 .qpop button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:11px 18px;font-size:15px;font-weight:500;text-align:left}
 .qpop button.red{color:var(--qdanger)!important}
 /* ---------- ordenador ---------- */
@@ -240,11 +250,11 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 .qside .crear.open .ni{transform:rotate(45deg)}
 .qside .me,.qside .cap{flex:none}
 .qside .qsearch{flex:none;height:42px;margin-bottom:10px;background:var(--qrow);box-shadow:inset 0 0 0 1px var(--qline);font-size:14px}
-.qside .it{min-height:38px;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-radius:99px;font-size:14.5px;text-align:left;width:100%;transition:transform .3s var(--qe),background-color .2s,box-shadow .2s}
+.qside .it{position:relative;min-height:38px;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-radius:99px;font-size:14.5px;text-align:left;width:100%;transition:transform .3s var(--qe),background-color .2s,color .18s,box-shadow .2s}
 .qside .it img{width:32px;height:32px;object-fit:contain;pointer-events:none}
 .qside .it .ni{width:20px;height:20px;margin:0 6px}
 .qside .it .qcnt{margin-left:auto;font-size:12.5px;color:var(--qsub)}
-.qside .it.on{background:var(--qsel);color:var(--qselt)!important;font-weight:500}.qside .it.on .qcnt{color:inherit;opacity:.75}
+.qside .it.on::before{background:var(--qsel)}.qside .it.on{color:var(--qselt)!important;font-weight:500}.qside .it.on .qcnt{color:inherit;opacity:.75}
 .qside .it:not(.on):hover{background:var(--qinner)}
 .qside .it.lifted{transition:background-color .2s,box-shadow .2s;background:var(--qrow);box-shadow:0 12px 28px rgba(0,0,0,.18);z-index:5;position:relative;scale:1.03}
 .qside .cap{font-size:12px;font-weight:500;color:var(--qsub);padding:14px 16px 2px}
@@ -492,7 +502,7 @@ html:not(.qdesk) #nScroll:focus-within{padding-bottom:50vh}
 /* dictado: la burbuja de cristal con la luz ámbar detrás, la voz en líneas finas y los botones en cápsulas de cristal */
 #app #sNote #nMic,.sheet .micbtn{transition:color .25s,box-shadow .25s}
 #app #sNote #nMic.on,.sheet .micbtn.on{background:var(--burbuja) center/100% 100%,radial-gradient(closest-side,rgba(255,176,0,.75),rgba(255,176,0,.12) 100%);color:var(--qtext);box-shadow:0 0 18px 2px rgba(255,176,0,.3);animation:none}
-.qdict{--v:0;position:fixed;z-index:190;left:8px;right:8px;margin:0 auto;max-width:440px;bottom:calc(var(--kb,0px) + max(env(safe-area-inset-bottom,0px) - 14px,10px));padding:16px 14px 14px;border-radius:38px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 18px 50px rgba(0,0,0,.3),inset 0 0 0 1px var(--qcardb);color:var(--qtext);font-family:var(--font);letter-spacing:-.15px;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;overflow:hidden;animation:qdentra .42s var(--qs) both;transition:opacity .22s,transform .25s var(--qe)}
+.qdict{--v:0;position:fixed;z-index:190;left:8px;right:8px;margin:0 auto;max-width:440px;bottom:calc(var(--kb,0px) + max(env(safe-area-inset-bottom,0px) - 14px,10px));padding:16px 14px 14px;border-radius:38px;background:var(--qsheet);box-shadow:0 18px 50px rgba(0,0,0,.3),inset 0 0 0 1px var(--qcardb);color:var(--qtext);font-family:var(--font);letter-spacing:-.15px;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;overflow:hidden;animation:qdentra .42s var(--qs) both;transition:opacity .22s,transform .25s var(--qe)}
 .qdict.enhoja{position:static;margin:12px 0 0;max-width:none;box-shadow:inset 0 0 0 1px var(--qcardb);background:var(--qcard);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:30px}
 .qdict.fuera{opacity:0!important;transform:translateY(24px) scale(.97);pointer-events:none}
 @keyframes qdentra{from{opacity:0;transform:translateY(40px) scale(.96)}}

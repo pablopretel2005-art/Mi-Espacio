@@ -1051,12 +1051,14 @@ html.light .dock{background:rgba(255,255,255,.38);box-shadow:0 10px 30px rgba(0,
 :root{
   --font:"Inter",-apple-system,BlinkMacSystemFont,system-ui,sans-serif;
   --qs:cubic-bezier(.34,1.56,.64,1);--qe:cubic-bezier(.22,1,.36,1);
-  --qpage:#070707;--qtext:#f5f5f7;--qsub:#98989d;--qfaint:#6e6e73;--qcard:rgba(30,30,33,.62);--qcardb:rgba(255,255,255,.08);--qinner:rgba(44,44,48,.72);--qrow:rgba(52,52,56,.82);--qline:rgba(255,255,255,.08);--qsel:#f5f5f7;--qselt:#0b0b0c;--qinv:#f5f5f7;--qinvt:#0d0d0d;--qinvs:#6e6e73;--qinvdim:#c7c7cc;--qveil:rgba(0,0,0,.42);--qshadow:0 20px 40px -24px rgba(0,0,0,.5);--qdanger:#ff6b6b;--qok:#4cd486;--qsheet:rgba(28,28,31,.94);--qtrack:rgba(255,255,255,.1);
+  --qpage:#070707;--qtext:#f5f5f7;--qsub:#98989d;--qfaint:#6e6e73;--qcard:rgba(30,30,33,.62);--qcardb:rgba(255,255,255,.08);--qinner:rgba(44,44,48,.72);--qrow:rgba(52,52,56,.82);--qline:rgba(255,255,255,.08);--qsel:#f5f5f7;--qselt:#0b0b0c;--qinv:#f5f5f7;--qinvt:#0d0d0d;--qinvs:#6e6e73;--qinvdim:#c7c7cc;--qveil:rgba(0,0,0,.42);--qshadow:0 20px 40px -24px rgba(0,0,0,.5);--qdanger:#ff6b6b;--qok:#4cd486;--qsheet:rgba(28,28,31,.985);--qtrack:rgba(255,255,255,.1);
   /* el motor de siempre usa estas variables: así sus hojas y pantallas toman el estilo nuevo */
   --bg:transparent;--card:var(--qcard);--card-hi:var(--qinner);--raised:var(--qrow);--sheet:var(--qsheet);--field:var(--qrow);--line:var(--qline);--text:var(--qtext);--muted:var(--qsub);--faint:var(--qfaint);--r-card:26px;--panel:var(--qsheet);
 }
+/* muelle de verdad donde el navegador sabe; si no, la curva de arriba */
+@supports (transition-timing-function:linear(0,1)){:root{--qs:linear(0,0.0363,0.1282,0.2533,0.3933,0.5343,0.6664,0.783,0.8807,0.9582,1.0161,1.056,1.0806,1.0925,1.0945,1.0895,1.0798,1.0675,1.0541,1.0408,1.0286,1.018,1.0093,1.0024,0.9974,0.994,0.992,0.9911,1)}}
 html.light{
-  --qpage:#ebebed;--qtext:#1d1d1f;--qsub:#6e6e73;--qfaint:#a1a1a6;--qcard:rgba(255,255,255,.66);--qcardb:rgba(255,255,255,.95);--qinner:rgba(246,246,247,.78);--qrow:#ffffff;--qline:#ebebed;--qsel:#141414;--qselt:#f5f5f7;--qinv:#0d0d0d;--qinvt:#f5f5f7;--qinvs:#8e8e93;--qinvdim:#3a3a3c;--qveil:rgba(246,246,248,.38);--qshadow:0 20px 40px -24px rgba(0,0,0,.12);--qdanger:#e5484d;--qok:#2fb36d;--qsheet:rgba(250,250,251,.95);--qtrack:#ebebed;
+  --qpage:#ebebed;--qtext:#1d1d1f;--qsub:#6e6e73;--qfaint:#a1a1a6;--qcard:rgba(255,255,255,.66);--qcardb:rgba(255,255,255,.95);--qinner:rgba(246,246,247,.78);--qrow:#ffffff;--qline:#ebebed;--qsel:#141414;--qselt:#f5f5f7;--qinv:#0d0d0d;--qinvt:#f5f5f7;--qinvs:#8e8e93;--qinvdim:#3a3a3c;--qveil:rgba(246,246,248,.38);--qshadow:0 20px 40px -24px rgba(0,0,0,.12);--qdanger:#e5484d;--qok:#2fb36d;--qsheet:rgba(250,250,251,.985);--qtrack:#ebebed;
   --bg:transparent;--card:var(--qcard);--card-hi:var(--qinner);--raised:var(--qrow);--sheet:var(--qsheet);--field:var(--qrow);--line:var(--qline);--text:var(--qtext);--muted:var(--qsub);--faint:var(--qfaint);--panel:var(--qsheet);
 }
 html,body{background:var(--qpage)!important}
@@ -1082,6 +1084,12 @@ html.light:not(.sbdef) body::before{display:none}
 .qscr.in{transform:translateX(100%)}
 .qscr.under{transform:translateX(-22%);opacity:0}
 .qscr.fade{opacity:0;transform:scale(.985)}
+.qviaja{position:absolute;z-index:44;pointer-events:none;will-change:transform}
+.qviaja img{max-width:none;object-fit:contain}
+/* las hojas se llenan por piezas */
+@media (prefers-reduced-motion:no-preference){.qcr.show>*{animation:qpieza .42s var(--qs) both}.qcr.show>:nth-child(2){animation-delay:.03s}.qcr.show>:nth-child(3){animation-delay:.06s}.qcr.show>:nth-child(4){animation-delay:.09s}.qcr.show>:nth-child(n+5){animation-delay:.12s}}
+@keyframes qpieza{from{opacity:0;transform:translateY(14px) scale(.975)}}
+.q .qseva{position:absolute!important;margin:0!important;z-index:2;pointer-events:none}
 .ni{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
 .qp{transition:transform .38s var(--qs)}
 .qp:active{transform:scale(.94)}
@@ -1111,7 +1119,7 @@ html.light:not(.sbdef) body::before{display:none}
 #app .pill,.sheet .pill,.dialog .pill{background:var(--qsel);color:var(--qselt)}
 #app .head h2{font-weight:500;letter-spacing:-1px}
 #app .ntitle{font-weight:500;letter-spacing:-1px}
-.sheet{background:var(--qsheet)!important}
+.sheet{background:var(--qsheet)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 .dialog{border-radius:30px!important;background:var(--qsheet)!important}
 .sheet .group,.dialog .group{border-radius:20px}
 .toast{border-radius:99px!important;background:var(--qsel)!important;color:var(--qselt)!important;font-weight:500}
@@ -1208,9 +1216,9 @@ html.light:not(.sbdef) body::before{display:none}
 .qnav{position:absolute;left:50%;bottom:calc(max(env(safe-area-inset-bottom,0px) - 14px, 10px) + 80px);transform:translateX(-50%);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:var(--qcard);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.14);-webkit-backdrop-filter:blur(30px) saturate(1.5);backdrop-filter:blur(30px) saturate(1.5);transition:transform .5s var(--qs);z-index:20}
 .qnav.qup{z-index:45}
 .qnav.hide{transform:translateX(-50%) translateY(130px)}
-.qnav .qtb{width:58px;height:50px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--qsub)!important;transition:background-color .25s,color .25s}
-.qnav .qtb.on{background:var(--qrow);color:var(--qtext)!important;box-shadow:0 2px 8px rgba(0,0,0,.1)}
-html:not(.light) .qnav .qtb.on{background:rgba(255,255,255,.12)}
+.qnav .qtb{position:relative;width:58px;height:50px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:11.5px;font-weight:500;color:var(--qsub)!important;transition:background-color .25s,color .25s}
+.qnav .qtb.on{color:var(--qtext)!important}.qnav .qtb.on::before{box-shadow:0 2px 8px rgba(0,0,0,.1)}
+html:not(.light) .qnav .qtb.on::before{background:rgba(255,255,255,.12)}
 .qnav .qtb img{width:24px;height:24px;object-fit:contain}
 .qnav .qadd{width:60px;height:56px;margin:0 1px;display:grid;place-items:center}
 .qnav .bb{position:relative;width:44px;height:44px;display:grid;place-items:center}
@@ -1220,7 +1228,7 @@ html:not(.light) .qnav .qtb.on{background:rgba(255,255,255,.12)}
 /* ---------- hojas, menús ---------- */
 .qscrim{position:absolute;inset:0;background:rgba(0,0,0,.24);opacity:0;transition:opacity .3s;z-index:40}
 .qscrim.show{opacity:1}
-.qsheet{position:absolute;left:8px;right:8px;bottom:calc(max(env(safe-area-inset-bottom,0px) - 14px, 10px) + 74px);max-height:88%;overflow:auto;border-radius:34px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 -10px 40px rgba(0,0,0,.18);padding:10px 18px 22px;transform:translateY(110%);transition:transform .5s var(--qs);z-index:41}
+.qsheet{position:absolute;left:8px;right:8px;bottom:calc(max(env(safe-area-inset-bottom,0px) - 14px, 10px) + 74px);max-height:88%;overflow:auto;border-radius:34px;background:var(--qsheet);box-shadow:0 -10px 40px rgba(0,0,0,.18);padding:10px 18px 22px;transform:translateY(110%);transition:transform .5s var(--qs);z-index:41}
 .qsheet.show{transform:none}
 .qgrab{width:38px;height:5px;border-radius:9px;background:var(--qline);margin:0 auto 12px}
 .qshh{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px}
@@ -1228,9 +1236,11 @@ html:not(.light) .qnav .qtb.on{background:rgba(255,255,255,.12)}
 .qshh button{font-size:15.5px;color:var(--qsub)!important}
 .qshh button.qgo{color:var(--qtext)!important;font-weight:600}
 .qfield{width:100%;border:0;outline:none;border-radius:20px;background:var(--qrow);padding:14px 16px;font-size:16px;color:var(--qtext);box-shadow:inset 0 0 0 1px var(--qline)}
-.qseg{display:flex;padding:4px;border-radius:99px;background:var(--qtrack);gap:2px}
-.qseg button{flex:1;height:36px;border-radius:99px;font-size:14px;font-weight:500;color:var(--qsub)!important;transition:background-color .2s,color .2s}
-.qseg button.on{background:var(--qrow);color:var(--qtext)!important;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.qseg{isolation:isolate;display:flex;padding:4px;border-radius:99px;background:var(--qtrack);gap:2px}
+.qseg button{position:relative;flex:1;height:36px;border-radius:99px;font-size:14px;font-weight:500;color:var(--qsub)!important;transition:background-color .2s,color .2s}
+.qseg button.on{color:var(--qtext)!important}
+.qseg .on::before,.qnav .qtb.on::before,.qside .it.on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--qrow);transform-origin:0 0;pointer-events:none}
+.qseg .on::before{box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .qtelas{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .qtelas button{aspect-ratio:3/4;border-radius:16px;background-size:cover;background-position:center;position:relative;overflow:hidden}
 .qtelas button span{position:absolute;left:0;right:0;bottom:0;padding:16px 6px 6px;font-size:11px;font-weight:500;color:#fff;background:linear-gradient(transparent,rgba(0,0,0,.55));text-align:center}
@@ -1256,8 +1266,8 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 .qcols button{height:56px;border-radius:18px;background:var(--qrow);display:grid;place-items:center;box-shadow:inset 0 0 0 1px var(--qline)}
 .qcols button.on{box-shadow:inset 0 0 0 2px var(--qsel)}
 .qcols img{width:44px;height:36px;object-fit:contain}
-.qpop{position:absolute;min-width:220px;border-radius:22px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 18px 44px rgba(0,0,0,.22),inset 0 0 0 1px var(--qcardb);padding:6px 0;transform-origin:100% 0;transform:scale(.4);opacity:0;filter:blur(6px);transition:transform .4s var(--qs),opacity .25s,filter .3s;z-index:41}
-.qpop.show{transform:none;opacity:1;filter:none}
+.qpop{position:absolute;min-width:220px;border-radius:22px;background:var(--qsheet);box-shadow:0 18px 44px rgba(0,0,0,.22),inset 0 0 0 1px var(--qcardb);padding:6px 0;transform-origin:100% 0;transform:scale(.4);opacity:0;transition:transform .4s var(--qs),opacity .2s;z-index:41}
+.qpop.show{transform:none;opacity:1}
 .qpop button{display:flex;align-items:center;justify-content:space-between;gap:16px;width:100%;padding:11px 18px;font-size:15px;font-weight:500;text-align:left}
 .qpop button.red{color:var(--qdanger)!important}
 /* ---------- ordenador ---------- */
@@ -1286,11 +1296,11 @@ html:not(.light) .qtog.on::after{background:#0b0b0c}
 .qside .crear.open .ni{transform:rotate(45deg)}
 .qside .me,.qside .cap{flex:none}
 .qside .qsearch{flex:none;height:42px;margin-bottom:10px;background:var(--qrow);box-shadow:inset 0 0 0 1px var(--qline);font-size:14px}
-.qside .it{min-height:38px;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-radius:99px;font-size:14.5px;text-align:left;width:100%;transition:transform .3s var(--qe),background-color .2s,box-shadow .2s}
+.qside .it{position:relative;min-height:38px;display:flex;align-items:center;gap:12px;height:44px;padding:0 16px;border-radius:99px;font-size:14.5px;text-align:left;width:100%;transition:transform .3s var(--qe),background-color .2s,color .18s,box-shadow .2s}
 .qside .it img{width:32px;height:32px;object-fit:contain;pointer-events:none}
 .qside .it .ni{width:20px;height:20px;margin:0 6px}
 .qside .it .qcnt{margin-left:auto;font-size:12.5px;color:var(--qsub)}
-.qside .it.on{background:var(--qsel);color:var(--qselt)!important;font-weight:500}.qside .it.on .qcnt{color:inherit;opacity:.75}
+.qside .it.on::before{background:var(--qsel)}.qside .it.on{color:var(--qselt)!important;font-weight:500}.qside .it.on .qcnt{color:inherit;opacity:.75}
 .qside .it:not(.on):hover{background:var(--qinner)}
 .qside .it.lifted{transition:background-color .2s,box-shadow .2s;background:var(--qrow);box-shadow:0 12px 28px rgba(0,0,0,.18);z-index:5;position:relative;scale:1.03}
 .qside .cap{font-size:12px;font-weight:500;color:var(--qsub);padding:14px 16px 2px}
@@ -1538,7 +1548,7 @@ html:not(.qdesk) #nScroll:focus-within{padding-bottom:50vh}
 /* dictado: la burbuja de cristal con la luz ámbar detrás, la voz en líneas finas y los botones en cápsulas de cristal */
 #app #sNote #nMic,.sheet .micbtn{transition:color .25s,box-shadow .25s}
 #app #sNote #nMic.on,.sheet .micbtn.on{background:var(--burbuja) center/100% 100%,radial-gradient(closest-side,rgba(255,176,0,.75),rgba(255,176,0,.12) 100%);color:var(--qtext);box-shadow:0 0 18px 2px rgba(255,176,0,.3);animation:none}
-.qdict{--v:0;position:fixed;z-index:190;left:8px;right:8px;margin:0 auto;max-width:440px;bottom:calc(var(--kb,0px) + max(env(safe-area-inset-bottom,0px) - 14px,10px));padding:16px 14px 14px;border-radius:38px;background:var(--qsheet);-webkit-backdrop-filter:blur(30px);backdrop-filter:blur(30px);box-shadow:0 18px 50px rgba(0,0,0,.3),inset 0 0 0 1px var(--qcardb);color:var(--qtext);font-family:var(--font);letter-spacing:-.15px;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;overflow:hidden;animation:qdentra .42s var(--qs) both;transition:opacity .22s,transform .25s var(--qe)}
+.qdict{--v:0;position:fixed;z-index:190;left:8px;right:8px;margin:0 auto;max-width:440px;bottom:calc(var(--kb,0px) + max(env(safe-area-inset-bottom,0px) - 14px,10px));padding:16px 14px 14px;border-radius:38px;background:var(--qsheet);box-shadow:0 18px 50px rgba(0,0,0,.3),inset 0 0 0 1px var(--qcardb);color:var(--qtext);font-family:var(--font);letter-spacing:-.15px;-webkit-font-smoothing:antialiased;-webkit-user-select:none;user-select:none;overflow:hidden;animation:qdentra .42s var(--qs) both;transition:opacity .22s,transform .25s var(--qe)}
 .qdict.enhoja{position:static;margin:12px 0 0;max-width:none;box-shadow:inset 0 0 0 1px var(--qcardb);background:var(--qcard);-webkit-backdrop-filter:none;backdrop-filter:none;border-radius:30px}
 .qdict.fuera{opacity:0!important;transform:translateY(24px) scale(.97);pointer-events:none}
 @keyframes qdentra{from{opacity:0;transform:translateY(40px) scale(.96)}}
@@ -7297,6 +7307,7 @@ const PUERTAS = ['open', 'sub', 'subj', 'grp'];
 root.addEventListener('click', ev => {
   const b = ev.target.closest && ev.target.closest('[data-note],[data-ent],[data-open],[data-sub],[data-subj],[data-grp],button'); if (!b || oldBox.contains(b)) return;
   toque = b.getBoundingClientRect();
+  const n = b.matches('[data-open],[data-sub],[data-subj],[data-grp],[data-tab]') ? dibujo(b) : null; viaje = n ? { n, r: n.getBoundingClientRect(), t: Date.now() } : null;
   const k = PUERTAS.find(x => b.dataset[x] !== undefined);
   puerta = k && view.contains(b) ? { sel: `[data-${k}="${CSS.escape(b.dataset[k])}"]`, r: toque, t: Date.now() } : null;
 }, true);
@@ -7385,30 +7396,112 @@ function oldAdd(fid){ S.folder = fid; const it = S.home.items[fid]; S.moneyMonth
 
 /* ---------- dibujar ---------- */
 /* ---------- entrar y salir: la pantalla nace de lo que tocas y vuelve a meterse ahí ---------- */
-const MUELLE = 'cubic-bezier(.2,1.12,.32,1)';
+// Todo se mueve con transform y opacity, que los lleva la gráfica sin repintar: recortar la pantalla (clip-path) la repinta entera en cada fotograma.
+const conMuelle = !!(window.CSS && CSS.supports && CSS.supports('transition-timing-function', 'linear(0, 1)'));
+// un muelle de verdad: arranca con fuerza, se pasa un poco y se asienta. z: cuánto frena (1, nada de rebote)
+const muelle = (z, w = 8) => { const d = w * Math.sqrt(1 - z * z), r = []; for (let i = 0; i <= 28; i++) { const t = i / 28; r.push(i === 28 ? 1 : +(1 - Math.exp(-z * w * t) * (Math.cos(d * t) + z * w / d * Math.sin(d * t))).toFixed(4)); } return `linear(${r.join(',')})`; };
+const MUELLE = conMuelle ? muelle(.78) : 'cubic-bezier(.2,1.12,.32,1)', SUAVE = 'cubic-bezier(.22,1,.36,1)';
 let puerta = null;
-function recorte(el, r){
-  const b = el.getBoundingClientRect(), m = v => Math.max(0, v).toFixed(0) + 'px';
-  const s = Math.max(.86, Math.min(.96, r.width / b.width));   // además de recortarse, se hunde un poco hacia su sitio
-  const dx = (r.left + r.width / 2 - b.left - b.width / 2) * (1 - s), dy = (r.top + r.height / 2 - b.top - b.height / 2) * (1 - s);
-  return { clipPath: `inset(${m(r.top - b.top)} ${m(b.right - r.right)} ${m(b.bottom - r.bottom)} ${m(r.left - b.left)} round 24px)`, transform: `translate(${dx.toFixed(0)}px,${dy.toFixed(0)}px) scale(${s.toFixed(3)})` };
+// La pantalla se apaga y se enciende por piezas, y el dibujo que tocas (la carpeta, el icono, la ruleta) viaja hasta su sitio nuevo.
+let viaje = null;
+const dibujo = b => b && (b.querySelector('.qrul') || b.querySelector('img'));
+function piezas(el){   // los bloques que se ven; los que ocupan casi toda la pantalla se abren en los suyos
+  const alto = window.innerHeight, l = [], mira = (x, n) => {
+    const r = x.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > alto) return;
+    if (n < 4 && x.children.length > 1 && r.height > alto * .45 && !x.matches('.qcard,.qgp,.qinv,button')) { for (const y of x.children) mira(y, n + 1); return; }
+    if (n < 4 && x.children.length === 1 && !x.matches('.qcard,.qgp,.qinv,.w,button')) { mira(x.children[0], n + 1); return; }
+    l.push({ x, r });
+  };
+  for (const x of el.children) mira(x, 0);
+  return l.length > 24 ? null : l;
 }
-const abierta = { clipPath: 'inset(0px 0px 0px 0px round 0px)', transform: 'translate(0px,0px) scale(1)' };
-function entra(el, old, r){
-  view.append(el);
-  el.animate([{ ...recorte(el, r) }, { ...abierta }], { duration: 440, easing: MUELLE });
-  el.animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: 440 });
-  if (old) { old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0, offset: .22 }, { opacity: 0 }], { duration: 440, fill: 'forwards' }); setTimeout(() => old.remove(), 450); }
+const lejos = (r, o) => o ? Math.hypot(r.left + r.width / 2 - o.left - o.width / 2, r.top + r.height / 2 - o.top - o.height / 2) : Math.max(0, r.top) + Math.max(0, r.left) * .35;
+function enciende(el, o){   // de cerca a lejos de lo que tocas, o de arriba abajo
+  const l = piezas(el); if (!l) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SUAVE }); return; }
+  const d = l.map(p => lejos(p.r, o)), min = Math.min(...d), max = Math.max(1, Math.max(...d) - min);
+  l.forEach(({ x }, i) => {
+    const delay = (d[i] - min) / max * 130;
+    x.animate([{ transform: 'translateY(14px) scale(.975)' }, { transform: 'none' }], { duration: 480, delay, easing: MUELLE, fill: 'backwards' });
+    x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay, easing: SUAVE, fill: 'backwards' });
+  });
+}
+function apaga(old, o){   // de lejos a cerca: lo último en irse es lo que has tocado
+  old.style.pointerEvents = 'none'; setTimeout(() => old.remove(), 150);
+  const l = piezas(old); if (!l) { old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 80, fill: 'forwards' }); return; }
+  const d = l.map(p => lejos(p.r, o)), max = Math.max(1, ...d);
+  l.forEach(({ x }, i) => x.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 80, delay: o ? (1 - d[i] / max) * 50 : 0, fill: 'both' }));
+}
+function viaja(a, ra, b){   // a: dibujo de salida, ra: dónde estaba, b: dibujo de llegada
+  if (!a || !b || !ra || !ra.width || a.matches('.qrul') !== b.matches('.qrul') || (a.src || '') !== (b.src || '')) return false;
+  const r = b.getBoundingClientRect(), c = $q('#qf'), m = c.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return false;
+  const v = document.createElement('div'), y = b.cloneNode(true); v.className = 'qviaja'; v.setAttribute('aria-hidden', 'true');
+  v.style.cssText = `left:${r.left - m.left - c.clientLeft}px;top:${r.top - m.top - c.clientTop}px;width:${r.width}px;height:${r.height}px`; y.style.cssText += `;width:${r.width}px;height:${r.height}px;position:static;margin:0`; if (b.matches('.qrul')) { y.style.position = 'relative'; y.style.setProperty('--s', r.width + 'px'); }
+  v.append(y); c.append(v);
+  const dx = ra.left + ra.width / 2 - r.left - r.width / 2, dy = ra.top + ra.height / 2 - r.top - r.height / 2, s = Math.min(ra.width / r.width, ra.height / r.height), ms = 500;
+  v.animate([{ transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${s.toFixed(3)})` }, { transform: 'none' }], { duration: ms, easing: MUELLE, fill: 'both' });
+  b.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: ms }); if (view.contains(a)) a.style.visibility = 'hidden';
+  setTimeout(() => v.remove(), ms); return true;
+}
+const cabeza = el => el.querySelector('.qdh h1 img,.qhead .qic,.qsh img');
+function entra(el, old, o){
+  const w = viaje; viaje = null; view.append(el);
+  if (w && Date.now() - w.t < 700) { const b = w.n.matches('.qrul') ? el.querySelector('.qrul') : cabeza(el); if (viaja(w.n, w.r, b) && w.n.matches('.qrul')) el.classList.remove('enc'); }   // la ruleta ya viene encendida
+  enciende(el, o); if (old) apaga(old, o);
 }
 function sale(el, old, sel, st){
-  view.append(el); el.scrollTop = st || 0; old.style.pointerEvents = 'none'; old.style.zIndex = 2;
-  const t = el.querySelector(sel), r = t && t.getBoundingClientRect(), visto = r && r.width && r.bottom > 0 && r.top < window.innerHeight;
-  const fin = visto ? recorte(old, r) : { ...abierta, transform: 'translate(0px,40px) scale(.94)' };
-  old.animate([{ ...abierta }, fin], { duration: 380, easing: MUELLE, fill: 'forwards' });
-  old.animate([{ opacity: 1 }, { opacity: 0, offset: .55 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
-  el.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1, offset: .8 }, { opacity: 1 }], { duration: 380 });
-  setTimeout(() => old.remove(), 390);
+  view.append(el); el.scrollTop = st || 0; viaje = null;
+  const t = el.querySelector(sel), r = t && t.getBoundingClientRect(), o = r && r.width && r.bottom > 0 && r.top < window.innerHeight ? r : null;
+  if (o) { const b = dibujo(t), a = b && (b.matches('.qrul') ? old.querySelector('.qrul') : cabeza(old)); if (a && viaja(a, a.getBoundingClientRect(), b)) el.classList.remove('enc'); }
+  enciende(el, o); apaga(old, o);
 }
+/* ---------- las listas se recolocan solas: lo que entra aparece, lo que se va se apaga y el resto se desliza ---------- */
+const PIEZA = '.qrow,.qnote,.qsq,.qhab,.w,.qfc,.qcard,.qgp', DATO = '[data-todo],[data-note],[data-ent],[data-mov],[data-sq],[data-more],[data-sub],[data-w]';
+const clave = x => { if (x.matches('.qcard,.qgp,.w')) return ''; const d = x.matches(DATO) ? x : x.querySelector(DATO); if (!d) return ''; for (const k of ['todo', 'note', 'ent', 'mov', 'sq', 'more', 'sub']) if (d.dataset[k]) return d.dataset[k]; return ''; };
+function fotoLista(el){
+  const p = [...el.querySelectorAll(PIEZA)]; if (!p.length || p.length > 400) return null;
+  const f = { por: new Map(), rep: new Set(), fuera: [] }, alto = window.innerHeight;
+  for (const x of p) { const r = x.getBoundingClientRect(), k = clave(x); if (!r.width) continue; if (k && f.por.has(k)) f.rep.add(k); f.por.set(k || x, { r, x, ve: r.bottom > 0 && r.top < alto }); }
+  return f;
+}
+function lasQueSeVan(f, nuevo){   // justo antes de cambiar: copia de las filas que ya no van a estar
+  const q = new Set([...nuevo.querySelectorAll(PIEZA)].map(clave));
+  const van = [...f.por].filter(([k]) => typeof k === 'string' && !q.has(k)), vienen = [...q].filter(k => k && !f.por.has(k));
+  if (van.length + vienen.length > 12) { f.todo = true; return; }   // ha cambiado todo (otro mes, otra pestaña): no es una fila que se mueve
+  for (const [k, v] of van) if (v.ve && !f.rep.has(k)) f.fuera.push({ r: v.r, x: v.x.cloneNode(true) });
+}
+function recoloca(el, f){
+  const mov = new Map(), nuevas = [], alto = window.innerHeight, l = [];
+  for (const x of el.querySelectorAll(PIEZA)) { const k = clave(x); if (!f.rep.has(k)) l.push([x, k, x.getBoundingClientRect()]); }
+  for (const [x, k, r] of l) {
+    if (!r.width) continue; const v = f.por.get(k || x);
+    if (!v) { if (k && r.bottom > 0 && r.top < alto) nuevas.push(x); continue; }
+    const dx = v.r.left - r.left, dy = v.r.top - r.top; if (v.ve || (r.bottom > 0 && r.top < alto)) mov.set(x, [dx, dy]);
+  }
+  for (const [x, [dx, dy]] of mov) {
+    let p = x.parentNode, a = dx, b = dy; while (p && p !== el) { if (mov.has(p)) { a -= mov.get(p)[0]; b -= mov.get(p)[1]; break; } p = p.parentNode; }
+    if (Math.abs(a) + Math.abs(b) > 1) x.animate([{ transform: `translate(${a}px,${b}px)` }, { transform: 'none' }], { duration: 420, easing: MUELLE });
+  }
+  for (const x of nuevas) { let p = x.parentNode; while (p && p !== el && !nuevas.includes(p)) p = p.parentNode; if (p === el) x.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: MUELLE }); }
+  const c = $q('#qmain'), b = c.getBoundingClientRect();
+  for (const { r, x } of f.fuera) {
+    x.classList.add('qseva'); x.setAttribute('aria-hidden', 'true'); x.style.cssText += `;left:${r.left - b.left}px;top:${r.top - b.top}px;width:${r.width}px;height:${r.height}px`; c.append(x);
+    x.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.94)' }], { duration: 200, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => x.remove(), 210);
+  }
+}
+// La marca de lo elegido (barra lateral, pestañas, barra de abajo) resbala de un sitio a otro
+const MARCA = '.it.on,.qtb.on,.qseg>.on';   // (el botón de la lámpara también lleva «on», pero no es una marca)
+const marcada = c => { const e = c && c.querySelector(MARCA); return e ? { e, r: e.getBoundingClientRect() } : null; };
+function resbala(c, a){
+  if (!a || !a.r.width || quieto()) return; const e = c.querySelector(MARCA); if (!e || e === a.e || !e.animate) return;
+  const r = e.getBoundingClientRect(); if (!r.width) return;
+  try { e.animate([{ transform: `translate(${a.r.left - r.left}px,${a.r.top - r.top}px) scale(${a.r.width / r.width},${a.r.height / r.height})` }, { transform: 'none' }], { duration: 440, easing: MUELLE, pseudoElement: '::before' }); } catch (e) {}
+}
+// se mide todo junto justo antes de pintar, para no obligar a colocar la página dos veces
+const resbalaLuego = (c, e) => { if (e && !e.classList.contains('on')) requestAnimationFrame(() => { if (e.isConnected) resbala(c, { e, r: e.getBoundingClientRect() }); }); };
+root.addEventListener('click', ev => {
+  const c = ev.target.closest && ev.target.closest('.qseg'), a = marcada(c); if (!a) return;
+  setTimeout(() => requestAnimationFrame(() => { if (c.isConnected) resbala(c, a); }));   // después de que la pantalla se haya puesto al día
+}, true);
 function pantalla(c, html = screen(c)){
   const el = document.createElement('div'); el.className = 'qscr'; el.innerHTML = html; el.__h = html; el.__c = c;
   let last = c.st || 0;
@@ -7419,9 +7512,9 @@ function pantalla(c, html = screen(c)){
 // Al refrescar una pantalla solo se toca lo que ha cambiado: lo que estás escribiendo, el foco, las filas
 // deslizadas hacia un lado y las animaciones a medias siguen como estaban. Con `el.__h = ''` se rehace entera.
 const llave = n => { if (n.nodeType !== 1) return ''; let k = ''; for (const a of n.attributes) if (a.name.startsWith('data-')) k += a.name + '=' + a.value + ';'; return k && n.nodeName + k; };
-function actualiza(el, h){
+function actualiza(el, h, antes){
   if (el.__h === h) return false;
-  if (el.__h) { const t = document.createElement('template'); t.innerHTML = h; iguala(el, t.content); } else el.innerHTML = h;
+  if (el.__h) { const t = document.createElement('template'); t.innerHTML = h; if (antes) antes(t.content); iguala(el, t.content); } else el.innerHTML = h;
   el.__h = h; return true;
 }
 function iguala(a, b){   // deja los hijos de a como los de b
@@ -7454,7 +7547,7 @@ function draw(how){
   if (!oldOn) S.folder = folderOf(c);
   const html = screen(c);
   const old = view.lastElementChild;
-  if (how === 'stay' && old) { const st = old.scrollTop; if (actualiza(old, html)) { old.scrollTop = st; refiltra(old); } drawNav(); drawSide(); return; }
+  if (how === 'stay' && old) { const st = old.scrollTop, f = old.__h && old.__h !== html && old.__c === c && !oldOn && old.animate && !quieto() ? fotoLista(old) : null; if (actualiza(old, html, f && (n => lasQueSeVan(f, n)))) { old.scrollTop = st; refiltra(old); if (f && !f.todo) recoloca(old, f); } drawNav(); drawSide(); return; }
   const el = pantalla(c, html); el.classList.add('enc'); setTimeout(() => el.classList.remove('enc'), 1700);
   const mueve = el.animate && !quieto(), desde = mueve && how !== 'pop' && puerta && Date.now() - puerta.t < 700 ? puerta : null;
   const vuelve = mueve && how === 'pop' && old && old.__c && old.__c.desde;
@@ -7462,8 +7555,9 @@ function draw(how){
   if (!desde && !vuelve) { if (how === 'pop' && isDesk()) how = 'fade'; if (how === 'push') el.classList.add('in'); else if (how === 'fade' || !how) el.classList.add('fade'); }
   if (desde) entra(el, old, desde.r);
   else if (vuelve) sale(el, old, vuelve, c.st);
+  else if (mueve && how === 'fade') { el.classList.remove('fade'); entra(el, old, null); }
   else if (how === 'pop' && old) { el.classList.add('under'); view.append(el); old.style.pointerEvents = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('under'); old.classList.add('in'); setTimeout(() => old.remove(), 500); })); }
-  else { view.append(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('in', 'fade'); if (old) { if (how === 'push') old.classList.add('under'); else old.style.opacity = 0; setTimeout(() => old.remove(), 500); } })); }
+  else { view.append(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('in', 'fade'); if (old) { if (how === 'push') old.classList.add('under'); else { old.style.transition = 'opacity .1s linear'; old.style.opacity = 0; } setTimeout(() => old.remove(), 500); } })); }
   if (c.st) requestAnimationFrame(() => { el.scrollTop = c.st; });
   if (!oldOn) nav.classList.remove('hide');
   drawNav(); drawSide();
@@ -7478,7 +7572,7 @@ function drawNav(){
   const h = t('inicio', 'Inicio', `<img src="${im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt="">`) + t('buscar', 'Buscar', ic('search')) +
     `<button type="button" class="qadd qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear"><span class="bb"><img src="${im(dark() ? 'cristal/burbuja-oscuro' : 'cristal/burbuja-claro')}" alt="">${ic('plus')}</span></button>` +
     t('hoy', 'Hoy', ic('cal')) + t('ajustes', 'Ajustes', ic('set'));
-  actualiza(nav, h);
+  const a = nav.__h !== h && nav.querySelector(MARCA); actualiza(nav, h); resbalaLuego(nav, a);
 }
 function drawSide(){
   if (!isDesk()) { side.innerHTML = ''; side.__h = ''; return; }
@@ -7494,7 +7588,7 @@ function pintaLado(){
     ${topItems().filter(it => it.kind !== 'cal').map(it => `<button type="button" class="it ${on('sec', it.id)}" data-open="${esc(it.id)}" data-sort="${esc(it.id)}"><img src="${secImg(it)}" alt="">${esc(it.name)}<span class="qcnt">${countOf(it) || ''}</span></button>`).join('')}
     <div style="flex:1;min-height:12px"></div>
     <button type="button" class="it ${on('ajustes')}" data-tab="ajustes"><img src="${im('iconos/ajustes')}" alt="">Ajustes</button>`;
-  actualiza(side, h);
+  const a = side.__h && side.__h !== h && side.querySelector(MARCA); actualiza(side, h); resbalaLuego(side, a);
 }
 
 const screen = c => conMemo(() => pinta(c));
@@ -8121,7 +8215,7 @@ function ajustes(){
     <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${vibOn() ? 'Encendidas' : 'Apagadas'}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
-  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 27-12 18:34</div>`;
+  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 27-12 18:39</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */
@@ -8332,14 +8426,45 @@ window.addEventListener('pointerup', () => {
   if (!sd) return; const st = sd; sd = null; clearTimeout(st.t); if (!st.on) return;
   const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 60);
   if (st.from !== st.to && canWrite()) { const ids = st.its.map(x => x.dataset.sort), [mv] = ids.splice(st.from, 1); ids.splice(st.to, 0, mv); const rest = S.home.order.filter(x => !ids.includes(x)); S.home.order = [...ids, ...rest]; saveHome(); toast('Orden guardado', 'check'); }
-  side.__h = ''; drawSide(); if (stack[0].v === 'inicio') refresh();
+  const de = st.el.getBoundingClientRect(); side.__h = ''; drawSide(); if (stack[0].v === 'inicio') refresh();
+  const el = side.querySelector(`[data-sort="${CSS.escape(st.el.dataset.sort)}"]`);   // se posa en su sitio, no aparece de golpe
+  if (el && el.animate && !quieto()) { const r = el.getBoundingClientRect(); el.animate([{ transform: `translate(${de.left - r.left}px,${de.top - r.top}px)` }, { transform: 'none' }], { duration: 420, easing: MUELLE }); }
 });
 side.addEventListener('contextmenu', ev => { if (ev.target.closest('.it[data-sort]')) ev.preventDefault(); });
 // carpetas del ordenador: se arrastran con el ratón hacia los lados
-let hd = null;
-root.addEventListener('pointerdown', ev => { const r = ev.target.closest('.qhrow'); if (!r || ev.pointerType !== 'mouse') return; hd = { r, x: ev.clientX, s: r.scrollLeft, moved: false }; });
-window.addEventListener('pointermove', ev => { if (!hd) return; const dx = ev.clientX - hd.x; if (Math.abs(dx) > 4) { hd.moved = true; hd.r.classList.add('drag'); } hd.r.scrollLeft = hd.s - dx; });
-window.addEventListener('pointerup', () => { if (!hd) return; const h = hd; hd = null; h.r.classList.remove('drag'); if (h.moved) { const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 60); } });
+let hd = null, hf = 0;
+const paraFila = () => { cancelAnimationFrame(hf); hf = 0; };
+root.addEventListener('wheel', () => { if (hf) { paraFila(); $$q('.qhrow.drag').forEach(x => x.classList.remove('drag')); } }, { passive: true });
+root.addEventListener('pointerdown', ev => { const r = ev.target.closest('.qhrow'); if (hf) { paraFila(); $$q('.qhrow.drag').forEach(x => x.classList.remove('drag')); } if (!r || ev.pointerType !== 'mouse') return; hd = { r, x: ev.clientX, s: r.scrollLeft, moved: false, px: ev.clientX, pt: ev.timeStamp, v: 0 }; });
+window.addEventListener('pointermove', ev => {
+  if (!hd) return; const dx = ev.clientX - hd.x; if (Math.abs(dx) > 4 && !hd.moved) { hd.moved = true; hd.r.classList.add('drag'); }
+  const dt = ev.timeStamp - hd.pt; if (dt > 0) { hd.v = hd.v * .4 + (ev.clientX - hd.px) / dt * .6; hd.px = ev.clientX; hd.pt = ev.timeStamp; }
+  if (hd.moved) hd.r.scrollLeft = hd.s - dx;
+});
+window.addEventListener('pointerup', ev => {
+  if (!hd) return; const h = hd, r = h.r; hd = null; if (!h.moved) return;
+  const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 60);
+  // sigue con el impulso de la mano y frena justo al borde de una carpeta
+  const v = ev.timeStamp - h.pt > 80 ? 0 : h.v, max = r.scrollWidth - r.clientWidth, de = r.scrollLeft, o = r.firstElementChild ? r.firstElementChild.offsetLeft : 0, quiere = Math.max(0, Math.min(max, de - v * 320));
+  const a = [...r.children].map(x => Math.min(max, x.offsetLeft - o)).reduce((m, x) => Math.abs(x - quiere) < Math.abs(m - quiere) ? x : m, max), t0 = performance.now();
+  if (quieto()) { r.scrollLeft = a; r.classList.remove('drag'); return; }
+  const paso = t => { const p = Math.max(0, t - t0) / 1000; r.scrollLeft = a + (de - a) * Math.exp(-p * 6.5); if (p < .9 && r.isConnected) hf = requestAnimationFrame(paso); else { r.scrollLeft = a; hf = 0; r.classList.remove('drag'); } };
+  hf = requestAnimationFrame(paso);
+});
+
+/* ---------- el «Atrás» del navegador y del ratón (ordenador): vuelve dentro de la app en vez de salirse ---------- */
+// Se deja una entrada de más en el historial mientras haya algo de lo que volver. En el iPhone no, que ya tiene su gesto.
+let guarda = !!(history.state && history.state.qatras);
+const puedeVolver = () => stack.length > 1 || stack[0].v !== 'inicio' || oldOn || !!scrim || !!lectorOn || !!document.querySelector('.sheet.show,.dialog');
+root.addEventListener('click', () => setTimeout(() => { if (!guarda && isDesk() && puedeVolver()) { guarda = true; try { history.pushState({ qatras: 1 }, ''); } catch (e) {} } }, 30));
+window.addEventListener('popstate', ev => {
+  if (ev.state && ev.state.qatras) { guarda = true; return; }
+  guarda = false; if (!isDesk()) return;
+  if (!puedeVolver()) { history.back(); return; }
+  if (lectorOn || scrim || document.querySelector('.sheet.show,.dialog') || (oldOn && oldBox.classList.contains('nota'))) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  else if (stack.length > 1) back(); else tab('inicio');
+  guarda = true; history.pushState({ qatras: 1 }, '');
+});
 
 document.addEventListener('keydown', ev => { if (ev.key !== 'Escape' || !scrim || document.querySelector('.sheet.show,.dialog')) return; if (crearOn) crearClose(); else closeSheet(); });
 
