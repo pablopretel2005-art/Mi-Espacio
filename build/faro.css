@@ -1,0 +1,132 @@
+/* ===================== Faro ===================== */
+@property --e{syntax:"<angle>";inherits:true;initial-value:0deg}
+@property --f{syntax:"<number>";inherits:true;initial-value:0}
+@property --r1{syntax:"<number>";inherits:true;initial-value:255}
+@property --r2{syntax:"<number>";inherits:true;initial-value:176}
+@property --r3{syntax:"<number>";inherits:true;initial-value:0}
+@property --n1{syntax:"<number>";inherits:true;initial-value:255}
+@property --n2{syntax:"<number>";inherits:true;initial-value:226}
+@property --n3{syntax:"<number>";inherits:true;initial-value:120}
+/* las tres luces: solo cambian estos números, y pasan de una a otra poco a poco */
+.ambar{--r1:255;--r2:176;--r3:0;--n1:255;--n2:226;--n3:120;--tx:#ffedc2}
+.vela{--r1:255;--r2:204;--r3:104;--n1:255;--n2:240;--n3:190;--tx:#fff3da}
+.luna{--r1:214;--r2:222;--r3:236;--n1:255;--n2:255;--n3:255;--tx:#fff}
+html .q #qfaro,html .q #qfaro .qrul,html .q .casa{--luz:var(--r1),var(--r2),var(--r3);--nuc:var(--n1),var(--n2),var(--n3)}
+/* la tarjeta del Inicio */
+.fwd{display:flex;align-items:center;gap:12px;width:100%;text-align:left;padding:16px 14px 16px 20px;overflow:hidden}
+.fwd .k{display:block;font-size:13.5px;color:var(--qsub)}
+.fwd .t{display:block;margin-top:3px;font-size:21px;font-weight:500;letter-spacing:-.6px;line-height:1.15;overflow-wrap:anywhere}
+.fwd .s{display:block;margin-top:5px;font-size:13.5px;color:var(--qsub)}
+.fwd .qrul{--s:112px}
+.casa{transition:opacity 0s .84s}
+.noche .casa{opacity:0;transition:none}
+/* en claro el cristal de la tarjeta es blanco: uno se funde con el otro */
+html.light .casa{transition:opacity .3s .6s}
+.casa.luna .qnum{color:#f5f5f7}
+html .q .casa.luna .qluz{mix-blend-mode:screen}
+html.light .noche .casa{transition:opacity .25s}
+.qd .fwd{height:100%}
+.qd .fwd .qrul{--s:132px}
+/* la capa. Siempre de noche, también con la app en claro */
+#qfaro{--lx:50%;--ly:150px;--lr:460px;--qtext:#f5f5f7;--qsub:#a9a59b;--qcardb:rgba(255,255,255,.08);--qsel:#f5f5f7;--qselt:#0b0b0c;position:absolute;inset:0 0 80px;z-index:46;color:var(--qtext);pointer-events:none;transition:--a 1s var(--qe),--e 1s var(--qe),--f 1s var(--qe),--r1 .9s,--r2 .9s,--r3 .9s,--n1 .9s,--n2 .9s,--n3 .9s}
+#qfaro[hidden]{display:none}
+.qd #qfaro{--lx:29%;--ly:46%;--lr:900px;inset:0}
+.noche #qfaro{pointer-events:auto}
+html .q #qfaro .qluz{mix-blend-mode:screen}
+.vneg,.vtela,.vsuelo{position:absolute;inset:0 0 -80px;opacity:0;transition:opacity .9s ease}
+.qd .vneg,.qd .vtela,.qd .vsuelo{bottom:0}
+.vneg{background:#050504}
+.noche .vneg{opacity:1;transition:opacity 1.1s ease .25s}
+/* la tela solo se ve donde llega la luz */
+.vtela{background:url(IMGROOT/img/telas/cuadros-oscuros.webp) center/cover;filter:blur(14px) brightness(1.9) sepia(.3) saturate(.8);--m:radial-gradient(circle at var(--lx) var(--ly),#000 0,rgba(0,0,0,.5) calc(var(--lr)*.45),transparent var(--lr));-webkit-mask-image:var(--m);mask-image:var(--m)}
+.luna .vtela{filter:blur(14px) brightness(1.9) saturate(.4)}
+.vsuelo{background:radial-gradient(circle at var(--lx) var(--ly),rgba(var(--luz),.2),rgba(var(--luz),.06) calc(var(--lr)*.5),transparent var(--lr))}
+.noche .vtela{opacity:calc(.16 + .3*var(--f));transition:opacity 1.2s ease .5s}
+.noche .vsuelo{opacity:calc(.3 + .7*var(--f));transition:opacity 1.2s ease .5s}
+.vscr{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;padding:22px 18px calc(env(safe-area-inset-bottom,0px) + 112px);visibility:hidden;transition:visibility 0s .9s}
+.vscr::-webkit-scrollbar{display:none}
+.noche .vscr{visibility:visible;transition:visibility 0s}
+/* el aro viaja del Inicio a su sitio, con rebote; a la vuelta, sin él */
+.lamp{display:grid;place-items:center}
+#qfaro .vr{--s:236px;opacity:var(--fo,1);transform:translate(var(--fx,0),var(--fy,180px)) scale(var(--fs,.58));transition:transform .85s var(--qe),opacity .5s;visibility:visible}
+html.light #qfaro .vr{transition:transform .85s var(--qe),opacity .3s .6s}
+.noche #qfaro .vr,html.light .noche #qfaro .vr{opacity:1;transform:none;transition:transform 1.05s cubic-bezier(.3,1.32,.5,1) .12s,opacity .5s .12s}
+.vin{opacity:0;transform:translateY(14px);transition:opacity .3s,transform .4s}
+.noche .vin{opacity:1;transform:none;transition:opacity .7s var(--qe) var(--d),transform .8s var(--qs) var(--d)}
+.vt{text-align:center;margin-top:18px}
+.vt p{margin:0;font-size:14px;color:var(--qsub)}
+.vt h1{margin:3px 0 0;font-size:29px;font-weight:500;letter-spacing:-1px;line-height:1.12;overflow-wrap:anywhere;text-wrap:balance}
+.vt input.g{display:block;width:100%;max-width:340px;margin:4px auto 0;padding:11px 16px;border:0;border-radius:18px;outline:none;background:rgba(58,56,52,.55);text-align:center;font-size:22px;font-weight:500;letter-spacing:-.6px}
+#qfaro input::placeholder{color:var(--qsub);opacity:1}
+#qfaro .vt input.g:focus,#qfaro .ffec:focus-within{box-shadow:0 0 0 2px rgba(var(--nuc),.8)}
+.ffec{display:flex;align-items:center;justify-content:space-between;gap:12px;max-width:340px;min-height:46px;margin:8px auto 0;padding:0 16px;border-radius:18px;background:rgba(58,56,52,.55);font-size:14.5px;color:var(--qsub)}
+.ffec input{min-width:130px;border:0;background:none;outline:none;color:var(--qtext);color-scheme:dark;font-size:16px;text-align:right}
+.vl{display:flex;justify-content:space-between;align-items:baseline;padding:0 6px 10px;margin-top:24px;font-size:13.5px;color:var(--qsub)}
+.vl h2{margin:0;font-size:15px;font-weight:500;color:var(--qtext)}
+#qfaro .caps{display:flex;flex-wrap:wrap;gap:8px}
+.vcap{position:relative;min-height:44px;max-width:100%;display:inline-flex;align-items:center;justify-content:center;padding:11px 18px;font-size:14.5px;font-weight:500;line-height:1.25;text-align:left;isolation:isolate;transition:transform .38s var(--qs),color .35s}
+#qfaro .vcap{color:#c4c1ba}
+.vcap span{min-width:0;overflow-wrap:anywhere}
+.vcap:active{transform:scale(.94)}
+.vcap::before{content:"";position:absolute;inset:0;z-index:-1;border:22px solid transparent;border-image:url(IMGROOT/img/cristal/capsula-faro.webp) 66 fill/22px stretch}
+.vcap::after{content:"";position:absolute;inset:0;border-radius:22px;z-index:-1;opacity:0;transform:scale(.9);box-shadow:inset 0 0 9px 2px rgba(var(--nuc),.8),inset 0 0 22px 2px rgba(var(--luz),.5),0 0 20px rgba(var(--luz),.3);transition:opacity .45s var(--qe),transform .55s var(--qs)}
+#qfaro .vcap.on{color:var(--tx)}
+.vcap.on::after{opacity:1;transform:none}
+#qfaro .vcap.mas{width:52px;padding:0}
+#qfaro .vcap.mas .ni{width:18px;height:18px}
+.vcap.in{padding:0 16px}
+.vcap.in input{width:158px;border:0;background:none;outline:none;font-size:16px;color:var(--qtext)}
+#qfaro .vcap.quita{color:#e9e5dc}
+.vcap.quita .ni{flex:none;width:14px;height:14px;margin:0 -6px 0 8px;opacity:.8}
+#qfaro button:focus-visible,.vcap.in:focus-within{outline:2px solid rgba(var(--nuc),.8);outline-offset:2px;border-radius:99px}
+#qfaro .tonos button:focus-visible{border-radius:24px}
+.arch{margin-top:20px}
+#qfaro .qrow{width:100%;background:rgba(38,37,35,.66);padding:8px 14px 8px 10px}
+#qfaro .qrow:focus-visible{border-radius:18px}
+#qfaro .qrow img{width:34px;height:34px;object-fit:contain}
+#qfaro .qrow .qt15,#qfaro .qrow .qs13{display:block}
+.vb{position:absolute;top:22px;z-index:2;height:44px;padding:0 17px;border-radius:99px;font-size:14.5px;font-weight:500;background:rgba(34,33,31,.92);box-shadow:inset 0 0 0 1px var(--qcardb)}
+#qfaro .vb.iz{left:18px;width:44px;padding:0;display:grid;place-items:center}
+#qfaro .vb.de{right:18px}
+#qfaro .vb:active{transform:scale(.94)}
+#qfaro .borra{display:block;margin:26px auto 0;height:44px;padding:0 18px;font-size:14.5px;font-weight:500;color:#ff8f8a}
+#qfaro .crea{display:flex;justify-content:center;margin-top:14px}
+.tonos{display:flex;gap:8px}
+.tonos button{flex:1;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 6px 11px;border-radius:24px;background:rgba(38,37,35,.66);font-size:13.5px;font-weight:500;color:var(--qsub);transition:background-color .3s,color .3s,transform .38s var(--qs)}
+.tonos button:active{transform:scale(.95)}
+.tonos button.on{background:rgba(255,255,255,.13);color:var(--qtext);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
+.tonos .qrul{--s:46px}
+/* la barra: cada faro con su propia luz */
+.fb{position:absolute;left:50%;bottom:max(calc(env(safe-area-inset-bottom,0px) - 14px),10px);max-width:calc(100% - 28px);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:rgba(34,33,31,.96);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.3);overflow:auto hidden;scroll-padding:0 72px 0 10px;scrollbar-width:none;transform:translate(-50%,120px);opacity:0;transition:transform .5s var(--qe),opacity .3s}
+.fb::-webkit-scrollbar{display:none}
+.noche .fb{transform:translate(-50%,0);opacity:1;transition:transform .8s var(--qs) .5s,opacity .5s .5s}
+.fb button{flex:0 0 72px;height:62px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--qsub);transition:background-color .3s,color .3s,transform .38s var(--qs)}
+.fb button:active{transform:scale(.94)}
+.fb button.on{background:rgba(255,255,255,.1);color:var(--qtext)}
+.fb .qrul{--s:34px;transition:--a .9s var(--qe),--e .9s var(--qe),--f .9s var(--qe),--r1 .9s,--r2 .9s,--r3 .9s,--n1 .9s,--n2 .9s,--n3 .9s}
+.fb .qhalo{display:none}
+.fb button>span:last-child{max-width:100%;padding:0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#qfaro .fb .mas{flex:none;width:58px;position:sticky;right:0;background:#22211f;box-shadow:-8px 0 10px -2px #22211f}
+.fb .mas img{position:absolute;width:56px;height:57px;left:1px;top:3px}
+.fb .mas .ni{position:relative;width:20px;height:20px;stroke-width:2.3}
+/* ordenador: la luz a la izquierda, los temas a la derecha */
+.qd .vscr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,500px);align-items:center;padding:40px clamp(28px,7.5vw,110px) 60px 0}
+.qd #qfaro .vr{--s:min(400px,31vw)}
+.qd .lamp{position:sticky;top:calc(50vh - 280px);margin-top:-60px}
+.qd .vt{text-align:left;margin:0 0 6px;padding:0 6px}
+.qd .vt p{font-size:17px}
+.qd .vt h1{font-size:46px;letter-spacing:-1.8px;margin-top:6px}
+.qd .vt input.g{max-width:none;margin-left:0;text-align:left;font-size:32px}
+.qd .ffec{max-width:none;margin-left:0}
+.qd .vl{margin-top:34px;font-size:15px}
+.qd .vl h2{font-size:17px}
+.qd .vcap{font-size:15.5px}
+.qd .fb{left:29%;max-width:52%;bottom:34px}
+.qd .vb{top:24px}
+.qd #qfaro .vb.iz{left:24px}
+.qd #qfaro .vb.de{right:24px}
+.qd #qfaro .crea{justify-content:flex-start}
+.qd #qfaro .borra{margin-left:0;padding-left:6px}
+/* con la noche ya puesta no hace falta dibujar lo de debajo */
+.fpleno .qmain,.fpleno .qside,.fpleno .qnav{visibility:hidden}
+@media (prefers-reduced-motion:reduce){#qfaro,#qfaro *,#qfaro *::before,#qfaro *::after,.casa{transition-delay:0s!important;transition-duration:.01ms!important}}
