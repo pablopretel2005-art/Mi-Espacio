@@ -21,6 +21,8 @@ Web privada de Pablo (GitHub Pages). Los datos están en su hoja de Google y pas
 ## Diseño
 Versión 3 «Carpetas de cristal»: Inter, telas de fondo, tarjetas translúcidas, iconos en 8 colores. Móvil: borde negro redondeado solo arriba (también en claro) y barra flotante abajo. Hay diseño de ordenador aparte. En ordenador el marco negro mide 12 px (`--qm`), igual que el hueco interior; como app instalada, arriba no se añade nada porque la barra de título ya hace de marco (`--qmt`).
 
+Fondos nítidos (`NITIDOS` en `v3.js`: madera, piedra y cuatro linos): se ven sin desenfoque (clase `qnit`) y recuerdan el suyo aparte (`blurN`). Cada uno tiene `img/telas/<nombre>-movil.webp`, `-ordenador.webp` y `mini/<nombre>.webp`, y lleva su propio velo en claro y en oscuro para que se lea lo escrito encima. El móvil y el ordenador bajan solo el suyo, al elegirlo.
+
 ## Secciones
 - Barra: Inicio, Buscar, Crear (+), Hoy, Ajustes.
 - Hoy: clases, calendario, exámenes y recordatorios de 7 días, y «Más adelante».
