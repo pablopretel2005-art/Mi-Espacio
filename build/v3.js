@@ -197,6 +197,7 @@ const PUERTAS = ['open', 'sub', 'subj', 'grp'];
 root.addEventListener('click', ev => {
   const b = ev.target.closest && ev.target.closest('[data-note],[data-ent],[data-open],[data-sub],[data-subj],[data-grp],button'); if (!b || oldBox.contains(b)) return;
   toque = b.getBoundingClientRect();
+  const n = b.matches('[data-open],[data-sub],[data-subj],[data-grp],[data-tab]') ? dibujo(b) : null; viaje = n ? { n, r: n.getBoundingClientRect(), t: Date.now() } : null;
   const k = PUERTAS.find(x => b.dataset[x] !== undefined);
   puerta = k && view.contains(b) ? { sel: `[data-${k}="${CSS.escape(b.dataset[k])}"]`, r: toque, t: Date.now() } : null;
 }, true);
@@ -291,35 +292,57 @@ const conMuelle = !!(window.CSS && CSS.supports && CSS.supports('transition-timi
 const muelle = (z, w = 8) => { const d = w * Math.sqrt(1 - z * z), r = []; for (let i = 0; i <= 28; i++) { const t = i / 28; r.push(i === 28 ? 1 : +(1 - Math.exp(-z * w * t) * (Math.cos(d * t) + z * w / d * Math.sin(d * t))).toFixed(4)); } return `linear(${r.join(',')})`; };
 const MUELLE = conMuelle ? muelle(.78) : 'cubic-bezier(.2,1.12,.32,1)', SUAVE = 'cubic-bezier(.22,1,.36,1)';
 let puerta = null;
-function hundida(el, r){   // la pantalla, un poco más pequeña y tirando hacia su sitio
-  const b = el.getBoundingClientRect(), s = Math.max(.9, Math.min(.96, r.width / b.width));
-  const dx = (r.left + r.width / 2 - b.left - b.width / 2) * (1 - s), dy = (r.top + r.height / 2 - b.top - b.height / 2) * (1 - s);
-  return `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${s.toFixed(3)})`;
+// La pantalla se apaga y se enciende por piezas, y el dibujo que tocas (la carpeta, el icono, la ruleta) viaja hasta su sitio nuevo.
+let viaje = null;
+const dibujo = b => b && (b.querySelector('.qrul') || b.querySelector('img'));
+function piezas(el){   // los bloques que se ven; los que ocupan casi toda la pantalla se abren en los suyos
+  const alto = window.innerHeight, l = [], mira = (x, n) => {
+    const r = x.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > alto) return;
+    if (n < 4 && x.children.length > 1 && r.height > alto * .45 && !x.matches('.qcard,.qgp,.qinv,button')) { for (const y of x.children) mira(y, n + 1); return; }
+    if (n < 4 && x.children.length === 1 && !x.matches('.qcard,.qgp,.qinv,.w,button')) { mira(x.children[0], n + 1); return; }
+    l.push({ x, r });
+  };
+  for (const x of el.children) mira(x, 0);
+  return l.length > 24 ? null : l;
 }
-// El cristal de la tarjeta que tocas crece hasta ser la pantalla; al volver, encoge hasta su sitio
-function cristal(r, abre, ms){
-  const g = document.createElement('div'), c = $q('#qmain'), b = c.getBoundingClientRect(); g.className = 'qcrece'; c.append(g);
-  const chico = `translate(${(r.left - b.left).toFixed(1)}px,${(r.top - b.top).toFixed(1)}px) scale(${(r.width / b.width).toFixed(4)},${(r.height / b.height).toFixed(4)})`, t = [{ transform: chico }, { transform: 'translate(0px,0px) scale(1,1)' }];
-  g.animate(abre ? t : t.reverse(), { duration: ms, easing: SUAVE, fill: 'both' });
-  g.animate(abre ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: ms, fill: 'both' });
-  setTimeout(() => g.remove(), ms + 20);
+const lejos = (r, o) => o ? Math.hypot(r.left + r.width / 2 - o.left - o.width / 2, r.top + r.height / 2 - o.top - o.height / 2) : Math.max(0, r.top) + Math.max(0, r.left) * .35;
+function enciende(el, o){   // de cerca a lejos de lo que tocas, o de arriba abajo
+  const l = piezas(el); if (!l) { el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SUAVE }); return; }
+  const d = l.map(p => lejos(p.r, o)), min = Math.min(...d), max = Math.max(1, Math.max(...d) - min);
+  l.forEach(({ x }, i) => {
+    const delay = (d[i] - min) / max * 130;
+    x.animate([{ transform: 'translateY(14px) scale(.975)' }, { transform: 'none' }], { duration: 480, delay, easing: MUELLE, fill: 'backwards' });
+    x.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 240, delay, easing: SUAVE, fill: 'backwards' });
+  });
 }
-function entra(el, old, r){
-  view.append(el);
-  cristal(r, true, 380);
-  el.animate([{ transform: hundida(el, r) }, { transform: 'translate(0px,0px) scale(1)' }], { duration: 480, easing: MUELLE });
-  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 20, fill: 'backwards', easing: SUAVE });
-  if (old) { old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 80, fill: 'forwards' }); setTimeout(() => old.remove(), 100); }
+function apaga(old, o){   // de lejos a cerca: lo último en irse es lo que has tocado
+  old.style.pointerEvents = 'none'; setTimeout(() => old.remove(), 150);
+  const l = piezas(old); if (!l) { old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 80, fill: 'forwards' }); return; }
+  const d = l.map(p => lejos(p.r, o)), max = Math.max(1, ...d);
+  l.forEach(({ x }, i) => x.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 80, delay: o ? (1 - d[i] / max) * 50 : 0, fill: 'both' }));
+}
+function viaja(a, ra, b){   // a: dibujo de salida, ra: dónde estaba, b: dibujo de llegada
+  if (!a || !b || !ra || !ra.width || a.matches('.qrul') !== b.matches('.qrul') || (a.src || '') !== (b.src || '')) return false;
+  const r = b.getBoundingClientRect(), c = $q('#qf'), m = c.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return false;
+  const v = document.createElement('div'), y = b.cloneNode(true); v.className = 'qviaja'; v.setAttribute('aria-hidden', 'true');
+  v.style.cssText = `left:${r.left - m.left - c.clientLeft}px;top:${r.top - m.top - c.clientTop}px;width:${r.width}px;height:${r.height}px`; y.style.cssText += `;width:${r.width}px;height:${r.height}px;position:static;margin:0`; if (b.matches('.qrul')) { y.style.position = 'relative'; y.style.setProperty('--s', r.width + 'px'); }
+  v.append(y); c.append(v);
+  const dx = ra.left + ra.width / 2 - r.left - r.width / 2, dy = ra.top + ra.height / 2 - r.top - r.height / 2, s = Math.min(ra.width / r.width, ra.height / r.height), ms = 500;
+  v.animate([{ transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${s.toFixed(3)})` }, { transform: 'none' }], { duration: ms, easing: MUELLE, fill: 'both' });
+  b.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: ms }); if (view.contains(a)) a.style.visibility = 'hidden';
+  setTimeout(() => v.remove(), ms); return true;
+}
+const cabeza = el => el.querySelector('.qdh h1 img,.qhead .qic,.qsh img');
+function entra(el, old, o){
+  const w = viaje; viaje = null; view.append(el);
+  if (w && Date.now() - w.t < 700) { const b = w.n.matches('.qrul') ? el.querySelector('.qrul') : cabeza(el); if (viaja(w.n, w.r, b) && w.n.matches('.qrul')) el.classList.remove('enc'); }   // la ruleta ya viene encendida
+  enciende(el, o); if (old) apaga(old, o);
 }
 function sale(el, old, sel, st){
-  view.append(el); el.scrollTop = st || 0; old.style.pointerEvents = 'none'; old.style.zIndex = 2;
-  const t = el.querySelector(sel), r = t && t.getBoundingClientRect(), visto = r && r.width && r.bottom > 0 && r.top < window.innerHeight;
-  if (visto) cristal(r, false, 340);
-  old.animate([{ transform: 'translate(0px,0px) scale(1)' }, { transform: visto ? hundida(old, r) : 'translate(0px,40px) scale(.94)' }], { duration: 340, easing: SUAVE, fill: 'forwards' });
-  old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: 'forwards' });
-  el.animate([{ opacity: 0, transform: 'scale(1.015)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 40, easing: SUAVE, fill: 'backwards' });
-  if (visto) t.animate([{ transform: 'scale(.95)' }, { transform: 'none' }], { duration: 460, delay: 170, easing: MUELLE, fill: 'backwards' });   // la tarjeta lo recibe con un empujoncito
-  setTimeout(() => old.remove(), 350);
+  view.append(el); el.scrollTop = st || 0; viaje = null;
+  const t = el.querySelector(sel), r = t && t.getBoundingClientRect(), o = r && r.width && r.bottom > 0 && r.top < window.innerHeight ? r : null;
+  if (o) { const b = dibujo(t), a = b && (b.matches('.qrul') ? old.querySelector('.qrul') : cabeza(old)); if (a && viaja(a, a.getBoundingClientRect(), b)) el.classList.remove('enc'); }
+  enciende(el, o); apaga(old, o);
 }
 /* ---------- las listas se recolocan solas: lo que entra aparece, lo que se va se apaga y el resto se desliza ---------- */
 const PIEZA = '.qrow,.qnote,.qsq,.qhab,.w,.qfc,.qcard,.qgp', DATO = '[data-todo],[data-note],[data-ent],[data-mov],[data-sq],[data-more],[data-sub],[data-w]';
@@ -356,9 +379,10 @@ function recoloca(el, f){
   }
 }
 // La marca de lo elegido (barra lateral, pestañas, barra de abajo) resbala de un sitio a otro
-const marcada = c => { const e = c && c.querySelector('.on'); return e ? { e, r: e.getBoundingClientRect() } : null; };
+const MARCA = '.it.on,.qtb.on,.qseg>.on';   // (el botón de la lámpara también lleva «on», pero no es una marca)
+const marcada = c => { const e = c && c.querySelector(MARCA); return e ? { e, r: e.getBoundingClientRect() } : null; };
 function resbala(c, a){
-  if (!a || !a.r.width || quieto()) return; const e = c.querySelector('.on'); if (!e || e === a.e || !e.animate) return;
+  if (!a || !a.r.width || quieto()) return; const e = c.querySelector(MARCA); if (!e || e === a.e || !e.animate) return;
   const r = e.getBoundingClientRect(); if (!r.width) return;
   try { e.animate([{ transform: `translate(${a.r.left - r.left}px,${a.r.top - r.top}px) scale(${a.r.width / r.width},${a.r.height / r.height})` }, { transform: 'none' }], { duration: 440, easing: MUELLE, pseudoElement: '::before' }); } catch (e) {}
 }
@@ -421,12 +445,7 @@ function draw(how){
   if (!desde && !vuelve) { if (how === 'pop' && isDesk()) how = 'fade'; if (how === 'push') el.classList.add('in'); else if (how === 'fade' || !how) el.classList.add('fade'); }
   if (desde) entra(el, old, desde.r);
   else if (vuelve) sale(el, old, vuelve, c.st);
-  else if (mueve && how === 'fade') {   // empieza en el mismo fotograma del toque
-    el.classList.remove('fade'); view.append(el);
-    el.animate([{ transform: isDesk() ? 'translateY(14px) scale(.988)' : 'scale(.985)' }, { transform: 'translateY(0px) scale(1)' }], { duration: 460, easing: MUELLE });
-    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SUAVE });
-    if (old) { old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 70, fill: 'forwards' }); setTimeout(() => old.remove(), 90); }
-  }
+  else if (mueve && how === 'fade') { el.classList.remove('fade'); entra(el, old, null); }
   else if (how === 'pop' && old) { el.classList.add('under'); view.append(el); old.style.pointerEvents = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('under'); old.classList.add('in'); setTimeout(() => old.remove(), 500); })); }
   else { view.append(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('in', 'fade'); if (old) { if (how === 'push') old.classList.add('under'); else { old.style.transition = 'opacity .1s linear'; old.style.opacity = 0; } setTimeout(() => old.remove(), 500); } })); }
   if (c.st) requestAnimationFrame(() => { el.scrollTop = c.st; });
@@ -443,7 +462,7 @@ function drawNav(){
   const h = t('inicio', 'Inicio', `<img src="${im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt="">`) + t('buscar', 'Buscar', ic('search')) +
     `<button type="button" class="qadd qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear"><span class="bb"><img src="${im(dark() ? 'cristal/burbuja-oscuro' : 'cristal/burbuja-claro')}" alt="">${ic('plus')}</span></button>` +
     t('hoy', 'Hoy', ic('cal')) + t('ajustes', 'Ajustes', ic('set'));
-  const a = nav.__h !== h && nav.querySelector('.on'); actualiza(nav, h); resbalaLuego(nav, a);
+  const a = nav.__h !== h && nav.querySelector(MARCA); actualiza(nav, h); resbalaLuego(nav, a);
 }
 function drawSide(){
   if (!isDesk()) { side.innerHTML = ''; side.__h = ''; return; }
@@ -459,7 +478,7 @@ function pintaLado(){
     ${topItems().filter(it => it.kind !== 'cal').map(it => `<button type="button" class="it ${on('sec', it.id)}" data-open="${esc(it.id)}" data-sort="${esc(it.id)}"><img src="${secImg(it)}" alt="">${esc(it.name)}<span class="qcnt">${countOf(it) || ''}</span></button>`).join('')}
     <div style="flex:1;min-height:12px"></div>
     <button type="button" class="it ${on('ajustes')}" data-tab="ajustes"><img src="${im('iconos/ajustes')}" alt="">Ajustes</button>`;
-  const a = side.__h && side.__h !== h && side.querySelector('.on'); actualiza(side, h); resbalaLuego(side, a);
+  const a = side.__h && side.__h !== h && side.querySelector(MARCA); actualiza(side, h); resbalaLuego(side, a);
 }
 
 const screen = c => conMemo(() => pinta(c));
