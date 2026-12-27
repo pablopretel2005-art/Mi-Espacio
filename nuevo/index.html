@@ -1615,6 +1615,24 @@ html.qarrastra,html.qarrastra *{cursor:grabbing!important;-webkit-user-select:no
 .qarow .qmore{width:44px;height:44px;margin:0 4px 0 0;align-self:center}
 #qf{--lec-bot:calc(80px + max(env(safe-area-inset-bottom,0px) - 14px,0px))}
 html.qdesk #qf{--lec-bot:0px}
+/* ---------- lámpara (build/lampara.js) ---------- */
+.qlamp{z-index:-1;opacity:0;transition:opacity .5s cubic-bezier(.4,0,.6,1)}
+.qlamp canvas,.qlvelo canvas,#qbg canvas{display:block;width:100%;height:100%}
+.qlvelo{position:absolute;inset:0;z-index:35;pointer-events:none;opacity:0;transition:opacity .5s cubic-bezier(.4,0,.6,1)}
+/* en el ordenador también alumbra la barra lateral */
+.qd .qlvelo{z-index:43}
+/* al encender, la bombilla tarda un instante en coger fuerza */
+html.qlampon .qlamp,html.qlampon .qlvelo{opacity:1;transition:opacity .75s cubic-bezier(.16,.84,.3,1)}
+/* la sombra cae al lado contrario de la lámpara y el canto que la mira coge luz */
+html.qlampon{--qshadow:inset -1px 1px 0 rgba(255,214,158,.17),var(--lsx,-12px) var(--lsy,22px) 34px -16px rgba(0,0,0,.62)}
+html.qlampon.light{--qshadow:inset -1px 1px 0 rgba(255,250,238,.9),var(--lsx,-12px) var(--lsy,22px) 34px -18px rgba(70,42,20,.42)}
+.qlb{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:99px;color:var(--qtext)}
+.qlb .ni{width:25px;height:25px;stroke-width:1.7;overflow:visible}
+.qlb .qlp{transition:fill .35s,stroke .35s,filter .35s}
+.qlb.on .qlp{fill:#ffd17a;stroke:#ffd17a;filter:drop-shadow(0 0 5px rgba(255,180,70,.85))}
+html.light .qlb.on .qlp{fill:#ffc04a;stroke:#d98a1c}
+.qlbm{margin-left:auto;margin-right:-6px}
+.qside .me .qlb{margin-left:auto;margin-right:-8px}.qside .me .crear{margin-left:0}.qside .me b{white-space:nowrap}.qside .me{gap:10px}
 
 /* ---------- formularios de apuntar (formularios.js) ---------- */
 .qform{display:flex;flex-direction:column;overflow:hidden;padding:0;bottom:calc(max(env(safe-area-inset-bottom,0px) - 14px, 10px) + 80px);max-height:calc(var(--qvh,100vh) - env(safe-area-inset-top,0px) - 40px)}
@@ -7095,14 +7113,119 @@ function applyLook(){
       $q('#qtela').style.backgroundImage = url; $q('#qbg').style.backgroundImage = url;
       h.style.setProperty('--qblur', blur + 'px'); h.classList.toggle('qnit', !!n && !blur);
       if (n) h.style.setProperty('--qveil', dk ? `rgba(0,0,0,${n.so})` : `rgba(246,246,248,${n.sc})`); else h.style.removeProperty('--qveil');
+      if (lampOn()) lampara();   // con la clase del fondo ya puesta
     };
     if (primera || src === fondoSrc) pon(); else { const i = new Image(); i.src = src; i.decode().then(pon, pon); }   // el fondo anterior se queda hasta que el nuevo está listo
     fondoSrc = src;
   }
-  root.classList.toggle('qd', isDesk());
+  const eraD = root.classList.contains('qd'); root.classList.toggle('qd', isDesk());
   document.documentElement.classList.toggle('qdesk', isDesk());
+  if (eraD !== isDesk() || lampOn() !== document.documentElement.classList.contains('qlampon')) lampara();
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc && tc.content !== '#000000') tc.content = '#000000';
 }
+
+/* ================= LÁMPARA ================= */
+// La luz de una lámpara que cae sobre el fondo, como si la app estuviera encima de una mesa. Se calcula una sola vez
+// (al encender, o al cambiar de fondo, de modo o de tamaño) y queda como una imagen fija: encendida no gasta nada.
+// Una segunda capa (`.qlvelo`) entibia lo que queda cerca de la lámpara y deja en penumbra lo que está lejos.
+const K_LAMP = 'miespacio.lampara.v1';
+const K_LESC = 'miespacio.lampara.escena.v1', ESCENAS = [['salon', 'Salón'], ['rincon', 'Rincón'], ['mesilla', 'Mesilla']];
+const lampEsc = () => { const k = lsG(K_LESC, 'rincon'); return ESCENAS.some(e => e[0] === k) ? k : 'rincon'; };
+const lampOn = () => lsG(K_LAMP, false) === true;
+const LAMP_FS = `precision highp float;
+uniform sampler2D t; uniform vec2 res, marco, orig; uniform vec3 f0, f1, cerca, lejos, cuarto; uniform vec2 g0, g1; uniform float expo, velo, claro;
+float lum(vec2 u){ return dot(texture2D(t, u).rgb, vec3(.3, .59, .11)); }
+float azar(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
+float foco(vec3 f, vec2 g, vec2 p, vec3 n){                          // g: radio del charco de luz y fuerza
+  vec3 l = vec3(f.xy - p, f.z); float d2 = dot(l, l), d = length(p - f.xy); l /= sqrt(d2);
+  float cae = max(dot(n, l), 0.) * pow(f.z * f.z / d2, .7);          // la luz se pierde con la distancia
+  float cono = 1. - smoothstep(g.x * .6, g.x * 1.16, d);             // hasta donde deja la pantalla de la lámpara
+  return g.y * cae * (.12 + .88 * cono);
+}
+void main(){
+  vec2 px = vec2(gl_FragCoord.x, res.y - gl_FragCoord.y), u = px / res, e = 1. / res;
+  vec2 p = u * marco - orig;                                         // sitio dentro del marco, en px de pantalla
+  vec3 c = pow(mix(texture2D(t, u).rgb, vec3(.965), velo), vec3(2.2));
+  vec2 g = vec2(lum(u + vec2(e.x, 0.)) - lum(u - vec2(e.x, 0.)), lum(u + vec2(0., e.y)) - lum(u - vec2(0., e.y)));
+  vec3 n = normalize(vec3(-g * 1.6, 1.));                            // la veta y el hilo cogen la luz de lado
+  float luz = foco(f0, g0, p, n) + foco(f1, g1, p, n);
+  vec3 calida = mix(lejos, cerca, clamp(luz * 1.6, 0., 1.));
+  vec3 o = c * (calida * luz * mix(1., .95, claro) + cuarto) * expo;
+  o = mix(o, o / (1. + o * .55), 1. - claro);                        // sin quemar lo más cercano
+  gl_FragColor = vec4(pow(o, vec3(1. / 2.2)) + (azar(gl_FragCoord.xy) - .5) / 170., 1.);   // grano mínimo: sin escalones
+}`;
+const lampBox = document.createElement('div'); lampBox.className = 'qtela qlamp';
+const lampVelo = document.createElement('div'); lampVelo.className = 'qlvelo';
+$q('.qvelo').after(lampBox); $q('#qf').append(lampVelo);
+let lampK = '', lampPide = 0;
+
+// Tres maneras de alumbrar. Las lámparas quedan fuera de la pantalla: x, y y alto sobre la mesa, radio del charco y fuerza.
+// «cuarto» es lo que rebota en la habitación, en oscuro y en claro; «fondo», la penumbra sobre las tarjetas lejanas; «sombra», hacia dónde caen.
+function lampSitio(w, h){
+  const u = Math.sqrt(w * h), d = isDesk(), e = lampEsc(), foco = (x, y, alto, radio, f) => ({ x: x * w, y: y * h, alto: alto * u, radio: radio * u, f });
+  if (e === 'salon') return { focos: d ? [foco(.2, -.1, .34, .62, .95), foco(1.03, .2, .34, .66, 1)] : [foco(-.1, .1, .38, .66, .8), foco(1.1, .3, .38, .74, .95)], cerca: [1, .7, .34], lejos: [1, .44, .13], cuarto: [[.052, .034, .024], [.44, .36, .27]], fondo: [.4, .24], sombra: [-4, 24] };
+  if (e === 'mesilla') return { focos: d ? [foco(1.02, .62, .24, .56, .95), foco(.42, -.06, .22, .46, .8)] : [foco(1.06, .6, .26, .6, .9), foco(.2, -.04, .24, .5, .8)], cerca: [1, .84, .62], lejos: [1, .66, .4], cuarto: [[.085, .074, .068], [.56, .52, .47]], fondo: [.24, .14], sombra: [-10, 16] };
+  return { focos: [d ? foco(.76, -.06, .36, .7, 1.12) : foco(.84, -.03, .42, .8, 1.05), foco(0, 0, 1, 1, 0)], cerca: [1, .75, .44], lejos: [1, .5, .2], cuarto: [[.024, .031, .048], [.33, .34, .37]], fondo: [.36, .24], sombra: [-14, 24] };
+}
+function lampDibuja(img, f, dk){
+  const fr = $q('#qf').getBoundingClientRect(), w = lampBox.offsetWidth, h = lampBox.offsetHeight; if (!w || !h || !img.naturalWidth) return null;
+  const nit = document.documentElement.classList.contains('qnit'), esc = nit ? Math.min(window.devicePixelRatio || 1, 2, 2560 / Math.max(w, h)) : .5;   // desenfocado no hace falta más
+  const W = Math.round(w * esc), H = Math.round(h * esc), lienzo = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; };
+  const base = lienzo(), b = base.getContext('2d'), k = Math.max(W / img.naturalWidth, H / img.naturalHeight), iw = img.naturalWidth * k, ih = img.naturalHeight * k;
+  b.imageSmoothingQuality = 'high'; b.drawImage(img, (W - iw) / 2, (H - ih) / 2, iw, ih);
+  const m = document.createElement('canvas'); m.width = m.height = 8; const mx = m.getContext('2d'); mx.drawImage(img, 0, 0, 8, 8);
+  const px = mx.getImageData(0, 0, 8, 8).data; let med = 0; for (let i = 0; i < px.length; i += 4) med += (px[i] * .3 + px[i + 1] * .59 + px[i + 2] * .11) / 255; med = Math.pow(med / 64, 2.2);
+  const c3 = lienzo(), gl = c3.getContext('webgl', { alpha: false, preserveDrawingBuffer: true, antialias: false }); if (!gl) return null;
+  const pr = gl.createProgram(); [[gl.VERTEX_SHADER, 'attribute vec2 a;void main(){gl_Position=vec4(a,0.,1.);}'], [gl.FRAGMENT_SHADER, LAMP_FS]].forEach(([tipo, src]) => { const s = gl.createShader(tipo); gl.shaderSource(s, src); gl.compileShader(s); gl.attachShader(pr, s); });
+  gl.linkProgram(pr); if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return null;
+  gl.useProgram(pr); gl.viewport(0, 0, W, H);
+  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer()); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW); gl.enableVertexAttribArray(0); gl.bindAttribLocation(pr, 0, 'a'); gl.vertexAttribPointer(gl.getAttribLocation(pr, 'a'), 2, gl.FLOAT, false, 0, 0);
+  gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false); gl.bindTexture(gl.TEXTURE_2D, gl.createTexture()); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGB, gl.RGB, gl.UNSIGNED_BYTE, base);
+  [[gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE], [gl.TEXTURE_MIN_FILTER, gl.LINEAR], [gl.TEXTURE_MAG_FILTER, gl.LINEAR]].forEach(([a, v]) => gl.texParameteri(gl.TEXTURE_2D, a, v));
+  const u = (n, ...v) => gl['uniform' + v.length + 'f'](gl.getUniformLocation(pr, n), ...v), s = lampSitio(fr.width, fr.height), n = nitido(f);
+  s.focos.forEach((l, i) => { u('f' + i, l.x, l.y, l.alto); u('g' + i, l.radio, l.f); }); u('cerca', ...s.cerca); u('lejos', ...s.lejos); u('cuarto', ...s.cuarto[dk ? 0 : 1]);
+  u('res', W, H); u('marco', w, h); u('orig', -lampBox.offsetLeft, -lampBox.offsetTop);
+  u('claro', dk ? 0 : 1); u('velo', dk ? 0 : n ? n.sc * .86 : .3); u('expo', dk ? .62 * Math.pow(med, -.62) : 1.1);
+  gl.drawArrays(gl.TRIANGLES, 0, 3);
+  const fin = lienzo(); fin.getContext('2d').drawImage(c3, 0, 0);   // copia fija: el iPhone puede vaciar un lienzo de WebGL en segundo plano
+  const ex = gl.getExtension('WEBGL_lose_context'); if (ex) ex.loseContext();
+  return fin;
+}
+// La misma luz sobre las tarjetas: tibia cerca de cada lámpara y penumbra donde no llega ninguna
+function lampTono(s, dk, h, w, al){
+  const W = 160, H = Math.max(40, Math.round(W * al / w)), k = w / W, c = document.createElement('canvas'); c.width = W; c.height = H;   // pequeño: es solo luz difusa y se estira
+  const x = c.getContext('2d'), im = x.createImageData(W, H), o = im.data, suave = (a, b, v) => { v = Math.min(1, Math.max(0, (v - a) / (b - a))); return v * v * (3 - 2 * v); };
+  const tibia = s.cerca.map(v => 255 * Math.pow(v, .62)), fria = dk ? [6, 6, 10] : [58, 38, 22], T = dk ? .15 : .24, F = s.fondo[dk ? 0 : 1];
+  for (let i = 0, j = 0; j < H; j++) for (let q = 0; q < W; q++, i += 4) {
+    let nada = 1; for (const l of s.focos) if (l.f) nada *= suave(.25 * l.radio, 1.75 * l.radio, Math.hypot((q + .5) * k - l.x, (j + .5) * k - l.y));
+    const luz = 1 - nada, t = T * Math.pow(luz, 1.4), f = F * nada, a = t + f * (1 - t);
+    for (let n = 0; n < 3; n++) o[i + n] = (tibia[n] * t + fria[n] * f * (1 - t)) / (a || 1);
+    o[i + 3] = a * 255;
+  }
+  x.putImageData(im, 0, 0); lampVelo.replaceChildren(c);
+  h.style.setProperty('--lsx', s.sombra[0] + 'px'); h.style.setProperty('--lsy', s.sombra[1] + 'px');
+}
+// Pone la luz al día. Se llama al cambiar algo; si nada ha cambiado, no hace nada.
+function lampara(){
+  const on = lampOn(), h = document.documentElement;
+  if (!on) { lampPide++; h.classList.remove('qlampon'); return; }
+  const fr = $q('#qf').getBoundingClientRect(), k = [lookK, Math.round(fr.width), Math.round(fr.height), window.devicePixelRatio, lampEsc()].join();
+  if (k === lampK) { h.classList.add('qlampon'); return; }
+  const yo = ++lampPide, dk = dark(), f = fondoDe(look(), dk), i = new Image(); i.src = fondoSrc;
+  i.decode().catch(() => {}).then(() => {
+    if (yo !== lampPide) return;
+    let c = null; try { c = lampDibuja(i, f, dk); } catch (e) { console.warn(e); }
+    if (c) lampBox.replaceChildren(c); else lampBox.replaceChildren();   // sin WebGL queda solo la capa de luz
+    lampTono(lampSitio(fr.width, fr.height), dk, h, fr.width, fr.height);
+    lampK = k; requestAnimationFrame(() => { if (yo === lampPide) h.classList.add('qlampon'); });
+  });
+}
+function lampCambia(){ lsS(K_LAMP, !lampOn()); vib([14]); lampara(); refresh(); }
+// Las pantallas del motor (notas en el móvil) llevan su propio fondo detrás: se les pone la misma luz.
+function lampVieja(){ const b = $q('#qbg'), c = lampBox.firstChild; b.replaceChildren(); if (isDesk() || !lampOn() || !c) return; const o = document.createElement('canvas'); o.width = c.width; o.height = c.height; o.getContext('2d').drawImage(c, 0, 0); b.append(o); }
+const lampIco = `<svg class="ni" viewBox="0 0 24 24" aria-hidden="true"><path class="qlp" d="M8.6 3.5h6.8l3.1 8.2h-13z"/><path d="M12 11.7v7.6M8.4 20.5h7.2"/></svg>`;
+const lampBtn = cls => { const on = lampOn(), t = on ? 'Apagar la lámpara' : 'Encender la lámpara'; return `<button type="button" class="qlb qp ${cls} ${on ? 'on' : ''}" data-act="lampara" aria-pressed="${on}" aria-label="Lámpara" title="${t}">${lampIco}</button>`; };
+let lampT = 0; window.addEventListener('resize', () => { if (!lampOn()) return; clearTimeout(lampT); lampT = setTimeout(lampara, 160); });
 
 /* ---------- datos (del motor) ---------- */
 const items = () => S.home.order.flatMap(id => { const it = S.home.items[id]; return !it ? [] : it.kind === 'group' ? [it, ...(it.children || []).map(c => S.home.items[c]).filter(Boolean)] : [it]; });
@@ -7163,7 +7286,7 @@ function openSubj(name){
 function openHor(){ const u = ofKind('uni')[0]; if (!u) return; vib(); const v = { v: 'hor', id: u.id, cuat: cuatNow() }; go(v); }
 // Pantallas del motor (nota, horario…) dentro del marco
 function openOld(fn){
-  crearClose(); oldOn = true; oldBox.classList.add('on'); nav.classList.add('hide');
+  crearClose(); lampVieja(); oldOn = true; oldBox.classList.add('on'); nav.classList.add('hide');
   try { fn(); } catch (e) { console.error(e); }
 }
 const folderOf = c => c.v === 'sec' || c.v === 'hor' ? c.id : c.v === 'hoy' ? (ofKind('uni')[0] || {}).id || null : sticky;
@@ -7434,7 +7557,7 @@ function drawSide(){
 }
 function pintaLado(){
   const c = [...stack].reverse().find(x => x.id && S.home.order.includes(x.id)) || stack[0], on = (v, id) => (id ? c.id === id : c.v === v) && !oldOn ? 'on' : '';
-  const h = `<div class="me"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""><div><b>Mi espacio</b><span>Pablo</span></div><button type="button" class="crear qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear" title="Crear">${ic('plus')}</button></div>
+  const h = `<div class="me"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""><div><b>Mi espacio</b><span>Pablo</span></div>${lampBtn('')}<button type="button" class="crear qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear" title="Crear">${ic('plus')}</button></div>
     <button type="button" class="qsearch" data-tab="buscar">${ic('search')}<span>Buscar</span></button>
     <button type="button" class="it ${on('inicio')}" data-tab="inicio"><img src="${im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt="">Inicio</button>
     <button type="button" class="it ${on('hoy')}" data-tab="hoy"><img src="${im('iconos/calendario')}" alt="">Hoy<span class="qcnt">${pend().filter(e => remDay(e) <= hoyS()).length || ''}</span></button>
@@ -7471,7 +7594,7 @@ function inicio(){
   const cf = wzConf();
   let h = isDesk()
     ? `<div class="qhead" style="padding-top:6px"><div><div class="qdd" style="font-size:19px">${fecha}</div></div><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${ic(wzEdit ? 'check' : 'grid')}${wzEdit ? 'Listo' : 'Ordenar widgets'}</button></div>`
-    : `<div class="qhead"><div><div class="qdd">${fecha}</div><h1>Mi espacio</h1></div><button type="button" class="qpp qp" data-tab="ajustes" aria-label="Ajustes"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""></button></div>`;
+    : `<div class="qhead"><div><div class="qdd">${fecha}</div><h1>Mi espacio</h1></div>${lampBtn('qlbm')}<button type="button" class="qpp qp" data-tab="ajustes" aria-label="Ajustes"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""></button></div>`;
   if (S.banner) h += '';
   if (wzEdit && cf.on.includes('semana')) h += `<div style="margin-bottom:26px">${calElige()}</div>`;
   h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div ${w ? `data-ord="${esc(k)}" data-ot="w"` : ''} class="w ${k === 'bandeja' || k.startsWith('sec:') ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k] || 'Sección')} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
@@ -8060,6 +8183,7 @@ function ajustes(){
   <div class="qcard"><div class="qlbl"><b>Modo</b></div><div class="qseg">${[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']].map(([k, l]) => `<button type="button" class="${tema === k ? 'on' : ''}" data-tema="${k}">${l}</button>`).join('')}</div></div>
   <div class="qcard"><div class="qlbl"><b>Fondo · modo ${dk ? 'oscuro' : 'claro'}</b></div><div class="qtelas">${[...NITIDOS.map(f => [f.k, f.n, 'mini/' + f.k]), ...TELAS.map(([k, l]) => [k, l, k])].map(([k, l, i]) => `<button type="button" class="qp ${fondoDe(L) === k ? 'on' : ''}" data-tela="${k}" style="background-image:url(${im('telas/' + i)})"><span>${l}</span></button>`).join('')}</div>
   <div class="qlbl" style="margin-top:14px"><b>Desenfoque</b><span id="qblurv">${L[campoBlur(L)]} px</span></div><input type="range" min="0" max="60" step="2" value="${L[campoBlur(L)]}" data-blur="1"></div>
+  <div class="qcard"><button type="button" class="qrow" data-act="lampara" aria-pressed="${lampOn()}"><span class="qg"><span class="qt15" style="display:block">Lámpara</span><span class="qs13" style="display:block">${lampOn() ? 'Encendida' : 'Apagada'} en este aparato</span></span><span class="qtog ${lampOn() ? 'on' : ''}"></span></button><div class="qseg" style="margin-top:10px" role="group" aria-label="Tipo de luz">${ESCENAS.map(([k, l]) => `<button type="button" class="${lampEsc() === k ? 'on' : ''}" data-luz="${k}" aria-pressed="${lampEsc() === k}">${l}</button>`).join('')}</div></div>
   ${calElige()}
   <div class="qcard"><div class="qlbl"><b>Este aparato es</b></div><div class="qseg">${[['auto', 'Automático'], ['movil', 'Móvil'], ['ordenador', 'Ordenador']].map(([k, l]) => `<button type="button" class="${devPref() === k ? 'on' : ''}" data-dev="${k}">${l}</button>`).join('')}</div><div class="qs13" style="padding:8px 6px 0">${devPref() === 'auto' ? `Ahora se ve como ${isDesk() ? 'ordenador' : 'móvil'}, según el ancho de la pantalla.` : 'Elegido a mano en este aparato.'}</div></div>
   </div><div class="qstack">
@@ -8972,6 +9096,7 @@ root.addEventListener('click', ev => {
   if (d.wmv) { const [i, dir] = d.wmv.split(':').map(Number), on = wzConf().on, j = i + dir; if (j < 0 || j >= on.length) return; [on[i], on[j]] = [on[j], on[i]]; wzSet(on); vib(); refresh(); return; }
   if (d.whide) { wzSet(wzConf().on.filter(k => k !== d.whide)); vib([22]); refresh(); return; }
   if (d.wshow) { wzSet([...wzConf().on, d.wshow]); vib(); refresh(); return; }
+  if (d.luz) { lsS(K_LESC, d.luz); lsS(K_LAMP, true); vib(); lampara(); refresh(); return; }   // elegir una luz la enciende
   if (d.tema) { vib(); Theme.set(d.tema); return; }
   if (d.tela) { const L = look(); L[dark() ? 'telaO' : 'telaC'] = d.tela; lsS(K_LOOK, L); vib(); applyLook(); refresh(); return; }
   if (d.dev) { lsS(K_DEV, d.dev); vib(); stack = [{ v: 'ajustes' }]; draw('fade'); return; }
@@ -8983,6 +9108,7 @@ root.addEventListener('click', ev => {
   else if (a === 'rec') { vib(); apuntaRec(); }
   else if (a === 'wzedit') { wzEdit = !wzEdit; vib([22]); refresh(); }
   else if (a === 'wzgo') { wzEdit = true; tab('inicio'); }
+  else if (a === 'lampara') lampCambia();
   else if (a === 'vib') { lsS(K_VIB, !vibOn()); vib(); refresh(); }
   else if (a === 'oldsettings') { vib(); openSettings(); }
   else if (a === 'newnote') { newNoteIn(d.f, d.c || '', d.s || ''); }

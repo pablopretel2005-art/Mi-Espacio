@@ -569,3 +569,21 @@ html.qarrastra,html.qarrastra *{cursor:grabbing!important;-webkit-user-select:no
 .qarow .qmore{width:44px;height:44px;margin:0 4px 0 0;align-self:center}
 #qf{--lec-bot:calc(80px + max(env(safe-area-inset-bottom,0px) - 14px,0px))}
 html.qdesk #qf{--lec-bot:0px}
+/* ---------- lámpara (build/lampara.js) ---------- */
+.qlamp{z-index:-1;opacity:0;transition:opacity .5s cubic-bezier(.4,0,.6,1)}
+.qlamp canvas,.qlvelo canvas,#qbg canvas{display:block;width:100%;height:100%}
+.qlvelo{position:absolute;inset:0;z-index:35;pointer-events:none;opacity:0;transition:opacity .5s cubic-bezier(.4,0,.6,1)}
+/* en el ordenador también alumbra la barra lateral */
+.qd .qlvelo{z-index:43}
+/* al encender, la bombilla tarda un instante en coger fuerza */
+html.qlampon .qlamp,html.qlampon .qlvelo{opacity:1;transition:opacity .75s cubic-bezier(.16,.84,.3,1)}
+/* la sombra cae al lado contrario de la lámpara y el canto que la mira coge luz */
+html.qlampon{--qshadow:inset -1px 1px 0 rgba(255,214,158,.17),var(--lsx,-12px) var(--lsy,22px) 34px -16px rgba(0,0,0,.62)}
+html.qlampon.light{--qshadow:inset -1px 1px 0 rgba(255,250,238,.9),var(--lsx,-12px) var(--lsy,22px) 34px -18px rgba(70,42,20,.42)}
+.qlb{width:44px;height:44px;display:grid;place-items:center;flex:none;border-radius:99px;color:var(--qtext)}
+.qlb .ni{width:25px;height:25px;stroke-width:1.7;overflow:visible}
+.qlb .qlp{transition:fill .35s,stroke .35s,filter .35s}
+.qlb.on .qlp{fill:#ffd17a;stroke:#ffd17a;filter:drop-shadow(0 0 5px rgba(255,180,70,.85))}
+html.light .qlb.on .qlp{fill:#ffc04a;stroke:#d98a1c}
+.qlbm{margin-left:auto;margin-right:-6px}
+.qside .me .qlb{margin-left:auto;margin-right:-8px}.qside .me .crear{margin-left:0}.qside .me b{white-space:nowrap}.qside .me{gap:10px}

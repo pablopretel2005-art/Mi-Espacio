@@ -109,15 +109,18 @@ function applyLook(){
       $q('#qtela').style.backgroundImage = url; $q('#qbg').style.backgroundImage = url;
       h.style.setProperty('--qblur', blur + 'px'); h.classList.toggle('qnit', !!n && !blur);
       if (n) h.style.setProperty('--qveil', dk ? `rgba(0,0,0,${n.so})` : `rgba(246,246,248,${n.sc})`); else h.style.removeProperty('--qveil');
+      if (lampOn()) lampara();   // con la clase del fondo ya puesta
     };
     if (primera || src === fondoSrc) pon(); else { const i = new Image(); i.src = src; i.decode().then(pon, pon); }   // el fondo anterior se queda hasta que el nuevo está listo
     fondoSrc = src;
   }
-  root.classList.toggle('qd', isDesk());
+  const eraD = root.classList.contains('qd'); root.classList.toggle('qd', isDesk());
   document.documentElement.classList.toggle('qdesk', isDesk());
+  if (eraD !== isDesk() || lampOn() !== document.documentElement.classList.contains('qlampon')) lampara();
   const tc = document.querySelector('meta[name="theme-color"]'); if (tc && tc.content !== '#000000') tc.content = '#000000';
 }
 
+/*LAMPARA*/
 /* ---------- datos (del motor) ---------- */
 const items = () => S.home.order.flatMap(id => { const it = S.home.items[id]; return !it ? [] : it.kind === 'group' ? [it, ...(it.children || []).map(c => S.home.items[c]).filter(Boolean)] : [it]; });
 const topItems = () => S.home.order.map(id => S.home.items[id]).filter(Boolean);
@@ -177,7 +180,7 @@ function openSubj(name){
 function openHor(){ const u = ofKind('uni')[0]; if (!u) return; vib(); const v = { v: 'hor', id: u.id, cuat: cuatNow() }; go(v); }
 // Pantallas del motor (nota, horario…) dentro del marco
 function openOld(fn){
-  crearClose(); oldOn = true; oldBox.classList.add('on'); nav.classList.add('hide');
+  crearClose(); lampVieja(); oldOn = true; oldBox.classList.add('on'); nav.classList.add('hide');
   try { fn(); } catch (e) { console.error(e); }
 }
 const folderOf = c => c.v === 'sec' || c.v === 'hor' ? c.id : c.v === 'hoy' ? (ofKind('uni')[0] || {}).id || null : sticky;
@@ -448,7 +451,7 @@ function drawSide(){
 }
 function pintaLado(){
   const c = [...stack].reverse().find(x => x.id && S.home.order.includes(x.id)) || stack[0], on = (v, id) => (id ? c.id === id : c.v === v) && !oldOn ? 'on' : '';
-  const h = `<div class="me"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""><div><b>Mi espacio</b><span>Pablo</span></div><button type="button" class="crear qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear" title="Crear">${ic('plus')}</button></div>
+  const h = `<div class="me"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""><div><b>Mi espacio</b><span>Pablo</span></div>${lampBtn('')}<button type="button" class="crear qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear" title="Crear">${ic('plus')}</button></div>
     <button type="button" class="qsearch" data-tab="buscar">${ic('search')}<span>Buscar</span></button>
     <button type="button" class="it ${on('inicio')}" data-tab="inicio"><img src="${im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt="">Inicio</button>
     <button type="button" class="it ${on('hoy')}" data-tab="hoy"><img src="${im('iconos/calendario')}" alt="">Hoy<span class="qcnt">${pend().filter(e => remDay(e) <= hoyS()).length || ''}</span></button>
@@ -485,7 +488,7 @@ function inicio(){
   const cf = wzConf();
   let h = isDesk()
     ? `<div class="qhead" style="padding-top:6px"><div><div class="qdd" style="font-size:19px">${fecha}</div></div><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${ic(wzEdit ? 'check' : 'grid')}${wzEdit ? 'Listo' : 'Ordenar widgets'}</button></div>`
-    : `<div class="qhead"><div><div class="qdd">${fecha}</div><h1>Mi espacio</h1></div><button type="button" class="qpp qp" data-tab="ajustes" aria-label="Ajustes"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""></button></div>`;
+    : `<div class="qhead"><div><div class="qdd">${fecha}</div><h1>Mi espacio</h1></div>${lampBtn('qlbm')}<button type="button" class="qpp qp" data-tab="ajustes" aria-label="Ajustes"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""></button></div>`;
   if (S.banner) h += '';
   if (wzEdit && cf.on.includes('semana')) h += `<div style="margin-bottom:26px">${calElige()}</div>`;
   h += `<div class="qw ${wzEdit ? 'ed' : ''}">` + cf.on.map((k, i) => { const w = widget(k); if (!w && !wzEdit) return ''; return `<div ${w ? `data-ord="${esc(k)}" data-ot="w"` : ''} class="w ${k === 'bandeja' || k.startsWith('sec:') ? 's1' : ''} ${k === 'secciones' ? 's4' : ''}">${w || `<div class="qcard" style="opacity:.6">${esc(WZ_ALL[k] || 'Sección')} · sin datos todavía</div>`}<div class="qctl"><button type="button" data-wmv="${i}:-1" aria-label="Subir">${ic('up')}</button><button type="button" data-wmv="${i}:1" aria-label="Bajar">${ic('down')}</button><button type="button" data-whide="${k}" aria-label="Quitar">${ic('minus')}</button></div></div>`; }).join('') + `</div>`;
@@ -1074,6 +1077,7 @@ function ajustes(){
   <div class="qcard"><div class="qlbl"><b>Modo</b></div><div class="qseg">${[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']].map(([k, l]) => `<button type="button" class="${tema === k ? 'on' : ''}" data-tema="${k}">${l}</button>`).join('')}</div></div>
   <div class="qcard"><div class="qlbl"><b>Fondo · modo ${dk ? 'oscuro' : 'claro'}</b></div><div class="qtelas">${[...NITIDOS.map(f => [f.k, f.n, 'mini/' + f.k]), ...TELAS.map(([k, l]) => [k, l, k])].map(([k, l, i]) => `<button type="button" class="qp ${fondoDe(L) === k ? 'on' : ''}" data-tela="${k}" style="background-image:url(${im('telas/' + i)})"><span>${l}</span></button>`).join('')}</div>
   <div class="qlbl" style="margin-top:14px"><b>Desenfoque</b><span id="qblurv">${L[campoBlur(L)]} px</span></div><input type="range" min="0" max="60" step="2" value="${L[campoBlur(L)]}" data-blur="1"></div>
+  <div class="qcard"><button type="button" class="qrow" data-act="lampara" aria-pressed="${lampOn()}"><span class="qg"><span class="qt15" style="display:block">Lámpara</span><span class="qs13" style="display:block">${lampOn() ? 'Encendida' : 'Apagada'} en este aparato</span></span><span class="qtog ${lampOn() ? 'on' : ''}"></span></button><div class="qseg" style="margin-top:10px" role="group" aria-label="Tipo de luz">${ESCENAS.map(([k, l]) => `<button type="button" class="${lampEsc() === k ? 'on' : ''}" data-luz="${k}" aria-pressed="${lampEsc() === k}">${l}</button>`).join('')}</div></div>
   ${calElige()}
   <div class="qcard"><div class="qlbl"><b>Este aparato es</b></div><div class="qseg">${[['auto', 'Automático'], ['movil', 'Móvil'], ['ordenador', 'Ordenador']].map(([k, l]) => `<button type="button" class="${devPref() === k ? 'on' : ''}" data-dev="${k}">${l}</button>`).join('')}</div><div class="qs13" style="padding:8px 6px 0">${devPref() === 'auto' ? `Ahora se ve como ${isDesk() ? 'ordenador' : 'móvil'}, según el ancho de la pantalla.` : 'Elegido a mano en este aparato.'}</div></div>
   </div><div class="qstack">
@@ -1555,6 +1559,7 @@ root.addEventListener('click', ev => {
   if (d.wmv) { const [i, dir] = d.wmv.split(':').map(Number), on = wzConf().on, j = i + dir; if (j < 0 || j >= on.length) return; [on[i], on[j]] = [on[j], on[i]]; wzSet(on); vib(); refresh(); return; }
   if (d.whide) { wzSet(wzConf().on.filter(k => k !== d.whide)); vib([22]); refresh(); return; }
   if (d.wshow) { wzSet([...wzConf().on, d.wshow]); vib(); refresh(); return; }
+  if (d.luz) { lsS(K_LESC, d.luz); lsS(K_LAMP, true); vib(); lampara(); refresh(); return; }   // elegir una luz la enciende
   if (d.tema) { vib(); Theme.set(d.tema); return; }
   if (d.tela) { const L = look(); L[dark() ? 'telaO' : 'telaC'] = d.tela; lsS(K_LOOK, L); vib(); applyLook(); refresh(); return; }
   if (d.dev) { lsS(K_DEV, d.dev); vib(); stack = [{ v: 'ajustes' }]; draw('fade'); return; }
@@ -1566,6 +1571,7 @@ root.addEventListener('click', ev => {
   else if (a === 'rec') { vib(); apuntaRec(); }
   else if (a === 'wzedit') { wzEdit = !wzEdit; vib([22]); refresh(); }
   else if (a === 'wzgo') { wzEdit = true; tab('inicio'); }
+  else if (a === 'lampara') lampCambia();
   else if (a === 'vib') { lsS(K_VIB, !vibOn()); vib(); refresh(); }
   else if (a === 'oldsettings') { vib(); openSettings(); }
   else if (a === 'newnote') { newNoteIn(d.f, d.c || '', d.s || ''); }
