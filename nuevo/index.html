@@ -1720,40 +1720,40 @@ html .q #qfaro,html .q #qfaro .qrul,html .q .casa{--luz:var(--r1),var(--r2),var(
 .fwd .t{display:block;margin-top:3px;font-size:21px;font-weight:500;letter-spacing:-.6px;line-height:1.15;overflow-wrap:anywhere}
 .fwd .s{display:block;margin-top:5px;font-size:13.5px;color:var(--qsub)}
 .fwd .qrul{--s:112px}
-.casa{transition:opacity 0s .84s}
+.casa{transition:opacity 0s .6s}
 .noche .casa{opacity:0;transition:none}
 /* en claro el cristal de la tarjeta es blanco: uno se funde con el otro */
-html.light .casa{transition:opacity .3s .6s}
+html.light .casa{transition:opacity .25s .4s}
 .casa.luna .qnum{color:#f5f5f7}
 html .q .casa.luna .qluz{mix-blend-mode:screen}
 html.light .noche .casa{transition:opacity .25s}
 .qd .fwd{height:100%}
 .qd .fwd .qrul{--s:132px}
 /* la capa. Siempre de noche, también con la app en claro */
-#qfaro{--lx:50%;--ly:150px;--lr:460px;--qtext:#f5f5f7;--qsub:#a9a59b;--qcardb:rgba(255,255,255,.08);--qsel:#f5f5f7;--qselt:#0b0b0c;position:absolute;inset:0 0 80px;z-index:46;color:var(--qtext);pointer-events:none;transition:--a 1s var(--qe),--e 1s var(--qe),--f 1s var(--qe),--r1 .9s,--r2 .9s,--r3 .9s,--n1 .9s,--n2 .9s,--n3 .9s}
+#qfaro{--qv:cubic-bezier(.32,.72,.18,1);--lx:50%;--ly:150px;--lr:460px;--qtext:#f5f5f7;--qsub:#a9a59b;--qcardb:rgba(255,255,255,.08);--qsel:#f5f5f7;--qselt:#0b0b0c;position:absolute;inset:0 0 80px;z-index:46;color:var(--qtext);pointer-events:none;transition:--a 1s var(--qe),--e 1s var(--qe),--f 1s var(--qe),--r1 .9s,--r2 .9s,--r3 .9s,--n1 .9s,--n2 .9s,--n3 .9s}
 #qfaro[hidden]{display:none}
 .qd #qfaro{--lx:29%;--ly:46%;--lr:900px;inset:0}
 .noche #qfaro{pointer-events:auto}
 html .q #qfaro .qluz{mix-blend-mode:screen}
-.vneg,.vtela,.vsuelo{position:absolute;inset:0 0 -80px;opacity:0;transition:opacity .9s ease}
-.qd .vneg,.qd .vtela,.qd .vsuelo{bottom:0}
+.vneg,.vsuelo{position:absolute;inset:0 0 -80px;opacity:0;transition:opacity .5s ease}
+.qd .vneg,.qd .vsuelo{bottom:0}
 .vneg{background:#050504}
 .noche .vneg{opacity:1;transition:opacity 1.1s ease .25s}
-/* la tela solo se ve donde llega la luz */
-.vtela{background:url(../img/telas/cuadros-oscuros.webp) center/cover;filter:blur(14px) brightness(1.9) sepia(.3) saturate(.8);--m:radial-gradient(circle at var(--lx) var(--ly),#000 0,rgba(0,0,0,.5) calc(var(--lr)*.45),transparent var(--lr));-webkit-mask-image:var(--m);mask-image:var(--m)}
-.luna .vtela{filter:blur(14px) brightness(1.9) saturate(.4)}
-.vsuelo{background:radial-gradient(circle at var(--lx) var(--ly),rgba(var(--luz),.2),rgba(var(--luz),.06) calc(var(--lr)*.5),transparent var(--lr))}
-.noche .vtela{opacity:calc(.16 + .3*var(--f));transition:opacity 1.2s ease .5s}
+/* la luz sobre la tela, en una sola capa: la tela ya viene desenfocada y un degradado del mismo negro la tapa donde no llega. Con filter y mask, o con más capas a pantalla completa, la vuelta se atascaba */
+.vsuelo{--tela:url(../img/telas/faro-alto.webp);background:radial-gradient(circle at var(--lx) var(--ly),rgba(var(--luz),.2),rgba(var(--luz),.06) calc(var(--lr)*.5),transparent var(--lr)),radial-gradient(circle at var(--lx) var(--ly),rgba(5,5,4,.52) 0,rgba(5,5,4,.76) calc(var(--lr)*.45),#050504 var(--lr)),var(--tela) center/cover}
+.luna .vsuelo{--tela:url(../img/telas/faro-alto-luna.webp)}
+.qd .vsuelo{--tela:url(../img/telas/faro-ancho.webp)}
+.qd .luna .vsuelo{--tela:url(../img/telas/faro-ancho-luna.webp)}
 .noche .vsuelo{opacity:calc(.3 + .7*var(--f));transition:opacity 1.2s ease .5s}
-.vscr{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;padding:22px 18px calc(env(safe-area-inset-bottom,0px) + 112px);visibility:hidden;transition:visibility 0s .9s}
+.vscr{position:absolute;inset:0;overflow:hidden auto;overscroll-behavior:contain;scrollbar-width:none;padding:22px 18px calc(env(safe-area-inset-bottom,0px) + 112px);visibility:hidden;transition:visibility 0s .5s}
 .vscr::-webkit-scrollbar{display:none}
 .noche .vscr{visibility:visible;transition:visibility 0s}
 /* el aro viaja del Inicio a su sitio, con rebote; a la vuelta, sin él */
 .lamp{display:grid;place-items:center}
-#qfaro .vr{--s:236px;opacity:var(--fo,1);transform:translate(var(--fx,0),var(--fy,180px)) scale(var(--fs,.58));transition:transform .85s var(--qe),opacity .5s;visibility:visible}
-html.light #qfaro .vr{transition:transform .85s var(--qe),opacity .3s .6s}
+#qfaro .vr{--s:236px;opacity:var(--fo,1);transform:translate(var(--fx,0),var(--fy,180px)) scale(var(--fs,.58));transition:transform .62s var(--qv),opacity .4s;visibility:visible;will-change:transform}
+html.light #qfaro .vr{transition:transform .62s var(--qv),opacity .25s .4s}
 .noche #qfaro .vr,html.light .noche #qfaro .vr{opacity:1;transform:none;transition:transform 1.05s cubic-bezier(.3,1.32,.5,1) .12s,opacity .5s .12s}
-.vin{opacity:0;transform:translateY(14px);transition:opacity .3s,transform .4s}
+.vin{opacity:0;transform:translateY(14px);transition:opacity .2s,transform .3s}
 .noche .vin{opacity:1;transform:none;transition:opacity .7s var(--qe) var(--d),transform .8s var(--qs) var(--d)}
 .vt{text-align:center;margin-top:18px}
 .vt p{margin:0;font-size:14px;color:var(--qsub)}
@@ -1799,7 +1799,7 @@ html.light #qfaro .vr{transition:transform .85s var(--qe),opacity .3s .6s}
 .tonos button.on{background:rgba(255,255,255,.13);color:var(--qtext);box-shadow:inset 0 0 0 1px rgba(255,255,255,.16)}
 .tonos .qrul{--s:46px}
 /* la barra: cada faro con su propia luz */
-.fb{position:absolute;left:50%;bottom:max(calc(env(safe-area-inset-bottom,0px) - 14px),10px);max-width:calc(100% - 28px);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:rgba(34,33,31,.96);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.3);overflow:auto hidden;scroll-padding:0 72px 0 10px;scrollbar-width:none;transform:translate(-50%,120px);opacity:0;transition:transform .5s var(--qe),opacity .3s}
+.fb{position:absolute;left:50%;bottom:max(calc(env(safe-area-inset-bottom,0px) - 14px),10px);max-width:calc(100% - 28px);display:flex;align-items:center;gap:2px;padding:6px;border-radius:99px;background:rgba(34,33,31,.96);box-shadow:inset 0 0 0 1px var(--qcardb),0 14px 34px rgba(0,0,0,.3);overflow:auto hidden;scroll-padding:0 72px 0 10px;scrollbar-width:none;transform:translate(-50%,120px);opacity:0;transition:transform .4s var(--qe),opacity .2s}
 .fb::-webkit-scrollbar{display:none}
 .noche .fb{transform:translate(-50%,0);opacity:1;transition:transform .8s var(--qs) .5s,opacity .5s .5s}
 .fb button{flex:0 0 72px;height:62px;border-radius:99px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:12px;font-weight:500;color:var(--qsub);transition:background-color .3s,color .3s,transform .38s var(--qs)}
@@ -7749,7 +7749,7 @@ function faroHtml(e){
       <div class="caps">${otro}${F.escribe ? `<label class="vcap in" data-fk="in"><input type="text" data-ftema="1" aria-label="${e.subj ? 'Tema nuevo' : 'Meta nueva'}" placeholder="Escribe y pulsa Intro" maxlength="80" autocomplete="off" enterkeyhint="done"></label>` : `<button type="button" class="vcap mas" data-fa="tema" aria-label="Añadir">${ic('plus')}</button>`}</div></section>
       ${e.subj && !F.edita ? `<section class="vin arch" style="--d:620ms" data-fsec="arch"><button type="button" class="qrow qp" data-fir="${esc(e.subj)}"><img src="${carpeta(subjGet(e.subj).col)}" alt=""><span class="qg"><span class="qt15 qell">Notas y archivos</span><span class="qs13">${esc(e.subj)}</span></span>${ic('right')}</button></section>` : ''}
       ${F.edita ? `<button type="button" class="borra" data-fa="borra">Quitar este faro</button>` : ''}</div>`;
-  return `<div class="vneg"></div><div class="vtela"></div><div class="vsuelo"></div><div class="vscr"><div class="lamp"><span class="qrul vr ${L.lleno ? 'llena' : ''}"><i class="qhalo"></i><img src="${im('cristal/disco-oscuro')}" alt=""><i class="qluz"></i><i class="qluz nuc"></i><span class="qnum" aria-live="polite"><b>${nuevo ? '' : L.n}</b></span></span></div>${col}</div>
+  return `<div class="vneg"></div><div class="vsuelo"></div><div class="vscr"><div class="lamp"><span class="qrul vr ${L.lleno ? 'llena' : ''}"><i class="qhalo"></i><img src="${im('cristal/disco-oscuro')}" alt=""><i class="qluz"></i><i class="qluz nuc"></i><span class="qnum" aria-live="polite"><b>${nuevo ? '' : L.n}</b></span></span></div>${col}</div>
     <button type="button" class="vb iz vin qp" style="--d:600ms" data-fa="sal" aria-label="Volver">${ic('back')}</button>${nuevo ? '' : `<button type="button" class="vb de vin qp" style="--d:600ms" data-fa="edita">${F.edita ? 'Listo' : 'Editar'}</button>`}
     ${e ? `<nav class="fb" aria-label="Tus faros">${faros().map(x => `<button type="button" class="${x === e && !nuevo ? 'on' : ''}" data-fve="${esc(x.id)}" aria-pressed="${x === e && !nuevo}" aria-label="${esc(x.title)}">${faroAro(x, '', false, 'oscuro')}<span>${esc(faroCorto(x.title))}</span></button>`).join('')}<button type="button" class="mas ${nuevo ? 'on' : ''}" data-fa="nuevo" aria-label="Faro nuevo"><img src="${im('cristal/burbuja-oscuro')}" alt="">${ic('plus')}</button></nav>` : ''}`;
 }
@@ -7773,16 +7773,24 @@ function faroMide(){
 }
 // Lo que hay debajo no se puede tocar ni leer mientras tanto
 const faroTapa = si => { for (const x of [$q('#qmain'), side, nav]) x.inert = si; };
+// Lo de debajo se apaga de lejos a cerca de la luz y, al volver, se enciende de cerca a lejos.
+// Sin escala: con ella el navegador vuelve a dibujar cada bloque en cada fotograma, y la vuelta se atascaba.
+function faroPiezas(si){
+  const el = view.lastElementChild, antes = new Map(F.piezas.map(a => [a.effect.target, +getComputedStyle(a.effect.target).opacity]));
+  F.piezas.forEach(a => a.cancel()); F.piezas = []; if (quieto() || !el || !el.animate) return;
+  const a = casaF(), o = a && a.getBoundingClientRect();
+  const l = [...(piezas(el) || [{ x: el, r: el.getBoundingClientRect() }]), ...[...side.children].map(x => ({ x, r: x.getBoundingClientRect() }))], d = l.map(p => lejos(p.r, o)), max = Math.max(1, ...d);
+  F.piezas = l.map(({ x }, i) => {
+    const op = antes.has(x) ? antes.get(x) : si ? 0 : 1, c = d[i] / max, de = { opacity: op, transform: `translateY(${(1 - op) * 10}px)` };
+    return si ? x.animate([de, { opacity: 1, transform: 'none' }], { duration: 440, delay: c * 160, easing: SUAVE, fill: 'backwards' })
+      : x.animate([de, { opacity: 0, transform: 'translateY(10px)' }], { duration: 560, delay: (1 - c) * 480, easing: 'ease', fill: 'both' });
+  });
+}
 function abreFaro(){
   if (F.on) return; vib(); clearTimeout(F.t); crearClose();
   F.on = true; F.edita = F.escribe = false; const e = faroDe(); F.id = e ? e.id : ''; F.nuevo = !e;
   root.classList.remove('noche', 'fpleno'); capaF.hidden = false; pintaFaro(); faroMide(); faroTapa(true);
-  const a = casaF(), o = a && a.getBoundingClientRect(), el = view.lastElementChild;
-  F.piezas.forEach(x => x.cancel()); F.piezas = [];
-  if (!quieto() && el.animate) {   // el Inicio se apaga de lejos a cerca de la luz
-    const l = [...(piezas(el) || [{ x: el, r: el.getBoundingClientRect() }]), ...[...side.children].map(x => ({ x, r: x.getBoundingClientRect() }))], d = l.map(p => lejos(p.r, o)), max = Math.max(1, ...d);
-    F.piezas = l.map(({ x }, i) => x.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 560, delay: (1 - d[i] / max) * 480, easing: 'ease', fill: 'both' }));
-  }
+  faroPiezas(false);
   capaF.getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => { if (F.on) root.classList.add('noche'); }));
   F.t = setTimeout(() => { if (F.on) root.classList.add('fpleno'); }, 1700);
 }
@@ -7790,8 +7798,8 @@ function cierraFaro(){
   if (!F.on) return; const x = document.activeElement; if (x && capaF.contains(x)) x.blur();   // guarda lo que se estaba escribiendo
   vib(); clearTimeout(F.t); F.on = F.edita = F.escribe = false; if (!F.nuevo && F.id) lsS(K_FARO, F.id);
   root.classList.remove('fpleno'); draw('stay'); faroMide(); faroTapa(false);
-  const p = F.piezas; F.piezas = []; p.forEach(a => { a.reverse(); a.onfinish = () => a.cancel(); });
-  root.classList.remove('noche'); F.t = setTimeout(() => { capaF.hidden = true; }, quieto() ? 0 : 1000);
+  faroPiezas(true);
+  root.classList.remove('noche'); F.t = setTimeout(() => { capaF.hidden = true; }, quieto() ? 0 : 720);
   const c = casaF(), b = c && c.closest('button'); if (b) b.focus({ preventScroll: true });
 }
 // Salir hacia otra pantalla: la capa se apaga sin volver al Inicio
@@ -8506,7 +8514,7 @@ function ajustes(){
     <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${vibOn() ? 'Encendidas' : 'Apagadas'}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
-  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 27-12 18:57</div>`;
+  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 27-12 19:31</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */

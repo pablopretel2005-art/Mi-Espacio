@@ -49,7 +49,7 @@ function faroHtml(e){
       <div class="caps">${otro}${F.escribe ? `<label class="vcap in" data-fk="in"><input type="text" data-ftema="1" aria-label="${e.subj ? 'Tema nuevo' : 'Meta nueva'}" placeholder="Escribe y pulsa Intro" maxlength="80" autocomplete="off" enterkeyhint="done"></label>` : `<button type="button" class="vcap mas" data-fa="tema" aria-label="Añadir">${ic('plus')}</button>`}</div></section>
       ${e.subj && !F.edita ? `<section class="vin arch" style="--d:620ms" data-fsec="arch"><button type="button" class="qrow qp" data-fir="${esc(e.subj)}"><img src="${carpeta(subjGet(e.subj).col)}" alt=""><span class="qg"><span class="qt15 qell">Notas y archivos</span><span class="qs13">${esc(e.subj)}</span></span>${ic('right')}</button></section>` : ''}
       ${F.edita ? `<button type="button" class="borra" data-fa="borra">Quitar este faro</button>` : ''}</div>`;
-  return `<div class="vneg"></div><div class="vtela"></div><div class="vsuelo"></div><div class="vscr"><div class="lamp"><span class="qrul vr ${L.lleno ? 'llena' : ''}"><i class="qhalo"></i><img src="${im('cristal/disco-oscuro')}" alt=""><i class="qluz"></i><i class="qluz nuc"></i><span class="qnum" aria-live="polite"><b>${nuevo ? '' : L.n}</b></span></span></div>${col}</div>
+  return `<div class="vneg"></div><div class="vsuelo"></div><div class="vscr"><div class="lamp"><span class="qrul vr ${L.lleno ? 'llena' : ''}"><i class="qhalo"></i><img src="${im('cristal/disco-oscuro')}" alt=""><i class="qluz"></i><i class="qluz nuc"></i><span class="qnum" aria-live="polite"><b>${nuevo ? '' : L.n}</b></span></span></div>${col}</div>
     <button type="button" class="vb iz vin qp" style="--d:600ms" data-fa="sal" aria-label="Volver">${ic('back')}</button>${nuevo ? '' : `<button type="button" class="vb de vin qp" style="--d:600ms" data-fa="edita">${F.edita ? 'Listo' : 'Editar'}</button>`}
     ${e ? `<nav class="fb" aria-label="Tus faros">${faros().map(x => `<button type="button" class="${x === e && !nuevo ? 'on' : ''}" data-fve="${esc(x.id)}" aria-pressed="${x === e && !nuevo}" aria-label="${esc(x.title)}">${faroAro(x, '', false, 'oscuro')}<span>${esc(faroCorto(x.title))}</span></button>`).join('')}<button type="button" class="mas ${nuevo ? 'on' : ''}" data-fa="nuevo" aria-label="Faro nuevo"><img src="${im('cristal/burbuja-oscuro')}" alt="">${ic('plus')}</button></nav>` : ''}`;
 }
@@ -73,16 +73,24 @@ function faroMide(){
 }
 // Lo que hay debajo no se puede tocar ni leer mientras tanto
 const faroTapa = si => { for (const x of [$q('#qmain'), side, nav]) x.inert = si; };
+// Lo de debajo se apaga de lejos a cerca de la luz y, al volver, se enciende de cerca a lejos.
+// Sin escala: con ella el navegador vuelve a dibujar cada bloque en cada fotograma, y la vuelta se atascaba.
+function faroPiezas(si){
+  const el = view.lastElementChild, antes = new Map(F.piezas.map(a => [a.effect.target, +getComputedStyle(a.effect.target).opacity]));
+  F.piezas.forEach(a => a.cancel()); F.piezas = []; if (quieto() || !el || !el.animate) return;
+  const a = casaF(), o = a && a.getBoundingClientRect();
+  const l = [...(piezas(el) || [{ x: el, r: el.getBoundingClientRect() }]), ...[...side.children].map(x => ({ x, r: x.getBoundingClientRect() }))], d = l.map(p => lejos(p.r, o)), max = Math.max(1, ...d);
+  F.piezas = l.map(({ x }, i) => {
+    const op = antes.has(x) ? antes.get(x) : si ? 0 : 1, c = d[i] / max, de = { opacity: op, transform: `translateY(${(1 - op) * 10}px)` };
+    return si ? x.animate([de, { opacity: 1, transform: 'none' }], { duration: 440, delay: c * 160, easing: SUAVE, fill: 'backwards' })
+      : x.animate([de, { opacity: 0, transform: 'translateY(10px)' }], { duration: 560, delay: (1 - c) * 480, easing: 'ease', fill: 'both' });
+  });
+}
 function abreFaro(){
   if (F.on) return; vib(); clearTimeout(F.t); crearClose();
   F.on = true; F.edita = F.escribe = false; const e = faroDe(); F.id = e ? e.id : ''; F.nuevo = !e;
   root.classList.remove('noche', 'fpleno'); capaF.hidden = false; pintaFaro(); faroMide(); faroTapa(true);
-  const a = casaF(), o = a && a.getBoundingClientRect(), el = view.lastElementChild;
-  F.piezas.forEach(x => x.cancel()); F.piezas = [];
-  if (!quieto() && el.animate) {   // el Inicio se apaga de lejos a cerca de la luz
-    const l = [...(piezas(el) || [{ x: el, r: el.getBoundingClientRect() }]), ...[...side.children].map(x => ({ x, r: x.getBoundingClientRect() }))], d = l.map(p => lejos(p.r, o)), max = Math.max(1, ...d);
-    F.piezas = l.map(({ x }, i) => x.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 560, delay: (1 - d[i] / max) * 480, easing: 'ease', fill: 'both' }));
-  }
+  faroPiezas(false);
   capaF.getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => { if (F.on) root.classList.add('noche'); }));
   F.t = setTimeout(() => { if (F.on) root.classList.add('fpleno'); }, 1700);
 }
@@ -90,8 +98,8 @@ function cierraFaro(){
   if (!F.on) return; const x = document.activeElement; if (x && capaF.contains(x)) x.blur();   // guarda lo que se estaba escribiendo
   vib(); clearTimeout(F.t); F.on = F.edita = F.escribe = false; if (!F.nuevo && F.id) lsS(K_FARO, F.id);
   root.classList.remove('fpleno'); draw('stay'); faroMide(); faroTapa(false);
-  const p = F.piezas; F.piezas = []; p.forEach(a => { a.reverse(); a.onfinish = () => a.cancel(); });
-  root.classList.remove('noche'); F.t = setTimeout(() => { capaF.hidden = true; }, quieto() ? 0 : 1000);
+  faroPiezas(true);
+  root.classList.remove('noche'); F.t = setTimeout(() => { capaF.hidden = true; }, quieto() ? 0 : 720);
   const c = casaF(), b = c && c.closest('button'); if (b) b.focus({ preventScroll: true });
 }
 // Salir hacia otra pantalla: la capa se apaga sin volver al Inicio
