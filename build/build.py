@@ -1,14 +1,15 @@
 # Construye nuevo/index.html: el index.html de siempre (el motor) + la capa nueva (build/v3.css y build/v3.js)
 import re, sys
 src = open('index.html').read()
-css = (open('build/v3.css').read() + open('build/formularios.css').read()).replace('IMGROOT', '..')
+css = (open('build/v3.css').read() + open('build/formularios.css').read() + open('build/faro.css').read()).replace('IMGROOT', '..')
 import datetime
 js = open('build/v3.js').read().replace('/* FORMULARIOS */', open('build/formularios.js').read()).replace('IMGROOT', '..').replace('VERSIONTAG', datetime.datetime.utcnow().strftime('%d-%m %H:%M'))
 # el lector de PDF se carga aparte, solo al usarlo; la marca cambia con cada versión para que no se quede una copia vieja
 import hashlib
 lv = hashlib.sha1(open('lector/lector.js', 'rb').read() + open('lector/lector.css', 'rb').read()).hexdigest()[:8]
-assert '/*ARCHIVOS*/' in js and '/*LAMPARA*/' in js
+assert all(x in js for x in ('/*ARCHIVOS*/', '/*LAMPARA*/', '/*FARO*/'))
 js = js.replace('/*LAMPARA*/', open('build/lampara.js').read())
+js = js.replace('/*FARO*/', open('build/faro.js').read())
 js = js.replace('/*ARCHIVOS*/', open('build/archivos.js').read().replace('IMGROOT', '..').replace('LECTORV', lv))
 s = src
 def rep(a, b, n=1):
@@ -40,6 +41,8 @@ rep("docs.push({ id: k.slice(2), exists: true, data: () => clone(j) })", "docs.p
 # si la hoja contesta «nada nuevo» (cada 20 s), se apunta solo la hora, sin volver a guardar la copia entera
 rep("    this.saveCache();\n    if (!r.same || !wasReady) this.emit();", "    if (r.same && wasReady) ls.set(K_HOJA + '.at', this.lastOk); else this.saveCache();\n    if (!r.same || !wasReady) this.emit();")
 rep("this.lastOk = Number(c.at) || 0;", "this.lastOk = Math.max(Number(c.at) || 0, Number(ls.get(K_HOJA + '.at')) || 0);")
+# los faros no cuelgan de ninguna sección: al restaurar una copia se conservan
+rep("|| !home.items[raw.folder]) continue;", "|| !(home.items[raw.folder] || raw.folder === 'faros')) continue;")
 rep("\nboot();\n})();", "\n" + js + "\nboot();\n})();")
 if '--prueba' in sys.argv: s = s.replace('const PRUEBA = false;', 'const PRUEBA = true;'); s = s.replace("  return { home: cleanHome(home), entries };", open('build/demo.js').read() + "  return { home: cleanHome(home), entries };", 1).replace("cals: [], uni: {} }; Cal.state", "cals: ['Universidad'], uni: { Universidad: { found: true, name: 'Universidad', ev: [['1cControl Auto', 21], ['Estructural', 28], ['Entrega Elasticidad', 2]].sort((a, b) => a[1] - b[1]).map(([t, n]) => ({ t, all: true, s: ymd(addDays(new Date(), n)), e: ymd(addDays(new Date(), n + 1)), loc: n === 21 ? 'Aula 1.3' : '' })) } } }; Cal.state", 1)
 out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'nuevo/index.html'

@@ -428,6 +428,7 @@ function iguala(a, b){   // deja los hijos de a como los de b
 // Si había una búsqueda escrita dentro de la sección, se vuelve a aplicar sobre lo recién dibujado
 const refiltra = el => el.querySelectorAll('[data-qdeep],[data-qsec]').forEach(i => { if (i.value) i.dispatchEvent(new Event('input', { bubbles: true })); });
 function draw(how){
+  if (F.on) { if (how === 'stay') { pintaFaro(); return; } faroFuera(); }
   if (how === 'stay' && ((od && od.on) || (ar && ar.on))) return;
   applyLook();
   // si la carpeta o la sección en la que estabas ya no existe, sube a la de encima
@@ -455,6 +456,7 @@ function draw(how){
 let drawQ = false;
 const refresh = () => { if (drawQ) return; drawQ = true; requestAnimationFrame(() => { drawQ = false; if (S.ready || S.mode === 'local') draw('stay'); }); };
 
+/*FARO*/
 function drawNav(){
   if (isDesk()) { nav.innerHTML = ''; nav.__h = ''; return; }
   nav.classList.toggle('qup', crearOn);
@@ -497,10 +499,10 @@ function pinta(c){
 const backBar = (extra = '') => (isDesk() && stack.length < 2) ? '' : `<div class="qtop"><button type="button" class="qrb qp" data-act="back" aria-label="Atrás">${ic('back')}</button><div class="qr">${extra}</div></div>`;
 
 /* ================= INICIO ================= */
-const WZ_ALL = { semana: 'Semana', cuatri: 'Cuatrimestre', uni: 'Universidad', secciones: 'Tus secciones', recordatorios: 'Recordatorios', gastos: 'Gastos del mes', bandeja: 'Bandeja', racha: 'Hábitos de hoy', textos: 'Textos rápidos', clases: 'Clases de hoy' };
-const WZ_DEF = ['semana', 'cuatri', 'uni', 'secciones', 'recordatorios', 'gastos', 'bandeja', 'racha', 'textos'];
-function wzConf(){ const o = lsG(K_WZ, null); let on = (o && Array.isArray(o.on) ? o.on : WZ_DEF).filter(k => WZ_ALL[k] || (k.startsWith('sec:') && S.home.items[k.slice(4)])); if (o && Array.isArray(o.on) && !o.v3) on = WZ_DEF.filter(k => on.includes(k) || k === 'secciones'); return { on: [...new Set(on)], off: Object.keys(WZ_ALL).filter(k => !on.includes(k)) }; }
-const wzSet = on => lsS(K_WZ, { on, v3: 1 });
+const WZ_ALL = { semana: 'Semana', faro: 'Faro', cuatri: 'Cuatrimestre', uni: 'Universidad', secciones: 'Tus secciones', recordatorios: 'Recordatorios', gastos: 'Gastos del mes', bandeja: 'Bandeja', racha: 'Hábitos de hoy', textos: 'Textos rápidos', clases: 'Clases de hoy' };
+const WZ_DEF = ['semana', 'faro', 'cuatri', 'uni', 'secciones', 'recordatorios', 'gastos', 'bandeja', 'racha', 'textos'];
+function wzConf(){ const o = lsG(K_WZ, null); let on = (o && Array.isArray(o.on) ? o.on : WZ_DEF).filter(k => WZ_ALL[k] || (k.startsWith('sec:') && S.home.items[k.slice(4)])); if (o && Array.isArray(o.on) && !o.v3) on = WZ_DEF.filter(k => on.includes(k) || k === 'secciones'); if (o && Array.isArray(o.on) && !o.faro && !on.includes('faro')) on.splice(on.indexOf('semana') + 1, 0, 'faro'); return { on: [...new Set(on)], off: Object.keys(WZ_ALL).filter(k => !on.includes(k)) }; }
+const wzSet = on => lsS(K_WZ, { on, v3: 1, faro: 1 });
 let wzDay = '';
 function inicio(){
   const now = new Date(), fecha = cap(now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
@@ -605,6 +607,7 @@ function widget(k){
     let d = ''; for (let i = 0; i < 7; i++) { const x = new Date(mon); x.setDate(mon.getDate() + i); const s = ymd(x), has = rs.some(e => !e.done && remDay(e) === s) || exOn(s).length; d += `<button type="button" data-wday="${s}" class="${s === sel ? 'on' : ''}"><span>${DIAS[x.getDay()]}</span><span class="n">${x.getDate()}${has && s !== sel ? '<i class="qdt"></i>' : ''}</span></button>`; }
     return `<div class="qinv"><button type="button" class="qp" data-act="hoy" style="display:flex;width:100%;justify-content:space-between;font-size:14px;color:var(--qinvs);margin-bottom:12px"><span>${cap(MESES[now.getMonth()])}</span><span>${n} ${n === 1 ? 'recordatorio' : 'recordatorios'} hoy</span></button><div class="qdays">${d}</div><div class="qdl">${exl.map(x => `<div data-ex="${x.i}"><i></i><span class="qg qell">${esc(x.ev.t || 'Examen')}</span><span style="color:var(--qinvs)">${exTipo(x.ev)}</span></div>`).join('')}${on.length || exl.length ? on.map(e => `<div data-more="${esc(e.id)}" style="${e.done ? 'opacity:.45;text-decoration:line-through' : ''}"><i></i><span class="qg qell">${esc(e.title || firstLine(e.body))}</span><span style="color:var(--qinvs)">${esc(e.hs || '')}</span></div>`).join('') : `<div style="color:var(--qinvs)">Nada para ${sel === hoy ? 'hoy' : 'ese día'}</div>`}</div></div>`;
   }
+  if (k === 'faro') return faroWidget();
   if (k === 'cuatri') {
     const u = ofKind('uni')[0];
     return `<button type="button" class="qcard qk qp qcu" ${u ? `data-open="${esc(u.id)}"` : ''}>${cuatriCris(now)}</button>`;
@@ -1345,13 +1348,13 @@ window.addEventListener('pointerup', ev => {
 /* ---------- el «Atrás» del navegador y del ratón (ordenador): vuelve dentro de la app en vez de salirse ---------- */
 // Se deja una entrada de más en el historial mientras haya algo de lo que volver. En el iPhone no, que ya tiene su gesto.
 let guarda = !!(history.state && history.state.qatras);
-const puedeVolver = () => stack.length > 1 || stack[0].v !== 'inicio' || oldOn || !!scrim || !!lectorOn || !!document.querySelector('.sheet.show,.dialog');
+const puedeVolver = () => stack.length > 1 || stack[0].v !== 'inicio' || oldOn || F.on || !!scrim || !!lectorOn || !!document.querySelector('.sheet.show,.dialog');
 root.addEventListener('click', () => setTimeout(() => { if (!guarda && isDesk() && puedeVolver()) { guarda = true; try { history.pushState({ qatras: 1 }, ''); } catch (e) {} } }, 30));
 window.addEventListener('popstate', ev => {
   if (ev.state && ev.state.qatras) { guarda = true; return; }
   guarda = false; if (!isDesk()) return;
   if (!puedeVolver()) { history.back(); return; }
-  if (lectorOn || scrim || document.querySelector('.sheet.show,.dialog') || (oldOn && oldBox.classList.contains('nota'))) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  if (lectorOn || scrim || F.on || document.querySelector('.sheet.show,.dialog') || (oldOn && oldBox.classList.contains('nota'))) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
   else if (stack.length > 1) back(); else tab('inicio');
   guarda = true; history.pushState({ qatras: 1 }, '');
 });
@@ -1591,6 +1594,7 @@ root.addEventListener('click', ev => {
   else if (a === 'wzedit') { wzEdit = !wzEdit; vib([22]); refresh(); }
   else if (a === 'wzgo') { wzEdit = true; tab('inicio'); }
   else if (a === 'lampara') lampCambia();
+  else if (a === 'faro') abreFaro();
   else if (a === 'vib') { lsS(K_VIB, !vibOn()); vib(); refresh(); }
   else if (a === 'oldsettings') { vib(); openSettings(); }
   else if (a === 'newnote') { newNoteIn(d.f, d.c || '', d.s || ''); }

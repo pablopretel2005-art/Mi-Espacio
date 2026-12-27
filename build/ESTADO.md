@@ -10,6 +10,7 @@ Web privada de Pablo (GitHub Pages). Los datos están en su hoja de Google y pas
 - `build/formularios.js` y `build/formularios.css`: los formularios de apuntar.
 - `build/build.py`: junta motor y versión nueva en `nuevo/index.html`. `python3 build/build.py`
 - Prueba con datos inventados: `python3 build/build.py /ruta/index.html --prueba` (usa `build/demo.js`). Nunca subir esa copia.
+- `build/faro.js` y `build/faro.css`: el Faro.
 - `build/archivos.js`: los PDF de las asignaturas (`build.py` lo mete dentro de `v3.js`).
 - `lector/`: lector de PDF con pdf.js 6.5.438. `lector/index.html` es una muestra suelta para probarlo. Se carga al usarlo y su dirección lleva una marca (`?v=`) que pone `build.py`.
 - `nuevo/index.html`: resultado publicado en https://pablopretel2005-art.github.io/Mi-Espacio/nuevo/ . No editar a mano.
@@ -32,6 +33,7 @@ Lámpara (`build/lampara.js`, que `build.py` mete en `v3.js`): botón junto al n
 - Archivos de una asignatura: el PDF va a la carpeta «Mi espacio» del Drive de Pablo (permiso `drive.file`, a trozos de 4 MB) y en la hoja queda un enlace normal (`t:'link'`, `src:'pdf:<id>:<bytes>'`), para que la versión antigua lo entienda. Abrir un PDF no lo guarda: se guarda solo con el botón «Guardar». Al abrir uno guardado queda copia en el aparato (IndexedDB, 300 MB como mucho).
 - Ruleta de los días (`ruleta()`): el cristal con una luz amarilla dentro, dibujada con CSS. Crece según se acerca la fecha: un punto a 60 días o más, el anillo entero el mismo día. Solo lleva el número; la asignatura y la fecha van al lado.
 - Calendario del Inicio (widget `semana`): cuatro formas que se eligen en Ajustes o en «Ordenar el Inicio» (`calElige()`), guardadas en cada aparato (`miespacio.calendario.v1`). «De siempre» es el de antes; Cápsula, Tubos y Abanico salen de `calCristal()` y enseñan también las clases. Al cambiar de día no se redibuja la pantalla: `calPasa()` retoca lo que hay para que se anime. La luz mide cuántas cosas hay (3 o más, llena).
+- Faro (`build/faro.js` y `faro.css`, que `build.py` mete en `v3.js` y `v3.css`): un anillo que se llena según los temas de una asignatura o las metas de un objetivo que vas tocando. Widget `faro` en el Inicio y una capa (`#qfaro`) siempre oscura encima de todo: el Inicio se apaga por piezas y el aro viaja de la tarjeta al centro y vuelve. Cada faro es una entrada con `folder: 'faros'` (no es una sección): `title`, `body` con una línea por tema (`[x] Bode`), `day`, `subj` (vacío si es un objetivo) y `cat` con su luz (`ambar`, `vela`, `luna`). La versión antigua no los enseña ni los borra, pero al restaurar una copia desde ella se pierden; en la nueva se conservan. Sin fecha puesta, sale la del examen del calendario. Si dos aparatos sin conexión cambian el mismo faro, queda lo que llegó antes a la hoja. En un Inicio ya ordenado, la tarjeta se añade una sola vez detrás de «Semana» (`faro: 1` en la configuración).
 - «Cuatrimestre» (Inicio y Universidad en el móvil): cristal con 24 cuentas de luz, `cuatriCris()`. La Bandeja sigue con `.qinv`.
 - Lista de notas (móvil): carpetas bajas (`.qfn`), notas agrupadas por fecha a partir de 4 (`porFecha`) y botón de nota nueva arriba (`.qrb-n`).
 - Editor de notas: es el del motor (`Editor`) con cabecera propia: «atrás», micrófono y ··· (`pintaNota`). En el ordenador, a partir de 1100 px, las notas del mismo sitio salen al lado (`#nLista`).
@@ -51,6 +53,7 @@ Lámpara (`build/lampara.js`, que `build.py` mete en `v3.js`): botón junto al n
 ## Pendiente
 - Archivos: Pablo tiene que actualizar el servidor en su hoja (README, «Guardar los PDF en Google Drive») y probarlo en su iPhone.
 - Confirmar con Pablo que ya no sale la franja negra de abajo en el iPhone.
+- Que Pablo pruebe el Faro en su iPhone (teclado al escribir temas y fluidez).
 - Decidir si teoría y problemas de una asignatura se juntan.
 - Que Pablo pruebe el dictado en su iPhone.
 - Que Pablo pruebe en su iPhone que los formularios suben bien con el teclado.
