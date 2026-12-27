@@ -541,7 +541,7 @@ const exDe = (ev, n) => { const k = norm(n).split(/\s+/); return norm(exTit(ev))
 // f va de 0 (sin luz) a 1 (anillo entero). La luz crece, se ensancha y brilla más cuanto menos queda.
 function ruleta(n, f, sub = '', cls = ''){
   const a = Math.round(f * 360), e = f >= 1 ? 0 : Math.min(34, a * .4), t = String(n);
-  return `<span class="qrul ${cls} ${f >= 1 ? 'llena' : ''}" style="--a:${a}deg;--e:${e.toFixed(0)}deg;--f:${f.toFixed(2)}">${f > 0 ? '<i class="qhalo"></i>' : ''}<img src="${im(dark() ? 'cristal/disco-oscuro' : 'cristal/disco-claro')}" alt="">${f > 0 ? '<i class="qluz"></i><i class="qluz nuc"></i>' : ''}<span class="qnum${t.length > 2 ? ' lar' : ''}"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></span>`;
+  return `<span class="qrul ${cls} ${f >= 1 ? 'llena' : ''}" style="--a:${a}deg;--e:${e.toFixed(0)}deg;--f:${f.toFixed(2)}">${f > 0 ? '<i class="qhalo"></i>' : ''}<img src="${im(dark() ? 'cristal/disco-oscuro-g' : 'cristal/disco-claro-g')}" alt="">${f > 0 ? '<i class="qluz"></i><i class="qluz nuc"></i>' : ''}<span class="qnum${t.length > 2 ? ' lar' : ''}"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ''}</span></span>`;
 }
 const luzDias = dd => dd <= 0 ? 1 : Math.max(.1, 1 - Math.min(1, dd / 60));   // a 60 días o más, solo un punto de luz
 function examList(max = 6, subj = '', desde = 0){
