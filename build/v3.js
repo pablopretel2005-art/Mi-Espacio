@@ -282,30 +282,89 @@ function oldAdd(fid){ S.folder = fid; const it = S.home.items[fid]; S.moneyMonth
 
 /* ---------- dibujar ---------- */
 /* ---------- entrar y salir: la pantalla nace de lo que tocas y vuelve a meterse ahí ---------- */
-const MUELLE = 'cubic-bezier(.2,1.12,.32,1)';
+// Todo se mueve con transform y opacity, que los lleva la gráfica sin repintar: recortar la pantalla (clip-path) la repinta entera en cada fotograma.
+const conMuelle = !!(window.CSS && CSS.supports && CSS.supports('transition-timing-function', 'linear(0, 1)'));
+// un muelle de verdad: arranca con fuerza, se pasa un poco y se asienta. z: cuánto frena (1, nada de rebote)
+const muelle = (z, w = 8) => { const d = w * Math.sqrt(1 - z * z), r = []; for (let i = 0; i <= 28; i++) { const t = i / 28; r.push(i === 28 ? 1 : +(1 - Math.exp(-z * w * t) * (Math.cos(d * t) + z * w / d * Math.sin(d * t))).toFixed(4)); } return `linear(${r.join(',')})`; };
+const MUELLE = conMuelle ? muelle(.78) : 'cubic-bezier(.2,1.12,.32,1)', SUAVE = 'cubic-bezier(.22,1,.36,1)';
 let puerta = null;
-function recorte(el, r){
-  const b = el.getBoundingClientRect(), m = v => Math.max(0, v).toFixed(0) + 'px';
-  const s = Math.max(.86, Math.min(.96, r.width / b.width));   // además de recortarse, se hunde un poco hacia su sitio
+function hundida(el, r){   // la pantalla, un poco más pequeña y tirando hacia su sitio
+  const b = el.getBoundingClientRect(), s = Math.max(.9, Math.min(.96, r.width / b.width));
   const dx = (r.left + r.width / 2 - b.left - b.width / 2) * (1 - s), dy = (r.top + r.height / 2 - b.top - b.height / 2) * (1 - s);
-  return { clipPath: `inset(${m(r.top - b.top)} ${m(b.right - r.right)} ${m(b.bottom - r.bottom)} ${m(r.left - b.left)} round 24px)`, transform: `translate(${dx.toFixed(0)}px,${dy.toFixed(0)}px) scale(${s.toFixed(3)})` };
+  return `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${s.toFixed(3)})`;
 }
-const abierta = { clipPath: 'inset(0px 0px 0px 0px round 0px)', transform: 'translate(0px,0px) scale(1)' };
+// El cristal de la tarjeta que tocas crece hasta ser la pantalla; al volver, encoge hasta su sitio
+function cristal(r, abre, ms){
+  const g = document.createElement('div'), c = $q('#qmain'), b = c.getBoundingClientRect(); g.className = 'qcrece'; c.append(g);
+  const chico = `translate(${(r.left - b.left).toFixed(1)}px,${(r.top - b.top).toFixed(1)}px) scale(${(r.width / b.width).toFixed(4)},${(r.height / b.height).toFixed(4)})`, t = [{ transform: chico }, { transform: 'translate(0px,0px) scale(1,1)' }];
+  g.animate(abre ? t : t.reverse(), { duration: ms, easing: SUAVE, fill: 'both' });
+  g.animate(abre ? [{ opacity: 1 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 1, offset: .35 }, { opacity: 0 }], { duration: ms, fill: 'both' });
+  setTimeout(() => g.remove(), ms + 20);
+}
 function entra(el, old, r){
   view.append(el);
-  el.animate([{ ...recorte(el, r) }, { ...abierta }], { duration: 440, easing: MUELLE });
-  el.animate([{ opacity: 0 }, { opacity: 0, offset: .12 }, { opacity: 1, offset: .5 }, { opacity: 1 }], { duration: 440 });
-  if (old) { old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0, offset: .22 }, { opacity: 0 }], { duration: 440, fill: 'forwards' }); setTimeout(() => old.remove(), 450); }
+  cristal(r, true, 380);
+  el.animate([{ transform: hundida(el, r) }, { transform: 'translate(0px,0px) scale(1)' }], { duration: 480, easing: MUELLE });
+  el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 260, delay: 20, fill: 'backwards', easing: SUAVE });
+  if (old) { old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 80, fill: 'forwards' }); setTimeout(() => old.remove(), 100); }
 }
 function sale(el, old, sel, st){
   view.append(el); el.scrollTop = st || 0; old.style.pointerEvents = 'none'; old.style.zIndex = 2;
   const t = el.querySelector(sel), r = t && t.getBoundingClientRect(), visto = r && r.width && r.bottom > 0 && r.top < window.innerHeight;
-  const fin = visto ? recorte(old, r) : { ...abierta, transform: 'translate(0px,40px) scale(.94)' };
-  old.animate([{ ...abierta }, fin], { duration: 380, easing: MUELLE, fill: 'forwards' });
-  old.animate([{ opacity: 1 }, { opacity: 0, offset: .55 }, { opacity: 0 }], { duration: 380, fill: 'forwards' });
-  el.animate([{ opacity: 0 }, { opacity: 0, offset: .25 }, { opacity: 1, offset: .8 }, { opacity: 1 }], { duration: 380 });
-  setTimeout(() => old.remove(), 390);
+  if (visto) cristal(r, false, 340);
+  old.animate([{ transform: 'translate(0px,0px) scale(1)' }, { transform: visto ? hundida(old, r) : 'translate(0px,40px) scale(.94)' }], { duration: 340, easing: SUAVE, fill: 'forwards' });
+  old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 100, fill: 'forwards' });
+  el.animate([{ opacity: 0, transform: 'scale(1.015)' }, { opacity: 1, transform: 'none' }], { duration: 340, delay: 40, easing: SUAVE, fill: 'backwards' });
+  if (visto) t.animate([{ transform: 'scale(.95)' }, { transform: 'none' }], { duration: 460, delay: 170, easing: MUELLE, fill: 'backwards' });   // la tarjeta lo recibe con un empujoncito
+  setTimeout(() => old.remove(), 350);
 }
+/* ---------- las listas se recolocan solas: lo que entra aparece, lo que se va se apaga y el resto se desliza ---------- */
+const PIEZA = '.qrow,.qnote,.qsq,.qhab,.w,.qfc,.qcard,.qgp', DATO = '[data-todo],[data-note],[data-ent],[data-mov],[data-sq],[data-more],[data-sub],[data-w]';
+const clave = x => { if (x.matches('.qcard,.qgp,.w')) return ''; const d = x.matches(DATO) ? x : x.querySelector(DATO); if (!d) return ''; for (const k of ['todo', 'note', 'ent', 'mov', 'sq', 'more', 'sub']) if (d.dataset[k]) return d.dataset[k]; return ''; };
+function fotoLista(el){
+  const p = [...el.querySelectorAll(PIEZA)]; if (!p.length || p.length > 400) return null;
+  const f = { por: new Map(), rep: new Set(), fuera: [] }, alto = window.innerHeight;
+  for (const x of p) { const r = x.getBoundingClientRect(), k = clave(x); if (!r.width) continue; if (k && f.por.has(k)) f.rep.add(k); f.por.set(k || x, { r, x, ve: r.bottom > 0 && r.top < alto }); }
+  return f;
+}
+function lasQueSeVan(f, nuevo){   // justo antes de cambiar: copia de las filas que ya no van a estar
+  const q = new Set([...nuevo.querySelectorAll(PIEZA)].map(clave));
+  const van = [...f.por].filter(([k]) => typeof k === 'string' && !q.has(k)), vienen = [...q].filter(k => k && !f.por.has(k));
+  if (van.length + vienen.length > 12) { f.todo = true; return; }   // ha cambiado todo (otro mes, otra pestaña): no es una fila que se mueve
+  for (const [k, v] of van) if (v.ve && !f.rep.has(k)) f.fuera.push({ r: v.r, x: v.x.cloneNode(true) });
+}
+function recoloca(el, f){
+  const mov = new Map(), nuevas = [], alto = window.innerHeight, l = [];
+  for (const x of el.querySelectorAll(PIEZA)) { const k = clave(x); if (!f.rep.has(k)) l.push([x, k, x.getBoundingClientRect()]); }
+  for (const [x, k, r] of l) {
+    if (!r.width) continue; const v = f.por.get(k || x);
+    if (!v) { if (k && r.bottom > 0 && r.top < alto) nuevas.push(x); continue; }
+    const dx = v.r.left - r.left, dy = v.r.top - r.top; if (v.ve || (r.bottom > 0 && r.top < alto)) mov.set(x, [dx, dy]);
+  }
+  for (const [x, [dx, dy]] of mov) {
+    let p = x.parentNode, a = dx, b = dy; while (p && p !== el) { if (mov.has(p)) { a -= mov.get(p)[0]; b -= mov.get(p)[1]; break; } p = p.parentNode; }
+    if (Math.abs(a) + Math.abs(b) > 1) x.animate([{ transform: `translate(${a}px,${b}px)` }, { transform: 'none' }], { duration: 420, easing: MUELLE });
+  }
+  for (const x of nuevas) { let p = x.parentNode; while (p && p !== el && !nuevas.includes(p)) p = p.parentNode; if (p === el) x.animate([{ opacity: 0, transform: 'translateY(-10px) scale(.96)' }, { opacity: 1, transform: 'none' }], { duration: 420, easing: MUELLE }); }
+  const c = $q('#qmain'), b = c.getBoundingClientRect();
+  for (const { r, x } of f.fuera) {
+    x.classList.add('qseva'); x.setAttribute('aria-hidden', 'true'); x.style.cssText += `;left:${r.left - b.left}px;top:${r.top - b.top}px;width:${r.width}px;height:${r.height}px`; c.append(x);
+    x.animate([{ opacity: 1 }, { opacity: 0, transform: 'scale(.94)' }], { duration: 200, easing: 'ease-out', fill: 'forwards' }); setTimeout(() => x.remove(), 210);
+  }
+}
+// La marca de lo elegido (barra lateral, pestañas, barra de abajo) resbala de un sitio a otro
+const marcada = c => { const e = c && c.querySelector('.on'); return e ? { e, r: e.getBoundingClientRect() } : null; };
+function resbala(c, a){
+  if (!a || !a.r.width || quieto()) return; const e = c.querySelector('.on'); if (!e || e === a.e || !e.animate) return;
+  const r = e.getBoundingClientRect(); if (!r.width) return;
+  try { e.animate([{ transform: `translate(${a.r.left - r.left}px,${a.r.top - r.top}px) scale(${a.r.width / r.width},${a.r.height / r.height})` }, { transform: 'none' }], { duration: 440, easing: MUELLE, pseudoElement: '::before' }); } catch (e) {}
+}
+// se mide todo junto justo antes de pintar, para no obligar a colocar la página dos veces
+const resbalaLuego = (c, e) => { if (e && !e.classList.contains('on')) requestAnimationFrame(() => { if (e.isConnected) resbala(c, { e, r: e.getBoundingClientRect() }); }); };
+root.addEventListener('click', ev => {
+  const c = ev.target.closest && ev.target.closest('.qseg'), a = marcada(c); if (!a) return;
+  setTimeout(() => requestAnimationFrame(() => { if (c.isConnected) resbala(c, a); }));   // después de que la pantalla se haya puesto al día
+}, true);
 function pantalla(c, html = screen(c)){
   const el = document.createElement('div'); el.className = 'qscr'; el.innerHTML = html; el.__h = html; el.__c = c;
   let last = c.st || 0;
@@ -316,9 +375,9 @@ function pantalla(c, html = screen(c)){
 // Al refrescar una pantalla solo se toca lo que ha cambiado: lo que estás escribiendo, el foco, las filas
 // deslizadas hacia un lado y las animaciones a medias siguen como estaban. Con `el.__h = ''` se rehace entera.
 const llave = n => { if (n.nodeType !== 1) return ''; let k = ''; for (const a of n.attributes) if (a.name.startsWith('data-')) k += a.name + '=' + a.value + ';'; return k && n.nodeName + k; };
-function actualiza(el, h){
+function actualiza(el, h, antes){
   if (el.__h === h) return false;
-  if (el.__h) { const t = document.createElement('template'); t.innerHTML = h; iguala(el, t.content); } else el.innerHTML = h;
+  if (el.__h) { const t = document.createElement('template'); t.innerHTML = h; if (antes) antes(t.content); iguala(el, t.content); } else el.innerHTML = h;
   el.__h = h; return true;
 }
 function iguala(a, b){   // deja los hijos de a como los de b
@@ -351,7 +410,7 @@ function draw(how){
   if (!oldOn) S.folder = folderOf(c);
   const html = screen(c);
   const old = view.lastElementChild;
-  if (how === 'stay' && old) { const st = old.scrollTop; if (actualiza(old, html)) { old.scrollTop = st; refiltra(old); } drawNav(); drawSide(); return; }
+  if (how === 'stay' && old) { const st = old.scrollTop, f = old.__h && old.__h !== html && old.__c === c && !oldOn && old.animate && !quieto() ? fotoLista(old) : null; if (actualiza(old, html, f && (n => lasQueSeVan(f, n)))) { old.scrollTop = st; refiltra(old); if (f && !f.todo) recoloca(old, f); } drawNav(); drawSide(); return; }
   const el = pantalla(c, html); el.classList.add('enc'); setTimeout(() => el.classList.remove('enc'), 1700);
   const mueve = el.animate && !quieto(), desde = mueve && how !== 'pop' && puerta && Date.now() - puerta.t < 700 ? puerta : null;
   const vuelve = mueve && how === 'pop' && old && old.__c && old.__c.desde;
@@ -359,8 +418,14 @@ function draw(how){
   if (!desde && !vuelve) { if (how === 'pop' && isDesk()) how = 'fade'; if (how === 'push') el.classList.add('in'); else if (how === 'fade' || !how) el.classList.add('fade'); }
   if (desde) entra(el, old, desde.r);
   else if (vuelve) sale(el, old, vuelve, c.st);
+  else if (mueve && how === 'fade') {   // empieza en el mismo fotograma del toque
+    el.classList.remove('fade'); view.append(el);
+    el.animate([{ transform: isDesk() ? 'translateY(14px) scale(.988)' : 'scale(.985)' }, { transform: 'translateY(0px) scale(1)' }], { duration: 460, easing: MUELLE });
+    el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, easing: SUAVE });
+    if (old) { old.style.pointerEvents = 'none'; old.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 70, fill: 'forwards' }); setTimeout(() => old.remove(), 90); }
+  }
   else if (how === 'pop' && old) { el.classList.add('under'); view.append(el); old.style.pointerEvents = 'none'; requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('under'); old.classList.add('in'); setTimeout(() => old.remove(), 500); })); }
-  else { view.append(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('in', 'fade'); if (old) { if (how === 'push') old.classList.add('under'); else old.style.opacity = 0; setTimeout(() => old.remove(), 500); } })); }
+  else { view.append(el); requestAnimationFrame(() => requestAnimationFrame(() => { el.classList.remove('in', 'fade'); if (old) { if (how === 'push') old.classList.add('under'); else { old.style.transition = 'opacity .1s linear'; old.style.opacity = 0; } setTimeout(() => old.remove(), 500); } })); }
   if (c.st) requestAnimationFrame(() => { el.scrollTop = c.st; });
   if (!oldOn) nav.classList.remove('hide');
   drawNav(); drawSide();
@@ -375,7 +440,7 @@ function drawNav(){
   const h = t('inicio', 'Inicio', `<img src="${im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt="">`) + t('buscar', 'Buscar', ic('search')) +
     `<button type="button" class="qadd qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear"><span class="bb"><img src="${im(dark() ? 'cristal/burbuja-oscuro' : 'cristal/burbuja-claro')}" alt="">${ic('plus')}</span></button>` +
     t('hoy', 'Hoy', ic('cal')) + t('ajustes', 'Ajustes', ic('set'));
-  actualiza(nav, h);
+  const a = nav.__h !== h && nav.querySelector('.on'); actualiza(nav, h); resbalaLuego(nav, a);
 }
 function drawSide(){
   if (!isDesk()) { side.innerHTML = ''; side.__h = ''; return; }
@@ -391,7 +456,7 @@ function pintaLado(){
     ${topItems().filter(it => it.kind !== 'cal').map(it => `<button type="button" class="it ${on('sec', it.id)}" data-open="${esc(it.id)}" data-sort="${esc(it.id)}"><img src="${secImg(it)}" alt="">${esc(it.name)}<span class="qcnt">${countOf(it) || ''}</span></button>`).join('')}
     <div style="flex:1;min-height:12px"></div>
     <button type="button" class="it ${on('ajustes')}" data-tab="ajustes"><img src="${im('iconos/ajustes')}" alt="">Ajustes</button>`;
-  actualiza(side, h);
+  const a = side.__h && side.__h !== h && side.querySelector('.on'); actualiza(side, h); resbalaLuego(side, a);
 }
 
 const screen = c => conMemo(() => pinta(c));
@@ -1228,14 +1293,45 @@ window.addEventListener('pointerup', () => {
   if (!sd) return; const st = sd; sd = null; clearTimeout(st.t); if (!st.on) return;
   const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 60);
   if (st.from !== st.to && canWrite()) { const ids = st.its.map(x => x.dataset.sort), [mv] = ids.splice(st.from, 1); ids.splice(st.to, 0, mv); const rest = S.home.order.filter(x => !ids.includes(x)); S.home.order = [...ids, ...rest]; saveHome(); toast('Orden guardado', 'check'); }
-  side.__h = ''; drawSide(); if (stack[0].v === 'inicio') refresh();
+  const de = st.el.getBoundingClientRect(); side.__h = ''; drawSide(); if (stack[0].v === 'inicio') refresh();
+  const el = side.querySelector(`[data-sort="${CSS.escape(st.el.dataset.sort)}"]`);   // se posa en su sitio, no aparece de golpe
+  if (el && el.animate && !quieto()) { const r = el.getBoundingClientRect(); el.animate([{ transform: `translate(${de.left - r.left}px,${de.top - r.top}px)` }, { transform: 'none' }], { duration: 420, easing: MUELLE }); }
 });
 side.addEventListener('contextmenu', ev => { if (ev.target.closest('.it[data-sort]')) ev.preventDefault(); });
 // carpetas del ordenador: se arrastran con el ratón hacia los lados
-let hd = null;
-root.addEventListener('pointerdown', ev => { const r = ev.target.closest('.qhrow'); if (!r || ev.pointerType !== 'mouse') return; hd = { r, x: ev.clientX, s: r.scrollLeft, moved: false }; });
-window.addEventListener('pointermove', ev => { if (!hd) return; const dx = ev.clientX - hd.x; if (Math.abs(dx) > 4) { hd.moved = true; hd.r.classList.add('drag'); } hd.r.scrollLeft = hd.s - dx; });
-window.addEventListener('pointerup', () => { if (!hd) return; const h = hd; hd = null; h.r.classList.remove('drag'); if (h.moved) { const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 60); } });
+let hd = null, hf = 0;
+const paraFila = () => { cancelAnimationFrame(hf); hf = 0; };
+root.addEventListener('wheel', () => { if (hf) { paraFila(); $$q('.qhrow.drag').forEach(x => x.classList.remove('drag')); } }, { passive: true });
+root.addEventListener('pointerdown', ev => { const r = ev.target.closest('.qhrow'); if (hf) { paraFila(); $$q('.qhrow.drag').forEach(x => x.classList.remove('drag')); } if (!r || ev.pointerType !== 'mouse') return; hd = { r, x: ev.clientX, s: r.scrollLeft, moved: false, px: ev.clientX, pt: ev.timeStamp, v: 0 }; });
+window.addEventListener('pointermove', ev => {
+  if (!hd) return; const dx = ev.clientX - hd.x; if (Math.abs(dx) > 4 && !hd.moved) { hd.moved = true; hd.r.classList.add('drag'); }
+  const dt = ev.timeStamp - hd.pt; if (dt > 0) { hd.v = hd.v * .4 + (ev.clientX - hd.px) / dt * .6; hd.px = ev.clientX; hd.pt = ev.timeStamp; }
+  if (hd.moved) hd.r.scrollLeft = hd.s - dx;
+});
+window.addEventListener('pointerup', ev => {
+  if (!hd) return; const h = hd, r = h.r; hd = null; if (!h.moved) return;
+  const stop = e => { e.stopPropagation(); e.preventDefault(); }; root.addEventListener('click', stop, { capture: true, once: true }); setTimeout(() => root.removeEventListener('click', stop, true), 60);
+  // sigue con el impulso de la mano y frena justo al borde de una carpeta
+  const v = ev.timeStamp - h.pt > 80 ? 0 : h.v, max = r.scrollWidth - r.clientWidth, de = r.scrollLeft, o = r.firstElementChild ? r.firstElementChild.offsetLeft : 0, quiere = Math.max(0, Math.min(max, de - v * 320));
+  const a = [...r.children].map(x => Math.min(max, x.offsetLeft - o)).reduce((m, x) => Math.abs(x - quiere) < Math.abs(m - quiere) ? x : m, max), t0 = performance.now();
+  if (quieto()) { r.scrollLeft = a; r.classList.remove('drag'); return; }
+  const paso = t => { const p = Math.max(0, t - t0) / 1000; r.scrollLeft = a + (de - a) * Math.exp(-p * 6.5); if (p < .9 && r.isConnected) hf = requestAnimationFrame(paso); else { r.scrollLeft = a; hf = 0; r.classList.remove('drag'); } };
+  hf = requestAnimationFrame(paso);
+});
+
+/* ---------- el «Atrás» del navegador y del ratón (ordenador): vuelve dentro de la app en vez de salirse ---------- */
+// Se deja una entrada de más en el historial mientras haya algo de lo que volver. En el iPhone no, que ya tiene su gesto.
+let guarda = !!(history.state && history.state.qatras);
+const puedeVolver = () => stack.length > 1 || stack[0].v !== 'inicio' || oldOn || !!scrim || !!lectorOn || !!document.querySelector('.sheet.show,.dialog');
+root.addEventListener('click', () => setTimeout(() => { if (!guarda && isDesk() && puedeVolver()) { guarda = true; try { history.pushState({ qatras: 1 }, ''); } catch (e) {} } }, 30));
+window.addEventListener('popstate', ev => {
+  if (ev.state && ev.state.qatras) { guarda = true; return; }
+  guarda = false; if (!isDesk()) return;
+  if (!puedeVolver()) { history.back(); return; }
+  if (lectorOn || scrim || document.querySelector('.sheet.show,.dialog') || (oldOn && oldBox.classList.contains('nota'))) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true, cancelable: true }));
+  else if (stack.length > 1) back(); else tab('inicio');
+  guarda = true; history.pushState({ qatras: 1 }, '');
+});
 
 document.addEventListener('keydown', ev => { if (ev.key !== 'Escape' || !scrim || document.querySelector('.sheet.show,.dialog')) return; if (crearOn) crearClose(); else closeSheet(); });
 
