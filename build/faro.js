@@ -3,7 +3,7 @@
 // day (fecha, si la tiene), subj (la asignatura; vacío si es un objetivo libre) y cat (su luz).
 // 'faros' no es una sección: la versión antigua no lo enseña, pero tampoco lo borra.
 const FAROS = 'faros', K_FARO = 'miespacio.faro.v1', LUCES = [['ambar', 'Ámbar'], ['vela', 'Vela'], ['luna', 'Luna']];
-const F = { on: false, id: '', nuevo: false, edita: false, escribe: false, piezas: [], t: 0 };
+const F = { on: false, id: '', nuevo: false, edita: false, escribe: false, piezas: [], viaje: null, funde: [], gemelo: null, t: 0 };
 const faros = () => ents(FAROS).sort((a, b) => a.created - b.created || (a.id < b.id ? -1 : 1));
 const faroDe = () => { const l = faros(), id = F.id || lsG(K_FARO, ''); return l.find(e => e.id === id) || l[0] || null; };
 const temas = e => String(e.body || '').split('\n').map(x => /^\[(x| )\] (.+)$/.exec(x)).filter(Boolean).map(m => ({ n: m[2], ok: m[1] === 'x' }));
@@ -63,50 +63,66 @@ function pintaFaro(){
 // De un faro a otro solo se mueve la luz; lo de debajo entra suave
 function faroAsoma(){ pintaFaro(); const c = capaF.querySelector('.col'); if (c && c.animate && !quieto()) c.animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: SUAVE }); const s = capaF.querySelector('.vscr'); if (s) s.scrollTop = 0; const b = capaF.querySelector('.fb .on'); if (b) b.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: quieto() ? 'auto' : 'smooth' }); }
 const casaF = () => view.lastElementChild && view.lastElementChild.querySelector('.casa');
-// Dónde está el aro del Inicio respecto al grande, para que viaje de un sitio al otro
-function faroMide(){
-  const a = casaF(), b = capaF.querySelector('.lamp'); if (!b) return;
-  const p = a && a.getBoundingClientRect(), q = b.getBoundingClientRect(), g = b.querySelector('.vr').offsetWidth, ve = p && p.width && p.bottom > 0 && p.top < window.innerHeight;
-  capaF.style.setProperty('--fx', (ve ? p.left + p.width / 2 - q.left - q.width / 2 : 0).toFixed(1) + 'px');
-  capaF.style.setProperty('--fy', (ve ? p.top + p.height / 2 - q.top - q.height / 2 : 180).toFixed(1) + 'px');
-  capaF.style.setProperty('--fs', ve ? (p.width / g).toFixed(4) : '.58'); capaF.style.setProperty('--fo', ve && dark() ? 1 : 0);
-}
 // Lo que hay debajo no se puede tocar ni leer mientras tanto
 const faroTapa = si => { for (const x of [$q('#qmain'), side, nav]) x.inert = si; };
 // Lo de debajo se apaga de lejos a cerca de la luz y, al volver, se enciende de cerca a lejos.
 // Sin escala: con ella el navegador vuelve a dibujar cada bloque en cada fotograma, y la vuelta se atascaba.
-function faroPiezas(si){
-  const el = view.lastElementChild, antes = new Map(F.piezas.map(a => [a.effect.target, +getComputedStyle(a.effect.target).opacity]));
-  F.piezas.forEach(a => a.cancel()); F.piezas = []; if (quieto() || !el || !el.animate) return;
-  const a = casaF(), o = a && a.getBoundingClientRect();
+// Al volver acaban todos a la vez y con el aro ya en su sitio: cada final suelto cuesta un redibujado, y caían en los últimos fotogramas del viaje.
+function faroSuelta(){ const m = new Map(F.piezas.map(a => [a.effect.target, +getComputedStyle(a.effect.target).opacity])); F.piezas.forEach(a => a.cancel()); F.piezas = []; return m; }
+function faroPiezas(si, antes, o){
+  const el = view.lastElementChild, T = FARO_MS + 170; if (!el) return;
   const l = [...(piezas(el) || [{ x: el, r: el.getBoundingClientRect() }]), ...[...side.children].map(x => ({ x, r: x.getBoundingClientRect() }))], d = l.map(p => lejos(p.r, o)), max = Math.max(1, ...d);
   F.piezas = l.map(({ x }, i) => {
-    const op = antes.has(x) ? antes.get(x) : si ? 0 : 1, c = d[i] / max, de = { opacity: op, transform: `translateY(${(1 - op) * 10}px)` };
-    return si ? x.animate([de, { opacity: 1, transform: 'none' }], { duration: 440, delay: c * 160, easing: SUAVE, fill: 'backwards' })
+    const op = antes.has(x) ? antes.get(x) : si ? 0 : 1, c = d[i] / max, de = { opacity: op, transform: `translateY(${(1 - op) * 10}px)` }, a = { opacity: 1, transform: 'none' };
+    return si ? x.animate([de, { ...de, offset: c * 130 / T, easing: SUAVE }, { ...a, offset: (c * 130 + 380) / T }, a], { duration: T })
       : x.animate([de, { opacity: 0, transform: 'translateY(10px)' }], { duration: 560, delay: (1 - c) * 480, easing: 'ease', fill: 'both' });
   });
 }
+// El aro va y vuelve por el mismo camino: es siempre el grande, movido con un solo transform, y el de la tarjeta no se enseña
+// hasta que el viaje ha terminado y están en el mismo punto. Ahí el grande se funde sobre él, recortado al disco (que es opaco),
+// para que no se sume el resplandor ni se note el medio píxel que el navegador redondea en el número.
+// El sitio se mide una vez, con las piezas quietas. Si el de la tarjeta es distinto (en claro, o en un faro nuevo), viaja encima una copia suya y uno se funde en el otro por el camino.
+const FARO_MS = 560;
+function faroViaje(ida, fin){
+  const vr = capaF.querySelector('.vr'), c = casaF(), p = c && c.getBoundingClientRect(), q = capaF.querySelector('.lamp').getBoundingClientRect(), ve = !!p && p.width > 0 && p.bottom > 0 && p.top < window.innerHeight;
+  const va = F.viaje, st = va && getComputedStyle(vr), ya = va && { transform: st.transform, opacity: st.opacity };
+  const alli = ve ? { transform: `translate(${p.left + p.width / 2 - q.left - q.width / 2}px,${p.top + p.height / 2 - q.top - q.height / 2}px) scale(${p.width / vr.offsetWidth})`, opacity: 1 } : { transform: 'translate(0px,180px) scale(.58)', opacity: 0 }, aqui = { transform: 'none', opacity: 1 };
+  faroPara(); root.classList.add('fviaje');
+  const t = ida ? { duration: 1050, delay: ya ? 0 : 60, easing: 'cubic-bezier(.3,1.32,.5,1)', fill: 'both' } : { duration: FARO_MS, easing: 'cubic-bezier(.45,.05,.25,1)', fill: 'both' };
+  F.viaje = vr.animate([ya || (ida ? alli : aqui), ida ? aqui : alli], t);
+  if (ve && (F.nuevo || !dark() && faroTono(faroDe()) !== 'luna')) {
+    const g = c.cloneNode(true), n = c.querySelector('.qnum'); g.classList.replace('casa', 'gemelo'); g.setAttribute('aria-hidden', 'true'); g.querySelector('.qnum').style.color = getComputedStyle(n).color;
+    const suyo = [...vr.children], k = { duration: ida ? 520 : FARO_MS, delay: t.delay || 0, easing: 'linear', fill: 'both' }, f = (x, de, a, o1, o2) => x.animate([{ opacity: de }, { opacity: de, offset: o1 }, { opacity: a, offset: o2 }, { opacity: a }], k);
+    vr.append(g); F.funde = [f(g, ida ? 1 : 0, ida ? 0 : 1, .15, .6), ...suyo.map(x => { const o = +getComputedStyle(x).opacity; return ida ? f(x, 0, o, 0, .45) : f(x, o, 0, .35, .85); })]; F.gemelo = g;
+  }
+  F.viaje.onfinish = () => {
+    if (ida || !ve) { fin(); return; }
+    root.classList.remove('fviaje'); vr.style.clipPath = 'circle(46.5%)';
+    const a = vr.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 140, easing: 'linear', fill: 'both' }); F.funde.push(a); a.onfinish = fin;
+  };
+}
+function faroPara(){ const vr = capaF.querySelector('.vr'); if (vr) vr.style.clipPath = ''; if (F.viaje) F.viaje.cancel(); F.funde.forEach(a => a.cancel()); if (F.gemelo) F.gemelo.remove(); F.viaje = F.gemelo = null; F.funde = []; root.classList.remove('fviaje'); }
 function abreFaro(){
   if (F.on) return; vib(); clearTimeout(F.t); crearClose();
   F.on = true; F.edita = F.escribe = false; const e = faroDe(); F.id = e ? e.id : ''; F.nuevo = !e;
-  root.classList.remove('noche', 'fpleno'); capaF.hidden = false; pintaFaro(); faroMide(); faroTapa(true);
-  faroPiezas(false);
+  const antes = faroSuelta(); root.classList.remove('noche', 'fpleno'); capaF.hidden = false; pintaFaro(); faroTapa(true);
+  if (!quieto() && capaF.animate) { faroViaje(true, faroPara); const c = casaF(); faroPiezas(false, antes, c && c.getBoundingClientRect()); }
   capaF.getBoundingClientRect(); requestAnimationFrame(() => requestAnimationFrame(() => { if (F.on) root.classList.add('noche'); }));
   F.t = setTimeout(() => { if (F.on) root.classList.add('fpleno'); }, 1700);
 }
 function cierraFaro(){
   if (!F.on) return; const x = document.activeElement; if (x && capaF.contains(x)) x.blur();   // guarda lo que se estaba escribiendo
   vib(); clearTimeout(F.t); F.on = F.edita = F.escribe = false; if (!F.nuevo && F.id) lsS(K_FARO, F.id);
-  root.classList.remove('fpleno'); draw('stay'); faroMide(); faroTapa(false);
-  faroPiezas(true);
-  root.classList.remove('noche'); F.t = setTimeout(() => { capaF.hidden = true; }, quieto() ? 0 : 720);
-  const c = casaF(), b = c && c.closest('button'); if (b) b.focus({ preventScroll: true });
+  root.classList.remove('fpleno'); draw('stay'); const antes = faroSuelta(), c = casaF(), o = c && c.getBoundingClientRect();
+  const fin = () => { capaF.hidden = true; faroPara(); root.classList.remove('noche'); faroTapa(false); const b = c && c.closest('button'); if (b) b.focus({ preventScroll: true }); };
+  if (quieto() || !capaF.animate) { fin(); return; }
+  faroViaje(false, fin); faroPiezas(true, antes, o); root.classList.remove('noche');
 }
 // Salir hacia otra pantalla: la capa se apaga sin volver al Inicio
 function faroFuera(){
   if (!F.on) return; clearTimeout(F.t); F.on = F.edita = F.escribe = false; if (!F.nuevo && F.id) lsS(K_FARO, F.id);
   root.classList.remove('fpleno'); faroTapa(false); F.piezas.forEach(a => a.cancel()); F.piezas = [];
-  const fin = () => { root.classList.remove('noche'); capaF.hidden = true; };
+  const fin = () => { root.classList.remove('noche'); capaF.hidden = true; faroPara(); };
   if (quieto() || !capaF.animate) fin(); else capaF.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, easing: 'ease-out' }).onfinish = () => { if (!F.on) fin(); };
 }
 function faroCrea(title, subj){
