@@ -154,13 +154,26 @@ function aroHecho(chk){
 }
 
 /* ---------- luz que recorre el borde mientras algo carga ---------- */
-const bordes = new Set(); let bordeEl = null, bordeT = 0;
+// Una estela de luces pequeñas sigue el contorno (offset-path), así que en las esquinas gira con la misma curva que la app
+const bordes = new Set(); let bordeEl = null, bordeT = 0, bordeA = [];
+function bordeCamino(e){
+  bordeA.forEach(a => a.cancel()); bordeA = []; const w = e.clientWidth, h = e.clientHeight; if (!w || !e.animate) return;
+  const c = getComputedStyle(e), r = parseFloat(c.borderTopLeftRadius) || 0, q = parseFloat(c.borderBottomLeftRadius) || 0, largo = 2 * (w + h) - (2 - Math.PI / 2) * 2 * (r + q), paso = 20;
+  const camino = `path("M ${r} 0 H ${w - r} A ${r} ${r} 0 0 1 ${w} ${r} V ${h - q} A ${q} ${q} 0 0 1 ${w - q} ${h} H ${q} A ${q} ${q} 0 0 1 0 ${h - q} V ${r} A ${r} ${r} 0 0 1 ${r} 0 Z")`;
+  const ms = Math.max(2600, Math.min(4200, largo * 1.35));
+  [...e.children].forEach((b, i, l) => {
+    const t = i / (l.length - 1); b.style.offsetPath = camino; b.style.opacity = (Math.sin(Math.PI * Math.pow(t, .8)) * .62 + .02).toFixed(3);
+    if (quieto()) { b.style.offsetDistance = i / l.length * 100 + '%'; b.style.opacity = .3; return; }
+    bordeA.push(b.animate([{ offsetDistance: '0%' }, { offsetDistance: '100%' }], { duration: ms, iterations: Infinity, delay: -ms * (1 - i * paso / largo) }));
+  });
+}
+window.addEventListener('resize', () => { if (bordeEl) bordeCamino(bordeEl); });
 function borde(k, on){
   if (on) bordes.add(k); else bordes.delete(k);
   if (bordes.size && !bordeEl && !bordeT) bordeT = setTimeout(() => {   // si tarda menos, no llega a salir
     bordeT = 0; if (!bordes.size || bordeEl) return;
-    bordeEl = document.createElement('div'); bordeEl.className = 'qborde'; bordeEl.setAttribute('aria-hidden', 'true'); bordeEl.innerHTML = '<i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i>'; $q('#qf').append(bordeEl);
-    const e = bordeEl; requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on')));
+    bordeEl = document.createElement('div'); bordeEl.className = 'qborde'; bordeEl.setAttribute('aria-hidden', 'true'); bordeEl.innerHTML = '<i></i>'.repeat(20); $q('#qf').append(bordeEl);
+    const e = bordeEl; bordeCamino(e); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on')));
   }, 250);
   if (!bordes.size) { clearTimeout(bordeT); bordeT = 0; const e = bordeEl; bordeEl = null; if (e) { e.classList.remove('on'); setTimeout(() => e.remove(), 520); } }
 }

@@ -17,19 +17,8 @@
 .qaro circle{transform:rotate(-90deg);transform-origin:center}
 .qaro circle,.qaro path{stroke-dasharray:1}
 @media (prefers-reduced-motion:no-preference){.qpop.show>*{animation:qpieza .34s var(--qs) both}.qpop.show>:nth-child(2){animation-delay:.03s}.qpop.show>:nth-child(3){animation-delay:.06s}.qpop.show>:nth-child(4){animation-delay:.09s}.qpop.show>:nth-child(n+5){animation-delay:.12s}}
-/* La luz da la vuelta por los cuatro lados; solo se mueven capas ya pintadas */
+/* La luz da la vuelta siguiendo el contorno redondeado (bordeCamino) */
 .qborde{position:absolute;inset:0;z-index:60;pointer-events:none;border-radius:inherit;overflow:hidden;overflow:clip;opacity:0;transition:opacity .5s}
-.q:not(.qd) .qborde{bottom:80px}
+.q:not(.qd) .qborde{bottom:80px;border-radius:38px 38px 48px 48px}
 .qborde.on{opacity:1}
-.qborde i{position:absolute;overflow:hidden;overflow:clip}
-.qborde i:nth-child(odd){left:0;right:0;height:26px}.qborde i:nth-child(even){top:0;bottom:0;width:26px}
-.qborde i:nth-child(1){top:0}.qborde i:nth-child(2){right:0}.qborde i:nth-child(3){bottom:0}.qborde i:nth-child(4){left:0}
-.qborde b{position:absolute;inset:0;will-change:transform;animation:3.2s linear infinite}
-.qborde i:nth-child(1) b{background:radial-gradient(50% 100% at 50% 0,rgba(255,190,92,.95),rgba(255,160,60,.35) 45%,transparent 75%);animation-name:qbx}
-.qborde i:nth-child(2) b{background:radial-gradient(100% 50% at 100% 50%,rgba(255,190,92,.95),rgba(255,160,60,.35) 45%,transparent 75%);animation-name:qby;animation-delay:-2.4s}
-.qborde i:nth-child(3) b{background:radial-gradient(50% 100% at 50% 100%,rgba(255,190,92,.95),rgba(255,160,60,.35) 45%,transparent 75%);animation-name:qbx2;animation-delay:-1.6s}
-.qborde i:nth-child(4) b{background:radial-gradient(100% 50% at 0 50%,rgba(255,190,92,.95),rgba(255,160,60,.35) 45%,transparent 75%);animation-name:qby2;animation-delay:-.8s}
-@keyframes qbx{0%{transform:translateX(-100%)}50%,100%{transform:translateX(100%)}}
-@keyframes qby{0%{transform:translateY(-100%)}50%,100%{transform:translateY(100%)}}
-@keyframes qbx2{0%{transform:translateX(100%)}50%,100%{transform:translateX(-100%)}}
-@keyframes qby2{0%{transform:translateY(100%)}50%,100%{transform:translateY(-100%)}}
+.qborde i{position:absolute;left:0;top:0;width:84px;height:46px;background:radial-gradient(closest-side,rgba(255,196,104,.95),rgba(255,168,70,.42) 42%,rgba(255,150,50,.1) 74%,transparent);will-change:transform}

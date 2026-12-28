@@ -1848,22 +1848,11 @@ html.light .q #qfaro .gemelo.luna .qluz{mix-blend-mode:screen}
 .qaro circle{transform:rotate(-90deg);transform-origin:center}
 .qaro circle,.qaro path{stroke-dasharray:1}
 @media (prefers-reduced-motion:no-preference){.qpop.show>*{animation:qpieza .34s var(--qs) both}.qpop.show>:nth-child(2){animation-delay:.03s}.qpop.show>:nth-child(3){animation-delay:.06s}.qpop.show>:nth-child(4){animation-delay:.09s}.qpop.show>:nth-child(n+5){animation-delay:.12s}}
-/* La luz da la vuelta por los cuatro lados; solo se mueven capas ya pintadas */
+/* La luz da la vuelta siguiendo el contorno redondeado (bordeCamino) */
 .qborde{position:absolute;inset:0;z-index:60;pointer-events:none;border-radius:inherit;overflow:hidden;overflow:clip;opacity:0;transition:opacity .5s}
-.q:not(.qd) .qborde{bottom:80px}
+.q:not(.qd) .qborde{bottom:80px;border-radius:38px 38px 48px 48px}
 .qborde.on{opacity:1}
-.qborde i{position:absolute;overflow:hidden;overflow:clip}
-.qborde i:nth-child(odd){left:0;right:0;height:26px}.qborde i:nth-child(even){top:0;bottom:0;width:26px}
-.qborde i:nth-child(1){top:0}.qborde i:nth-child(2){right:0}.qborde i:nth-child(3){bottom:0}.qborde i:nth-child(4){left:0}
-.qborde b{position:absolute;inset:0;will-change:transform;animation:3.2s linear infinite}
-.qborde i:nth-child(1) b{background:radial-gradient(50% 100% at 50% 0,rgba(255,190,92,.95),rgba(255,160,60,.35) 45%,transparent 75%);animation-name:qbx}
-.qborde i:nth-child(2) b{background:radial-gradient(100% 50% at 100% 50%,rgba(255,190,92,.95),rgba(255,160,60,.35) 45%,transparent 75%);animation-name:qby;animation-delay:-2.4s}
-.qborde i:nth-child(3) b{background:radial-gradient(50% 100% at 50% 100%,rgba(255,190,92,.95),rgba(255,160,60,.35) 45%,transparent 75%);animation-name:qbx2;animation-delay:-1.6s}
-.qborde i:nth-child(4) b{background:radial-gradient(100% 50% at 0 50%,rgba(255,190,92,.95),rgba(255,160,60,.35) 45%,transparent 75%);animation-name:qby2;animation-delay:-.8s}
-@keyframes qbx{0%{transform:translateX(-100%)}50%,100%{transform:translateX(100%)}}
-@keyframes qby{0%{transform:translateY(-100%)}50%,100%{transform:translateY(100%)}}
-@keyframes qbx2{0%{transform:translateX(100%)}50%,100%{transform:translateX(-100%)}}
-@keyframes qby2{0%{transform:translateY(100%)}50%,100%{transform:translateY(-100%)}}
+.qborde i{position:absolute;left:0;top:0;width:84px;height:46px;background:radial-gradient(closest-side,rgba(255,196,104,.95),rgba(255,168,70,.42) 42%,rgba(255,150,50,.1) 74%,transparent);will-change:transform}
 
 </style>
 </head>
@@ -8076,13 +8065,26 @@ function aroHecho(chk){
 }
 
 /* ---------- luz que recorre el borde mientras algo carga ---------- */
-const bordes = new Set(); let bordeEl = null, bordeT = 0;
+// Una estela de luces pequeñas sigue el contorno (offset-path), así que en las esquinas gira con la misma curva que la app
+const bordes = new Set(); let bordeEl = null, bordeT = 0, bordeA = [];
+function bordeCamino(e){
+  bordeA.forEach(a => a.cancel()); bordeA = []; const w = e.clientWidth, h = e.clientHeight; if (!w || !e.animate) return;
+  const c = getComputedStyle(e), r = parseFloat(c.borderTopLeftRadius) || 0, q = parseFloat(c.borderBottomLeftRadius) || 0, largo = 2 * (w + h) - (2 - Math.PI / 2) * 2 * (r + q), paso = 20;
+  const camino = `path("M ${r} 0 H ${w - r} A ${r} ${r} 0 0 1 ${w} ${r} V ${h - q} A ${q} ${q} 0 0 1 ${w - q} ${h} H ${q} A ${q} ${q} 0 0 1 0 ${h - q} V ${r} A ${r} ${r} 0 0 1 ${r} 0 Z")`;
+  const ms = Math.max(2600, Math.min(4200, largo * 1.35));
+  [...e.children].forEach((b, i, l) => {
+    const t = i / (l.length - 1); b.style.offsetPath = camino; b.style.opacity = (Math.sin(Math.PI * Math.pow(t, .8)) * .62 + .02).toFixed(3);
+    if (quieto()) { b.style.offsetDistance = i / l.length * 100 + '%'; b.style.opacity = .3; return; }
+    bordeA.push(b.animate([{ offsetDistance: '0%' }, { offsetDistance: '100%' }], { duration: ms, iterations: Infinity, delay: -ms * (1 - i * paso / largo) }));
+  });
+}
+window.addEventListener('resize', () => { if (bordeEl) bordeCamino(bordeEl); });
 function borde(k, on){
   if (on) bordes.add(k); else bordes.delete(k);
   if (bordes.size && !bordeEl && !bordeT) bordeT = setTimeout(() => {   // si tarda menos, no llega a salir
     bordeT = 0; if (!bordes.size || bordeEl) return;
-    bordeEl = document.createElement('div'); bordeEl.className = 'qborde'; bordeEl.setAttribute('aria-hidden', 'true'); bordeEl.innerHTML = '<i><b></b></i><i><b></b></i><i><b></b></i><i><b></b></i>'; $q('#qf').append(bordeEl);
-    const e = bordeEl; requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on')));
+    bordeEl = document.createElement('div'); bordeEl.className = 'qborde'; bordeEl.setAttribute('aria-hidden', 'true'); bordeEl.innerHTML = '<i></i>'.repeat(20); $q('#qf').append(bordeEl);
+    const e = bordeEl; bordeCamino(e); requestAnimationFrame(() => requestAnimationFrame(() => e.classList.add('on')));
   }, 250);
   if (!bordes.size) { clearTimeout(bordeT); bordeT = 0; const e = bordeEl; bordeEl = null; if (e) { e.classList.remove('on'); setTimeout(() => e.remove(), 520); } }
 }
@@ -8738,7 +8740,7 @@ function ajustes(){
     <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${nm('vib', vibOn() ? 'Encendidas' : 'Apagadas')}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
-  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 28-12 23:39</div>`;
+  </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · 28-12 23:51</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */
