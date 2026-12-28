@@ -92,24 +92,25 @@ function archVer(f, n){
 async function archGuarda(f, nombre, n, pon){
   const u = ofKind('uni')[0]; if (!u || !canWrite()) return false;
   if (f.size > ARCH_MAX) { toast('Pesa demasiado: el máximo son 100 MB', 'x'); return false; }
-  const k = 'a' + ++archN, x = { nombre, n, p: 0 }; archSube.set(k, x); refresh(); pon(archPor(0));
+  const k = 'a' + ++archN, x = { nombre, n, p: 0 }; archSube.set(k, x); borde(k, true); refresh(); pon(archPor(0), 0);
   try {
-    const id = await archSubir(f, nombre + '.pdf', p => { x.p = p; pon(archPor(p)); const t = $q(`[data-archp="${k}"]`); if (t) t.textContent = archPor(p); });
+    const id = await archSubir(f, nombre + '.pdf', p => { x.p = p; pon(archPor(p), p); const t = $q(`[data-archp="${k}"]`); if (t) t.textContent = archPor(p); });
     const e = mkEntry({ folder: u.id, t: 'link', title: nombre, subj: n, url: `https://drive.google.com/file/d/${id}/view`, src: `pdf:${id}:${f.size}` });
     if (!e) { archPide('borrar', { id }).catch(() => {}); return false; }
     f.arrayBuffer().then(b => archPon(id, b)).catch(() => {});
     vib([14, 60, 24]); toast('Guardado en ' + n, 'check'); return true;
   } catch (e) { toast(archMsg(e), 'x'); return false; }
-  finally { archSube.delete(k); refresh(); }
+  finally { archSube.delete(k); borde(k, false); refresh(); }
 }
 window.addEventListener('beforeunload', ev => { if (archSube.size) ev.preventDefault(); });
 function archAbre(id){
   const e = S.entries.get(id), a = archDe(e); if (!a) return; vib();
   archLector({ nombre: e.title || 'Documento', sub: e.subj, guardado: true, datos: async pon => {
     const c = await archLee(a.id); if (c && c.byteLength === a.bytes) return new Uint8Array(c);
-    pon('Descargando…');
+    pon('Descargando…'); borde('baja', true);
     try { const d = await archBajar(a, p => pon(`Descargando… ${Math.round(p * 100)} %`)); await archPon(a.id, d.slice().buffer); return d; }
     catch (x) { throw { aviso: archMsg(x) }; }
+    finally { borde('baja', false); }
   } });
 }
 function archMenu(id, btn){

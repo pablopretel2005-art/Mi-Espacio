@@ -1,0 +1,24 @@
+/* ================= TRANSICIONES (build/transiciones.js) ================= */
+.qnm{position:relative;display:inline-block;white-space:pre}
+.qnm.qmut{color:transparent!important}
+.qmu{position:absolute;left:0;top:0;width:100%;pointer-events:none}
+.qmu>span{position:absolute;top:0;height:100%;text-align:center;white-space:pre;display:flex;justify-content:center}
+.qmu>.qrod{overflow:hidden;overflow:clip;overflow-clip-margin:1px;-webkit-mask:linear-gradient(transparent,#000 18%,#000 82%,transparent);mask:linear-gradient(transparent,#000 18%,#000 82%,transparent)}
+.qrod>span{display:block}.qrod i{display:block;font-style:normal;height:100%;line-height:inherit}
+.qrod>span{height:100%}
+.qix{position:relative;display:grid;place-items:center;flex:none}
+.qix>.ni{grid-area:1/1}
+.qnav .qadd .bb{transition:transform .38s var(--qs)}
+.qnav .qadd:active .bb{transform:scale(1.1,.88)}
+.qtrag{overflow:hidden!important}
+.qd .qcr.qsal{z-index:46}
+.qchk{--aro:var(--qok)}
+.qchk .qaro{position:absolute;inset:0;width:26px;height:26px;fill:none;stroke:var(--aro);stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.qaro circle{transform:rotate(-90deg);transform-origin:center}
+.qaro circle,.qaro path{stroke-dasharray:1}
+@media (prefers-reduced-motion:no-preference){.qpop.show>*{animation:qpieza .34s var(--qs) both}.qpop.show>:nth-child(2){animation-delay:.03s}.qpop.show>:nth-child(3){animation-delay:.06s}.qpop.show>:nth-child(4){animation-delay:.09s}.qpop.show>:nth-child(n+5){animation-delay:.12s}}
+/* La luz da la vuelta siguiendo el contorno redondeado (bordeCamino) */
+.qborde{position:absolute;inset:0;z-index:60;pointer-events:none;border-radius:inherit;overflow:hidden;overflow:clip;opacity:0;transition:opacity .5s}
+.q:not(.qd) .qborde{bottom:80px;border-radius:38px 38px 48px 48px}
+.qborde.on{opacity:1}
+.qborde i{position:absolute;left:0;top:0;width:84px;height:46px;background:radial-gradient(closest-side,rgba(255,196,104,.95),rgba(255,168,70,.42) 42%,rgba(255,150,50,.1) 74%,transparent);will-change:transform}
