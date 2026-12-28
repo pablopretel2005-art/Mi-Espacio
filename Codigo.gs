@@ -551,6 +551,8 @@ function archivoTrozo_(req) {
 
 // Pide el permiso de Drive (la primera vez sale la ventana de autorización) y crea la carpeta.
 function conectarDrive() {
+  // Google deja conceder solo algunos permisos (casillas): si falta alguno, esto para aquí y vuelve a pedirlo.
+  ScriptApp.requireAllScopes(ScriptApp.AuthMode.FULL);
   const ui = SpreadsheetApp.getUi(), c = carpetaDrive_();
   if (c.mal) { ui.alert('No se ha podido conectar', 'Revisa que en Apps Script esté añadido el servicio «Drive API» y que appsscript.json sea el nuevo. (' + (c.mal.msg || c.mal.error) + ')', ui.ButtonSet.OK); return; }
   ui.alert('Google Drive conectado',

@@ -49,7 +49,7 @@ La app solo puede ver los archivos que sube ella, no el resto del Drive.
 2. A la izquierda, junto a **Servicios**, pulsa **+**, elige **Google Drive API** y pulsa **Añadir**.
 3. En la rueda de la izquierda (**Configuración del proyecto**) marca **Mostrar el archivo de manifiesto «appsscript.json» en el editor**.
 4. Vuelve al editor. En `Código.gs` borra todo y pega el `Codigo.gs` nuevo. En `appsscript.json` borra todo y pega el de aquí. Guarda los dos.
-5. Recarga la hoja y pulsa **Mi espacio → 5. Conectar Google Drive**. Google pedirá permiso: acéptalo, y pulsa el botón otra vez si no sale el aviso de que está conectado.
+5. Recarga la hoja y pulsa **Mi espacio → 5. Conectar Google Drive**. Google pedirá permiso: marca **todas** las casillas, también la de Google Drive, y acepta. Luego pulsa el botón otra vez si no sale el aviso de que está conectado.
 6. Solo cuando salga ese aviso: en Apps Script, **Implementar → Gestionar implementaciones → lápiz → Versión: Nueva versión → Implementar**.
 
 Los PDF van a la carpeta «Mi espacio» de tu Drive. Puedes moverla o cambiarle el nombre.
