@@ -1,13 +1,14 @@
 # Construye nuevo/index.html: el index.html de siempre (el motor) + la capa nueva (build/v3.css y build/v3.js)
 import re, sys
 src = open('index.html').read()
-css = (open('build/v3.css').read() + open('build/formularios.css').read() + open('build/faro.css').read()).replace('IMGROOT', '..')
+css = (open('build/v3.css').read() + open('build/formularios.css').read() + open('build/faro.css').read() + open('build/transiciones.css').read()).replace('IMGROOT', '..')
 import datetime
 js = open('build/v3.js').read().replace('/* FORMULARIOS */', open('build/formularios.js').read()).replace('IMGROOT', '..').replace('VERSIONTAG', datetime.datetime.utcnow().strftime('%d-%m %H:%M'))
 # el lector de PDF se carga aparte, solo al usarlo; la marca cambia con cada versión para que no se quede una copia vieja
 import hashlib
 lv = hashlib.sha1(open('lector/lector.js', 'rb').read() + open('lector/lector.css', 'rb').read()).hexdigest()[:8]
-assert all(x in js for x in ('/*ARCHIVOS*/', '/*LAMPARA*/', '/*FARO*/'))
+assert all(x in js for x in ('/*ARCHIVOS*/', '/*LAMPARA*/', '/*FARO*/', '/*TRANSICIONES*/'))
+js = js.replace('/*TRANSICIONES*/', open('build/transiciones.js').read())
 js = js.replace('/*LAMPARA*/', open('build/lampara.js').read())
 js = js.replace('/*FARO*/', open('build/faro.js').read())
 js = js.replace('/*ARCHIVOS*/', open('build/archivos.js').read().replace('IMGROOT', '..').replace('LECTORV', lv))

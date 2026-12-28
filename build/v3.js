@@ -297,6 +297,7 @@ let viaje = null;
 const dibujo = b => b && (b.querySelector('.qrul') || b.querySelector('img'));
 function piezas(el){   // los bloques que se ven; los que ocupan casi toda la pantalla se abren en los suyos
   const alto = window.innerHeight, l = [], mira = (x, n) => {
+    if (x.__sola) return;
     const r = x.getBoundingClientRect(); if (!r.width || !r.height || r.bottom < 0 || r.top > alto) return;
     if (n < 4 && x.children.length > 1 && r.height > alto * .45 && !x.matches('.qcard,.qgp,.qinv,button')) { for (const y of x.children) mira(y, n + 1); return; }
     if (n < 4 && x.children.length === 1 && !x.matches('.qcard,.qgp,.qinv,.w,button')) { mira(x.children[0], n + 1); return; }
@@ -321,27 +322,32 @@ function apaga(old, o){   // de lejos a cerca: lo último en irse es lo que has 
   const d = l.map(p => lejos(p.r, o)), max = Math.max(1, ...d);
   l.forEach(({ x }, i) => x.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'scale(.97)' }], { duration: 80, delay: o ? (1 - d[i] / max) * 50 : 0, fill: 'both' }));
 }
-function viaja(a, ra, b){   // a: dibujo de salida, ra: dónde estaba, b: dibujo de llegada
+function viaja(a, ra, b, vuelta){   // a: dibujo de salida, ra: dónde estaba, b: dibujo de llegada
   if (!a || !b || !ra || !ra.width || a.matches('.qrul') !== b.matches('.qrul') || (a.src || '') !== (b.src || '')) return false;
   const r = b.getBoundingClientRect(), c = $q('#qf'), m = c.getBoundingClientRect(); if (!r.width || r.bottom < 0 || r.top > window.innerHeight) return false;
   const v = document.createElement('div'), y = b.cloneNode(true); v.className = 'qviaja'; v.setAttribute('aria-hidden', 'true');
   v.style.cssText = `left:${r.left - m.left - c.clientLeft}px;top:${r.top - m.top - c.clientTop}px;width:${r.width}px;height:${r.height}px`; y.style.cssText += `;width:${r.width}px;height:${r.height}px;position:static;margin:0`; if (b.matches('.qrul')) { y.style.position = 'relative'; y.style.setProperty('--s', r.width + 'px'); }
-  v.append(y); c.append(v);
+  const g = document.createElement('div'); g.append(y); v.append(g); c.append(v);
   const dx = ra.left + ra.width / 2 - r.left - r.width / 2, dy = ra.top + ra.height / 2 - r.top - r.height / 2, s = Math.min(ra.width / r.width, ra.height / r.height), ms = 500;
-  v.animate([{ transform: `translate(${dx.toFixed(1)}px,${dy.toFixed(1)}px) scale(${s.toFixed(3)})` }, { transform: 'none' }], { duration: ms, easing: MUELLE, fill: 'both' });
+  // va en arco: sube antes de cruzar, y al volver recorre la misma curva al revés
+  const lento = 'cubic-bezier(.5,.02,.2,1)', t = easing => ({ duration: ms, easing, fill: 'both' });
+  v.animate([{ transform: `translateX(${dx.toFixed(1)}px)` }, { transform: 'none' }], t(vuelta ? MUELLE : lento));
+  g.animate([{ transform: `translateY(${dy.toFixed(1)}px)` }, { transform: 'none' }], t(vuelta ? lento : MUELLE));
+  y.animate([{ transform: `scale(${s.toFixed(3)})` }, { transform: 'scale(1)' }], t(MUELLE));
   b.animate([{ visibility: 'hidden' }, { visibility: 'hidden' }], { duration: ms }); if (view.contains(a)) a.style.visibility = 'hidden';
   setTimeout(() => v.remove(), ms); return true;
 }
 const cabeza = el => el.querySelector('.qdh h1 img,.qhead .qic,.qsh img');
 function entra(el, old, o){
   const w = viaje; viaje = null; view.append(el);
+  if (el.__c.v === 'buscar') lupa(el.querySelector('.qsearch'), true); else if (old && old.__c && old.__c.v === 'buscar' && !o) lupa(old.querySelector('.qsearch'), false);
   if (w && Date.now() - w.t < 700) { const b = w.n.matches('.qrul') ? el.querySelector('.qrul') : cabeza(el); if (viaja(w.n, w.r, b) && w.n.matches('.qrul')) el.classList.remove('enc'); }   // la ruleta ya viene encendida
   enciende(el, o); if (old) apaga(old, o);
 }
 function sale(el, old, sel, st){
   view.append(el); el.scrollTop = st || 0; viaje = null;
   const t = el.querySelector(sel), r = t && t.getBoundingClientRect(), o = r && r.width && r.bottom > 0 && r.top < window.innerHeight ? r : null;
-  if (o) { const b = dibujo(t), a = b && (b.matches('.qrul') ? old.querySelector('.qrul') : cabeza(old)); if (a && viaja(a, a.getBoundingClientRect(), b)) el.classList.remove('enc'); }
+  if (o) { const b = dibujo(t), a = b && (b.matches('.qrul') ? old.querySelector('.qrul') : cabeza(old)); if (a && viaja(a, a.getBoundingClientRect(), b, true)) el.classList.remove('enc'); }
   enciende(el, o); apaga(old, o);
 }
 /* ---------- las listas se recolocan solas: lo que entra aparece, lo que se va se apaga y el resto se desliza ---------- */
@@ -384,7 +390,9 @@ const marcada = c => { const e = c && c.querySelector(MARCA); return e ? { e, r:
 function resbala(c, a){
   if (!a || !a.r.width || quieto()) return; const e = c.querySelector(MARCA); if (!e || e === a.e || !e.animate) return;
   const r = e.getBoundingClientRect(); if (!r.width) return;
-  try { e.animate([{ transform: `translate(${a.r.left - r.left}px,${a.r.top - r.top}px) scale(${a.r.width / r.width},${a.r.height / r.height})` }, { transform: 'none' }], { duration: 440, easing: MUELLE, pseudoElement: '::before' }); } catch (e) {}
+  const dx = a.r.left - r.left, dy = a.r.top - r.top, sx = a.r.width / r.width, sy = a.r.height / r.height, k = Math.min(.22, Math.hypot(dx, dy) / 900 + .06), h = Math.abs(dx) > Math.abs(dy);
+  const mx = (1 + sx) / 2 * (h ? 1 + k : 1 - k / 3), my = (1 + sy) / 2 * (h ? 1 - k / 2 : 1 + k);   // a mitad de camino se estira hacia donde va
+  try { e.animate([{ transform: `translate(${dx}px,${dy}px) scale(${sx},${sy})` }, { transform: `translate(${dx / 2 + r.width * ((1 + sx) / 2 - mx) / 2}px,${dy / 2 + r.height * ((1 + sy) / 2 - my) / 2}px) scale(${mx},${my})` }, { transform: 'none' }], { duration: 440, easing: MUELLE, pseudoElement: '::before' }); } catch (e) {}
 }
 // se mide todo junto justo antes de pintar, para no obligar a colocar la página dos veces
 const resbalaLuego = (c, e) => { if (e && !e.classList.contains('on')) requestAnimationFrame(() => { if (e.isConnected) resbala(c, { e, r: e.getBoundingClientRect() }); }); };
@@ -403,9 +411,9 @@ function pantalla(c, html = screen(c)){
 // deslizadas hacia un lado y las animaciones a medias siguen como estaban. Con `el.__h = ''` se rehace entera.
 const llave = n => { if (n.nodeType !== 1) return ''; let k = ''; for (const a of n.attributes) if (a.name.startsWith('data-')) k += a.name + '=' + a.value + ';'; return k && n.nodeName + k; };
 function actualiza(el, h, antes){
-  if (el.__h === h) return false;
-  if (el.__h) { const t = document.createElement('template'); t.innerHTML = h; if (antes) antes(t.content); iguala(el, t.content); } else el.innerHTML = h;
-  el.__h = h; return true;
+  if (el.__h === h) return false; let f = null;
+  if (el.__h) { const t = document.createElement('template'); t.innerHTML = h; if (antes) antes(t.content); quitaMudas(el); f = fotoCambios(el, t.content); iguala(el, t.content); } else el.innerHTML = h;
+  el.__h = h; if (f) animaCambios(el, f); return true;
 }
 function iguala(a, b){   // deja los hijos de a como los de b
   const nuevas = new Set(), viejas = new Map(); let c = a.firstChild;
@@ -434,6 +442,7 @@ function draw(how){
   // si la carpeta o la sección en la que estabas ya no existe, sube a la de encima
   if (S.ready || S.mode === 'local') while (stack.length > 1 && ((cur().sub && !S.entries.has(cur().sub)) || (cur().id && !S.home.items[cur().id]))) stack.pop();
   if ((S.ready || S.mode === 'local') && cur().id && !S.home.items[cur().id]) stack = [{ v: 'inicio' }];
+  borde('carga', !S.ready && S.mode !== 'local');
   const c = cur();
   if (!oldOn) S.folder = folderOf(c);
   const html = screen(c);
@@ -454,9 +463,10 @@ function draw(how){
   drawNav(); drawSide();
 }
 let drawQ = false;
-const refresh = () => { if (drawQ) return; drawQ = true; requestAnimationFrame(() => { drawQ = false; if (S.ready || S.mode === 'local') draw('stay'); }); };
+const refresh = () => { if (drawQ) return; const q = hechoT - Date.now(); if (q > 0) { drawQ = true; setTimeout(() => { drawQ = false; refresh(); }, q); return; } drawQ = true; requestAnimationFrame(() => { drawQ = false; if (S.ready || S.mode === 'local') draw('stay'); }); };
 
 /*FARO*/
+/*TRANSICIONES*/
 function drawNav(){
   if (isDesk()) { nav.innerHTML = ''; nav.__h = ''; return; }
   nav.classList.toggle('qup', crearOn);
@@ -475,7 +485,7 @@ function pintaLado(){
   const h = `<div class="me"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""><div><b>Mi espacio</b><span>Pablo</span></div>${lampBtn('')}<button type="button" class="crear qp ${crearOn ? 'open' : ''}" data-act="crear" aria-label="Crear" title="Crear">${ic('plus')}</button></div>
     <button type="button" class="qsearch" data-tab="buscar">${ic('search')}<span>Buscar</span></button>
     <button type="button" class="it ${on('inicio')}" data-tab="inicio"><img src="${im(dark() ? 'iconos/casa-oscuro' : 'iconos/casa')}" alt="">Inicio</button>
-    <button type="button" class="it ${on('hoy')}" data-tab="hoy"><img src="${im('iconos/calendario')}" alt="">Hoy<span class="qcnt">${pend().filter(e => remDay(e) <= hoyS()).length || ''}</span></button>
+    <button type="button" class="it ${on('hoy')}" data-tab="hoy"><img src="${im('iconos/calendario')}" alt="">Hoy<span class="qcnt">${nm('hoy', pend().filter(e => remDay(e) <= hoyS()).length || '')}</span></button>
     <div class="cap">Secciones</div><div class="qhint">Mantén pulsado y arrastra para ordenar</div>
     ${topItems().filter(it => it.kind !== 'cal').map(it => `<button type="button" class="it ${on('sec', it.id)}" data-open="${esc(it.id)}" data-sort="${esc(it.id)}"><img src="${secImg(it)}" alt="">${esc(it.name)}<span class="qcnt">${countOf(it) || ''}</span></button>`).join('')}
     <div style="flex:1;min-height:12px"></div>
@@ -508,7 +518,7 @@ function inicio(){
   const now = new Date(), fecha = cap(now.toLocaleDateString('es-ES', { weekday: 'long', day: 'numeric', month: 'long' }));
   const cf = wzConf();
   let h = isDesk()
-    ? `<div class="qhead" style="padding-top:6px"><div><div class="qdd" style="font-size:19px">${fecha}</div></div><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${ic(wzEdit ? 'check' : 'grid')}${wzEdit ? 'Listo' : 'Ordenar widgets'}</button></div>`
+    ? `<div class="qhead" style="padding-top:6px"><div><div class="qdd" style="font-size:19px">${fecha}</div></div><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${icx('wz', wzEdit ? 'check' : 'grid')}${nm('wz', wzEdit ? 'Listo' : 'Ordenar widgets')}</button></div>`
     : `<div class="qhead"><div><div class="qdd">${fecha}</div><h1>Mi espacio</h1></div>${lampBtn('qlbm')}<button type="button" class="qpp qp" data-tab="ajustes" aria-label="Ajustes"><img src="${im(dark() ? 'logo-pp-oscuro' : 'logo-pp-claro')}" alt=""></button></div>`;
   if (S.banner) h += '';
   if (wzEdit && cf.on.includes('semana')) h += `<div style="margin-bottom:26px">${calElige()}</div>`;
@@ -520,7 +530,7 @@ function inicio(){
     h += `<div class="qcard" style="margin-top:16px"><div class="qlbl"><span>Widgets que no están en el Inicio</span></div><div class="qrows">${cf.off.length ? cf.off.map(k => `<button type="button" class="qrow qp" data-wshow="${k}"><span class="qg qt15">${esc(WZ_ALL[k])}</span><span class="qchip on" style="height:32px">${ic('plus')}Añadir</span></button>`).join('') : '<div class="qs13" style="padding:4px 8px 8px">Están todos puestos.</div>'}</div></div>`;
     h += `<div class="qcard" style="margin-top:12px"><div class="qlbl"><span>Secciones como cuadrado suelto</span></div><div class="qrows">${secs.map(it => `<button type="button" class="qrow qp" data-wshow="sec:${esc(it.id)}"><img src="${secImg(it)}" alt="" style="width:30px;height:30px;object-fit:contain"><span class="qg qt15">${esc(it.name)}</span><span class="qchip on" style="height:32px">${ic('plus')}Añadir</span></button>`).join('') || '<div class="qs13" style="padding:4px 8px 8px">Ya están todas.</div>'}</div><div class="qs13" style="padding:10px 8px 2px">Para agrupar secciones en una carpeta, mantén pulsado un cuadrado.</div></div>`;
   }
-  if (!isDesk()) h += `<div class="qcenter"><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${ic(wzEdit ? 'check' : 'grid')}${wzEdit ? 'Listo' : 'Ordenar el Inicio'}</button></div>`;
+  if (!isDesk()) h += `<div class="qcenter"><button type="button" class="qbtn ${wzEdit ? '' : 'alt'} qp" data-act="wzedit">${icx('wz', wzEdit ? 'check' : 'grid')}${nm('wz', wzEdit ? 'Listo' : 'Ordenar el Inicio')}</button></div>`;
   return h;
 }
 const COL8 = ['#7fd1ae', '#8fb8ef', '#f3a98c', '#b9a7f0', '#ecd38b', '#f0a6c8', '#9ad0e6', '#c7c7cc'];
@@ -605,7 +615,7 @@ function widget(k){
     const exs = ((examenes() || {}).list || []).map((ev, i) => ({ ev, i })), exOn = s => exs.filter(x => evDay0(x.ev) <= s && s <= evDay1(x.ev)), exl = exOn(sel);
     const n = rs.filter(e => !e.done && remDay(e) <= hoy).length;
     let d = ''; for (let i = 0; i < 7; i++) { const x = new Date(mon); x.setDate(mon.getDate() + i); const s = ymd(x), has = rs.some(e => !e.done && remDay(e) === s) || exOn(s).length; d += `<button type="button" data-wday="${s}" class="${s === sel ? 'on' : ''}"><span>${DIAS[x.getDay()]}</span><span class="n">${x.getDate()}${has && s !== sel ? '<i class="qdt"></i>' : ''}</span></button>`; }
-    return `<div class="qinv"><button type="button" class="qp" data-act="hoy" style="display:flex;width:100%;justify-content:space-between;font-size:14px;color:var(--qinvs);margin-bottom:12px"><span>${cap(MESES[now.getMonth()])}</span><span>${n} ${n === 1 ? 'recordatorio' : 'recordatorios'} hoy</span></button><div class="qdays">${d}</div><div class="qdl">${exl.map(x => `<div data-ex="${x.i}"><i></i><span class="qg qell">${esc(x.ev.t || 'Examen')}</span><span style="color:var(--qinvs)">${exTipo(x.ev)}</span></div>`).join('')}${on.length || exl.length ? on.map(e => `<div data-more="${esc(e.id)}" style="${e.done ? 'opacity:.45;text-decoration:line-through' : ''}"><i></i><span class="qg qell">${esc(e.title || firstLine(e.body))}</span><span style="color:var(--qinvs)">${esc(e.hs || '')}</span></div>`).join('') : `<div style="color:var(--qinvs)">Nada para ${sel === hoy ? 'hoy' : 'ese día'}</div>`}</div></div>`;
+    return `<div class="qinv"><button type="button" class="qp" data-act="hoy" style="display:flex;width:100%;justify-content:space-between;font-size:14px;color:var(--qinvs);margin-bottom:12px"><span>${cap(MESES[now.getMonth()])}</span>${nm('semana', `${n} ${n === 1 ? 'recordatorio' : 'recordatorios'} hoy`)}</button><div class="qdays">${d}</div><div class="qdl">${exl.map(x => `<div data-ex="${x.i}"><i></i><span class="qg qell">${esc(x.ev.t || 'Examen')}</span><span style="color:var(--qinvs)">${exTipo(x.ev)}</span></div>`).join('')}${on.length || exl.length ? on.map(e => `<div data-more="${esc(e.id)}" style="${e.done ? 'opacity:.45;text-decoration:line-through' : ''}"><i></i><span class="qg qell">${esc(e.title || firstLine(e.body))}</span><span style="color:var(--qinvs)">${esc(e.hs || '')}</span></div>`).join('') : `<div style="color:var(--qinvs)">Nada para ${sel === hoy ? 'hoy' : 'ese día'}</div>`}</div></div>`;
   }
   if (k === 'faro') return faroWidget();
   if (k === 'cuatri') {
@@ -628,27 +638,27 @@ function widget(k){
   if (k === 'recordatorios') {
     const l = rems().filter(e => remDay(e) <= hoy && (!e.done || ymd(new Date(e.done)) === hoy)).sort((a, b) => (a.done ? 1 : 0) - (b.done ? 1 : 0) || (a.hs || '99').localeCompare(b.hs || '99')).slice(0, 4);
     const lst = ofKind('list')[0];
-    return `<div class="qcard"><button type="button" class="qlbl qp" ${lst ? `data-open="${esc(lst.id)}"` : ''}><span class="qwt"><img src="${im('iconos/campana')}" alt="">Recordatorios</span><span>${l.filter(e => !e.done).length} pendientes</span></button><div class="qrows">${l.length ? l.map(e => remRow(e)).join('') : `<div class="qrow"><span class="qchk"><img src="${im('estados/hecho')}" alt="" style="transform:none"></span><span class="qg qt15">Todo hecho por hoy</span></div>`}${lst ? `<button type="button" class="qrow qp" data-act="apuntar" style="background:transparent;color:var(--qsub)!important;font-size:14px">${ic('plus')}Apuntar algo</button>` : ''}</div></div>`;
+    return `<div class="qcard"><button type="button" class="qlbl qp" ${lst ? `data-open="${esc(lst.id)}"` : ''}><span class="qwt"><img src="${im('iconos/campana')}" alt="">Recordatorios</span>${nm('pend', l.filter(e => !e.done).length + ' pendientes')}</button><div class="qrows">${l.length ? l.map(e => remRow(e)).join('') : `<div class="qrow"><span class="qchk"><img src="${im('estados/hecho')}" alt="" style="transform:none"></span><span class="qg qt15">Todo hecho por hoy</span></div>`}${lst ? `<button type="button" class="qrow qp" data-act="apuntar" style="background:transparent;color:var(--qsub)!important;font-size:14px">${ic('plus')}Apuntar algo</button>` : ''}</div></div>`;
   }
   if (k === 'gastos') {
     const it = ofKind('money')[0]; if (!it) return '';
     const st = monthStats(it.id, hoy.slice(0, 7)), b = it.budget || 0, cs = [...st.cats.entries()].sort((x, y) => y[1] - x[1]);
-    return `<button type="button" class="qcard qp" data-open="${esc(it.id)}" style="width:100%;text-align:left;display:block"><div style="display:flex;align-items:center;gap:12px"><img src="${im('iconos/cartera')}" alt="" style="width:46px;height:46px;object-fit:contain"><div><div class="qs13" style="margin:0">Gastos de ${MESES[now.getMonth()]}</div><div style="font-size:26px;font-weight:500;letter-spacing:-1px">${money(st.spent)}${b ? ` <span style="font-size:14px;color:var(--qsub);letter-spacing:0">de ${money(b)}</span>` : ''}</div></div></div>
+    return `<button type="button" class="qcard qp" data-open="${esc(it.id)}" style="width:100%;text-align:left;display:block"><div style="display:flex;align-items:center;gap:12px"><img src="${im('iconos/cartera')}" alt="" style="width:46px;height:46px;object-fit:contain"><div><div class="qs13" style="margin:0">Gastos de ${MESES[now.getMonth()]}</div><div style="font-size:26px;font-weight:500;letter-spacing:-1px">${nm('gastado', money(st.spent))}${b ? ` <span style="font-size:14px;color:var(--qsub);letter-spacing:0">de ${money(b)}</span>` : ''}</div></div></div>
     <div class="qbar" style="margin-top:14px">${cs.slice(0, 8).map(([c, v], i) => `<i style="width:${(v / Math.max(b, st.spent, 1) * 100).toFixed(1)}%;background:${COL8[i]}"></i>`).join('')}</div><div style="display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:10px;font-size:12px;color:var(--qsub)">${cs.slice(0, 4).map(([c], i) => `<span><span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${COL8[i]};margin-right:5px"></span>${esc(catName(c))}</span>`).join('')}</div></button>`;
   }
   if (k === 'bandeja') {
     const has = !!S.home.items.bandeja, n = has ? ents('bandeja').filter(e => !e.t).length : 0;
-    return `<div class="qinv" style="height:100%;display:flex;flex-direction:column;gap:8px;padding:16px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:30px;font-weight:500;letter-spacing:-1px;line-height:1.1">${n}</div><div style="font-size:13px;color:var(--qinvs)">en la Bandeja</div></div><img src="${im('iconos/bandeja')}" alt="" style="width:48px;height:48px;object-fit:contain"></div><button type="button" class="qp" ${has ? 'data-open="bandeja"' : 'data-act="apuntar"'} style="margin-top:auto;height:36px;border-radius:99px;background:var(--qinvt);color:var(--qinv)!important;font-size:13.5px;font-weight:500">${n ? 'Ordenar' : 'Apuntar'}</button></div>`;
+    return `<div class="qinv" style="height:100%;display:flex;flex-direction:column;gap:8px;padding:16px"><div style="display:flex;justify-content:space-between;align-items:flex-start"><div><div style="font-size:30px;font-weight:500;letter-spacing:-1px;line-height:1.1">${nm('bandeja', n)}</div><div style="font-size:13px;color:var(--qinvs)">en la Bandeja</div></div><img src="${im('iconos/bandeja')}" alt="" style="width:48px;height:48px;object-fit:contain"></div><button type="button" class="qp" ${has ? 'data-open="bandeja"' : 'data-act="apuntar"'} style="margin-top:auto;height:36px;border-radius:99px;background:var(--qinvt);color:var(--qinv)!important;font-size:13.5px;font-weight:500">${n ? 'Ordenar' : 'Apuntar'}</button></div>`;
   }
   if (k === 'racha') {
     const hs = ofKind('habits').flatMap(it => sortedSnips(it.id)).filter(e => !e.t), key = dkey(now); if (!hs.length) return '';
     const done = hs.filter(e => habitSet(e).has(key)).length;
-    return `<div class="qcard"><button type="button" class="qlbl qp" data-open="${esc(hs[0].folder)}"><span class="qwt"><img src="${im('estados/brote-' + Math.min(5, 1 + Math.round(done / hs.length * 4)))}" alt="">Hábitos de hoy</span><span>${done} de ${hs.length}</span></button><div class="qrows">${hs.slice(0, 5).map(e => `<button type="button" class="qrow qp ${habitSet(e).has(key) ? 'qdn' : ''}" data-hab="${esc(e.id)}:${key}"><span class="qchk" style="--c:var(--qok)"><span class="qo"></span><img src="${im('estados/hecho')}" alt=""></span><span class="qg qt15 qtt">${esc(e.title)}</span></button>`).join('')}</div></div>`;
+    return `<div class="qcard"><button type="button" class="qlbl qp" data-open="${esc(hs[0].folder)}"><span class="qwt"><img src="${im('estados/brote-' + Math.min(5, 1 + Math.round(done / hs.length * 4)))}" alt="">Hábitos de hoy</span>${nm('racha', `${done} de ${hs.length}`)}</button><div class="qrows">${hs.slice(0, 5).map(e => `<button type="button" class="qrow qp ${habitSet(e).has(key) ? 'qdn' : ''}" data-hab="${esc(e.id)}:${key}"><span class="qchk" style="--c:var(--qok)"><span class="qo"></span><img src="${im('estados/hecho')}" alt=""></span><span class="qg qt15 qtt">${esc(e.title)}</span></button>`).join('')}</div></div>`;
   }
   if (k === 'textos') {
     const it = ofKind('copy')[0]; if (!it) return '';
     const l = ents(it.id).sort((a, b) => (a.pos || 0) - (b.pos || 0)).slice(0, 8);
-    return `<div class="qcard"><button type="button" class="qlbl qp" data-open="${esc(it.id)}"><span class="qwt"><img src="${im('iconos/bocadillo')}" alt="">${esc(it.name)}</span><span>Toca para copiar</span></button><div style="display:flex;flex-wrap:wrap;gap:6px">${l.map(e => `<button type="button" class="qchip qp" data-copy="${esc(e.id)}" style="background:var(--qrow)">${esc((e.title || firstLine(e.body) || '').slice(0, 28))}${ic('copy')}</button>`).join('')}</div></div>`;
+    return `<div class="qcard"><button type="button" class="qlbl qp" data-open="${esc(it.id)}"><span class="qwt"><img src="${im('iconos/bocadillo')}" alt="">${esc(it.name)}</span><span>Toca para copiar</span></button><div style="display:flex;flex-wrap:wrap;gap:6px">${l.map(e => `<button type="button" class="qchip qp" data-copy="${esc(e.id)}" style="background:var(--qrow)">${esc((e.title || firstLine(e.body) || '').slice(0, 28))}${icx('c' + e.id, 'copy')}</button>`).join('')}</div></div>`;
   }
   if (k === 'clases') {
     if (!ofKind('uni').length) return '';
@@ -664,7 +674,7 @@ function square(it){
     return `<button type="button" class="qsq qp" draggable="false" data-grp="${esc(it.id)}" data-sq="${esc(it.id)}"><span class="qsqg">${ch.slice(0, 4).map(c => `<img src="${secImg(c)}" alt="">`).join('')}</span><span class="qsqn">${esc(it.name)}</span><span class="qsqs">${ch.length} ${ch.length === 1 ? 'sección' : 'secciones'}</span></button>`;
   }
   const n = countOf(it);
-  return `<button type="button" class="qsq qp" data-open="${esc(it.id)}" data-sq="${esc(it.id)}"><img class="qsqi" src="${secImg(it)}" alt="">${n ? `<span class="qsqb">${n}</span>` : ''}<span class="qsqn">${esc(it.name)}</span><span class="qsqs">${esc(it.desc || ({ notes: 'Notas', list: 'Lista', money: 'Finanzas', habits: 'Hábitos', copy: 'Textos', uni: 'Universidad', media: 'Por ver', split: 'Compartidos', dir: 'Sitios', link: 'Enlace', cal: 'Calendario' })[it.kind] || '')}</span></button>`;
+  return `<button type="button" class="qsq qp" data-open="${esc(it.id)}" data-sq="${esc(it.id)}"><img class="qsqi" src="${secImg(it)}" alt="">${n ? `<span class="qsqb">${nm('sq' + it.id, n)}</span>` : ''}<span class="qsqn">${esc(it.name)}</span><span class="qsqs">${esc(it.desc || ({ notes: 'Notas', list: 'Lista', money: 'Finanzas', habits: 'Hábitos', copy: 'Textos', uni: 'Universidad', media: 'Por ver', split: 'Compartidos', dir: 'Sitios', link: 'Enlace', cal: 'Calendario' })[it.kind] || '')}</span></button>`;
 }
 function remRow(e, ord){
   const hoy = hoyS(), late = !e.done && remDay(e) < hoy;
@@ -755,7 +765,7 @@ function finanzas(it){
   const prev = esMes ? spentUntil(it.id, pym, dNow) : past ? spentUntil(it.id, pym, 31) : 0, dif = st.spent - prev;
   const cmp = prev > 0 ? `<div class="qs13" style="margin-top:6px">${dif ? `${money(Math.abs(dif))} ${dif > 0 ? 'más' : 'menos'}` : 'Lo mismo'} que en ${MESES[+pym.slice(5) - 1]}${esMes ? ' a estas alturas' : ''}</div>` : '';
   const left = b - st.spent - st.soon, dLeft = N - dNow + 1;
-  const pres = b ? `<button type="button" class="qpres qp" data-act="budget" aria-label="Presupuesto de ${esc(money(b))}. Toca para cambiarlo"><span class="qbar"><i style="width:${Math.min(100, st.spent / b * 100)}%;background:${left < 0 ? 'var(--qdanger)' : 'var(--qtext)'}"></i>${st.soon ? `<i style="width:${Math.max(0, Math.min(100 - st.spent / b * 100, st.soon / b * 100))}%;background:var(--qfaint)"></i>` : ''}</span><span class="qs13" style="display:flex;justify-content:space-between;gap:10px;margin-top:8px"><span>${left >= 0 ? 'Te quedan ' + money(left) : 'Te pasas ' + money(-left)}</span><span>${esMes && left > 0 ? `unos ${money(Math.floor(left / dLeft))} al día` : ''}</span></span>${st.soon ? `<span class="qs13" style="display:block">Cuenta ${money(st.soon)} que aún no se han cobrado</span>` : ''}</button>` : `<button type="button" class="qpc qp" data-act="budget" style="margin-top:14px">${ic('plus')}Poner un presupuesto</button>`;
+  const pres = b ? `<button type="button" class="qpres qp" data-act="budget" aria-label="Presupuesto de ${esc(money(b))}. Toca para cambiarlo"><span class="qbar"><i style="width:${Math.min(100, st.spent / b * 100)}%;background:${left < 0 ? 'var(--qdanger)' : 'var(--qtext)'}"></i>${st.soon ? `<i style="width:${Math.max(0, Math.min(100 - st.spent / b * 100, st.soon / b * 100))}%;background:var(--qfaint)"></i>` : ''}</span><span class="qs13" style="display:flex;justify-content:space-between;gap:10px;margin-top:8px">${nm('quedan', left >= 0 ? 'Te quedan ' + money(left) : 'Te pasas ' + money(-left))}<span>${esMes && left > 0 ? `unos ${money(Math.floor(left / dLeft))} al día` : ''}</span></span>${st.soon ? `<span class="qs13" style="display:block">Cuenta ${money(st.soon)} que aún no se han cobrado</span>` : ''}</button>` : `<button type="button" class="qpc qp" data-act="budget" style="margin-top:14px">${ic('plus')}Poner un presupuesto</button>`;
   // cifras: con ingresos, el balance; sin ellos, la previsión (un gasto grande puntual no se extrapola)
   const media = money(Math.round(st.spent / (esMes ? dNow : N))), base = st.maxVar > st.variable * .35 ? st.variable - st.maxVar : st.variable;
   const prevision = esMes && dNow >= 5 && st.nVar >= 5 && N > dNow ? st.spent + st.soon + Math.round(base / dNow * (N - dNow)) : 0;
@@ -763,14 +773,14 @@ function finanzas(it){
   const fijos = ents(it.id).filter(e => e.rep).sort((a, b) => +a.day.slice(8) - +b.day.slice(8) || a.created - b.created), totF = fijos.reduce((s, e) => s + (e.inc ? 0 : e.amt), 0);
   const mov = (e, sub) => `<div class="qrow qduo"><button type="button" class="qp qmain1" data-mov="${esc(e.id)}"><span class="qg"><span class="qt15 qell" style="display:block">${esc(e.title || catInfo(e.cat, e.inc).n)}</span><span class="qs13 qell" style="display:block">${sub}</span></span><span class="qt15">${e.inc ? '+' : '−'}${money(e.amt)}</span></button>${dots(e.id)}</div>`;
   return `<div class="qchips" style="margin-bottom:12px">${months.map(k => `<button type="button" class="qchip qp ${k === ym ? 'on' : ''}" data-ym="${k}">${cap(MESES[+k.slice(5) - 1])}${k.slice(0, 4) !== hoy.slice(0, 4) ? ' ' + k.slice(0, 4) : ''}</button>`).join('')}${months.includes(curYM()) ? '' : `<button type="button" class="qchip qp" data-ym="${curYM()}">Volver a hoy</button>`}</div>
-  <div class="${two}"><div class="qstack"><div class="qcard" style="padding:18px"><div class="qs13" style="margin:0">Gastado ${esMes ? 'este mes' : 'en ' + MESES[m - 1]}</div><div style="font-size:42px;font-weight:500;letter-spacing:-1.8px;margin-top:4px">${money(st.spent)}${b ? ` <span style="font-size:15px;color:var(--qsub);letter-spacing:0">de ${money(b)}</span>` : ''}</div>${cmp}${pres}${cifrasH(cifras)}</div>
+  <div class="${two}"><div class="qstack"><div class="qcard" style="padding:18px"><div class="qs13" style="margin:0">Gastado ${esMes ? 'este mes' : 'en ' + MESES[m - 1]}</div><div style="font-size:42px;font-weight:500;letter-spacing:-1.8px;margin-top:4px">${nm('gastado', money(st.spent))}${b ? ` <span style="font-size:15px;color:var(--qsub);letter-spacing:0">de ${money(b)}</span>` : ''}</div>${cmp}${pres}${cifrasH(cifras)}</div>
   ${cs.length ? `<div class="qcard"><div class="qlbl"><b>En qué se va</b></div>${cs.map(([c, v], i) => `<div style="display:flex;align-items:center;gap:10px;padding:8px 6px;font-size:15px"><span style="width:9px;height:9px;border-radius:50%;background:${COL8[i % 8]}"></span><span class="qg">${esc(catName(c))}</span><span class="qbar" style="width:90px;height:6px"><i style="width:${v / mx * 100}%;background:${COL8[i % 8]}"></i></span><span style="width:78px;text-align:right">${money(v)}</span></div>`).join('')}</div>` : ''}
   ${grafica(it, ym)}</div>
   <div class="qstack"><div style="display:flex;gap:10px"><button type="button" class="qbtn qp" style="flex:1" data-add="${esc(it.id)}">${ic('plus')}Gasto</button><button type="button" class="qbtn alt qp" style="flex:1" data-act="ingreso" data-f="${esc(it.id)}">${ic('plus')}Ingreso</button></div>
   <div class="qcard"><div class="qlbl"><b>Movimientos</b><span>${movs.length}</span></div><div class="qrows">${movs.length ? movs.map(e => mov(e, `${esc(catInfo(e.cat, e.inc).n)} · ${cuando(e.day)}${e.day > hoy ? ' · pendiente' : e.src ? ' · fijo' : ''}`)).join('') : '<div class="qs13" style="padding:4px 8px 8px">Nada este mes.</div>'}</div></div>
   <div class="qcard"><div class="qlbl"><b>Fijos de cada mes</b><span>${totF ? money(totF) + ' al mes' : ''}</span></div><div class="qrows">${fijos.map(e => mov(e, `Día ${+e.day.slice(8)} de cada mes`)).join('')}<button type="button" class="qrow qp" data-act="fijo" style="background:transparent;color:var(--qsub)!important;font-size:14px">${ic('plus')}${fijos.length ? 'Añadir otro' : 'Alquiler, Spotify, el gimnasio…'}</button></div></div></div></div>`;
 }
-const cifrasH = l => `<div class="qcif">${l.map(([k, v]) => `<div><span>${esc(k)}</span><b>${esc(v)}</b></div>`).join('')}</div>`;
+const cifrasH = l => `<div class="qcif">${l.map(([k, v]) => `<div><span>${esc(k)}</span><b>${nm('cif' + k, v)}</b></div>`).join('')}</div>`;
 // Las gráficas las calcula el motor (monthsChart, daysChart); aquí solo cambian el marco y los colores.
 let qG = null;   // la gráfica «día a día» que se ve, para leerla con el dedo
 function grafica(it, ym){
@@ -877,12 +887,12 @@ root.addEventListener('keydown', ev => {
 });
 function habitos(it){
   const hs = sortedSnips(it.id).filter(e => !e.t), now = new Date(), mon = new Date(now); mon.setDate(now.getDate() - ((now.getDay() + 6) % 7));
-  return `<div class="qstack">${hs.map(e => { const set = habitSet(e); let wk = 0; const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const x = new Date(mon); x.setDate(mon.getDate() + i); const k = dkey(x); if (set.has(k)) wk++; return `<button type="button" class="qp ${set.has(k) ? 'on' : ''} ${ymd(x) === hoyS() ? 'today' : ''}" data-hab="${esc(e.id)}:${k}" ${ymd(x) > hoyS() ? 'disabled style="opacity:.4"' : ''}>${DIAS[x.getDay()]}</button>`; }).join(''); return `<div class="qcard" data-ord="${esc(e.id)}" data-ot="e"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><span class="qt15" style="font-size:16px">${esc(e.title)}</span><span class="qs13" style="margin:0;display:flex;align-items:center;gap:4px">${wk}${e.goal ? ' de ' + e.goal : ''} esta semana${dots(e.id)}</span></div><div class="qhab">${days}</div></div>`; }).join('') || `<div class="qempty"><img src="${im('estados/brote-1')}" alt=""><b>Sin hábitos</b>Crea el primero.</div>`}</div>
+  return `<div class="qstack">${hs.map(e => { const set = habitSet(e); let wk = 0; const days = [0, 1, 2, 3, 4, 5, 6].map(i => { const x = new Date(mon); x.setDate(mon.getDate() + i); const k = dkey(x); if (set.has(k)) wk++; return `<button type="button" class="qp ${set.has(k) ? 'on' : ''} ${ymd(x) === hoyS() ? 'today' : ''}" data-hab="${esc(e.id)}:${k}" ${ymd(x) > hoyS() ? 'disabled style="opacity:.4"' : ''}>${DIAS[x.getDay()]}</button>`; }).join(''); return `<div class="qcard" data-ord="${esc(e.id)}" data-ot="e"><div style="display:flex;justify-content:space-between;align-items:center;padding:2px 4px"><span class="qt15" style="font-size:16px">${esc(e.title)}</span><span class="qs13" style="margin:0;display:flex;align-items:center;gap:4px">${nm('hab' + e.id, `${wk}${e.goal ? ' de ' + e.goal : ''} esta semana`)}${dots(e.id)}</span></div><div class="qhab">${days}</div></div>`; }).join('') || `<div class="qempty"><img src="${im('estados/brote-1')}" alt=""><b>Sin hábitos</b>Crea el primero.</div>`}</div>
   <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo hábito</button></div>`;
 }
 function textos(it){
   const l = ents(it.id).sort((a, b) => (a.pos || 0) - (b.pos || 0));
-  return `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar un texto" data-qsec="1"></div><div class="qcard"><div class="qrows">${l.map(e => `<div class="qrow" data-ord="${esc(e.id)}" data-ot="e"><div class="qg"><div class="qt15">${esc(e.title || firstLine(e.body))}</div><div class="qs13 qell">${esc(e.title ? e.body : '')}</div></div><button type="button" class="qrb qp" data-copy="${esc(e.id)}" style="width:40px;height:40px;background:var(--qrow)" aria-label="Copiar">${ic('copy')}</button>${dots(e.id)}</div>`).join('') || '<div class="qs13" style="padding:8px">Aún no hay textos.</div>'}</div></div>
+  return `<div class="qsearch" style="margin-bottom:12px">${ic('search')}<input placeholder="Buscar un texto" data-qsec="1"></div><div class="qcard"><div class="qrows">${l.map(e => `<div class="qrow" data-ord="${esc(e.id)}" data-ot="e"><div class="qg"><div class="qt15">${esc(e.title || firstLine(e.body))}</div><div class="qs13 qell">${esc(e.title ? e.body : '')}</div></div><button type="button" class="qrb qp" data-copy="${esc(e.id)}" style="width:40px;height:40px;background:var(--qrow)" aria-label="Copiar">${icx('c' + e.id, 'copy')}</button>${dots(e.id)}</div>`).join('') || '<div class="qs13" style="padding:8px">Aún no hay textos.</div>'}</div></div>
   <div class="qcenter" style="gap:10px"><button type="button" class="qbtn qp" data-add="${esc(it.id)}">${ic('plus')}Nuevo texto</button></div>`;
 }
 function bandeja(){
@@ -1099,27 +1109,27 @@ function ajustes(){
   <div class="qcard"><div class="qlbl"><b>Modo</b></div><div class="qseg">${[['claro', 'Claro'], ['oscuro', 'Oscuro'], ['auto', 'Automático']].map(([k, l]) => `<button type="button" class="${tema === k ? 'on' : ''}" data-tema="${k}">${l}</button>`).join('')}</div></div>
   <div class="qcard"><div class="qlbl"><b>Fondo · modo ${dk ? 'oscuro' : 'claro'}</b></div><div class="qtelas">${[...NITIDOS.map(f => [f.k, f.n, 'mini/' + f.k]), ...TELAS.map(([k, l]) => [k, l, k])].map(([k, l, i]) => `<button type="button" class="qp ${fondoDe(L) === k ? 'on' : ''}" data-tela="${k}" style="background-image:url(${im('telas/' + i)})"><span>${l}</span></button>`).join('')}</div>
   <div class="qlbl" style="margin-top:14px"><b>Desenfoque</b><span id="qblurv">${L[campoBlur(L)]} px</span></div><input type="range" min="0" max="60" step="2" value="${L[campoBlur(L)]}" data-blur="1"></div>
-  <div class="qcard"><button type="button" class="qrow" data-act="lampara" aria-pressed="${lampOn()}"><span class="qg"><span class="qt15" style="display:block">Lámpara</span><span class="qs13" style="display:block">${lampOn() ? 'Encendida' : 'Apagada'} en este aparato</span></span><span class="qtog ${lampOn() ? 'on' : ''}"></span></button><div class="qseg" style="margin-top:10px" role="group" aria-label="Tipo de luz">${ESCENAS.map(([k, l]) => `<button type="button" class="${lampEsc() === k ? 'on' : ''}" data-luz="${k}" aria-pressed="${lampEsc() === k}">${l}</button>`).join('')}</div></div>
+  <div class="qcard"><button type="button" class="qrow" data-act="lampara" aria-pressed="${lampOn()}"><span class="qg"><span class="qt15" style="display:block">Lámpara</span><span class="qs13" style="display:block">${nm('lamp', (lampOn() ? 'Encendida' : 'Apagada') + ' en este aparato')}</span></span><span class="qtog ${lampOn() ? 'on' : ''}"></span></button><div class="qseg" style="margin-top:10px" role="group" aria-label="Tipo de luz">${ESCENAS.map(([k, l]) => `<button type="button" class="${lampEsc() === k ? 'on' : ''}" data-luz="${k}" aria-pressed="${lampEsc() === k}">${l}</button>`).join('')}</div></div>
   ${calElige()}
   <div class="qcard"><div class="qlbl"><b>Este aparato es</b></div><div class="qseg">${[['auto', 'Automático'], ['movil', 'Móvil'], ['ordenador', 'Ordenador']].map(([k, l]) => `<button type="button" class="${devPref() === k ? 'on' : ''}" data-dev="${k}">${l}</button>`).join('')}</div><div class="qs13" style="padding:8px 6px 0">${devPref() === 'auto' ? `Ahora se ve como ${isDesk() ? 'ordenador' : 'móvil'}, según el ancho de la pantalla.` : 'Elegido a mano en este aparato.'}</div></div>
   </div><div class="qstack">
   <div class="qcard"><div class="qrows">
     <button type="button" class="qrow qp" data-act="wzgo"><span class="qg"><span class="qt15" style="display:block">Ordenar el Inicio</span><span class="qs13" style="display:block">Qué widgets salen y en qué orden</span></span>${ic('right')}</button>
-    <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${vibOn() ? 'Encendidas' : 'Apagadas'}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
+    <button type="button" class="qrow" data-act="vib"><span class="qg"><span class="qt15" style="display:block">Vibraciones</span><span class="qs13" style="display:block">${nm('vib', vibOn() ? 'Encendidas' : 'Apagadas')}</span></span><span class="qtog ${vibOn() ? 'on' : ''}"></span></button>
   </div></div>
   <div class="qcard"><div class="qrows"><button type="button" class="qrow qp" data-act="oldsettings"><span class="qg"><span class="qt15" style="display:block">Más ajustes</span><span class="qs13" style="display:block">Sincronizar, Siri, copia de seguridad, privacidad y salir</span></span>${ic('right')}</button></div></div>
   </div></div><div class="qs13" style="text-align:center;padding:18px 0 4px">Versión nueva · VERSIONTAG</div>`;
 }
 
 /* ================= CREAR · hojas · menús ================= */
-let scrim = null, sh = null;
-function closeSheet(){ if (!scrim) return; const a = scrim, b = sh; a.classList.remove('show'); b.classList.remove('show'); setTimeout(() => { a.remove(); b.remove(); }, 450); scrim = sh = null; }
+let scrim = null, sh = null, crearCierra = false;   // crearCierra: el menú de crear se cierra sin elegir nada y vuelve a su botón
+function closeSheet(){ if (!scrim) return; const a = scrim, b = sh; a.classList.remove('show'); if (!b.__btn || (b.matches('.qcr') && !crearCierra) || !vuelve_a(b)) { b.style.transition = ''; b.classList.remove('show'); } crearCierra = false; setTimeout(() => { a.remove(); b.remove(); }, 450); scrim = sh = null; }
 function sheet(html, cls = 'qsheet'){
   closeSheet();
   scrim = document.createElement('div'); scrim.className = 'qscrim';
   sh = document.createElement('div'); sh.className = cls; sh.innerHTML = html;
   const f = $q('#qf'); f.append(scrim, sh);
-  scrim.addEventListener('click', () => { closeSheet(); if (crearOn) { crearOn = false; drawNav(); drawSide(); } });
+  scrim.addEventListener('click', () => { crearCierra = crearOn; closeSheet(); if (crearOn) { crearOn = false; drawNav(); drawSide(); } });
   requestAnimationFrame(() => requestAnimationFrame(() => { scrim && scrim.classList.add('show'); sh && sh.classList.add('show'); }));
   return sh;
 }
@@ -1131,12 +1141,12 @@ function popover(btn, list){
   const h = el.offsetHeight; el.style.left = left + 'px'; el.style.right = 'auto';
   el.style.top = Math.max(8, Math.min(fr.height - h - 8, below + h > fr.height - 20 ? r.top - fr.top - h - 8 : below)) + 'px';
   el.style.transformOrigin = (left + w / 2 < r.left - fr.left + r.width / 2 ? '100%' : '0%') + ' 0';
-  scrim.style.background = 'transparent';
+  scrim.style.background = 'transparent'; sale_de(el, btn);
   el.addEventListener('click', ev => { const b = ev.target.closest('[data-pi]'); if (b) { closeSheet(); vib(); list[+b.dataset.pi].run(); } });
 }
 // «Apuntar» con «Recordatorio» ya elegido: sin fecha, se queda para hoy (y no en la Bandeja)
 function apuntaRec(){ capture(); const b = document.querySelector('.sheet [data-dest="rem"]'); if (b) b.click(); }
-function crearClose(){ if (crearOn) { crearOn = false; closeSheet(); drawNav(); drawSide(); } }
+function crearClose(){ if (crearOn) { crearOn = false; crearCierra = true; closeSheet(); drawNav(); drawSide(); } }
 function crear(){
   const c = cur(), here = c.v === 'sec' ? S.home.items[c.id] : null, uniHere = here && here.kind === 'uni' ? here : c.v === 'hor' ? S.home.items[c.id] : null, sj = uniHere ? c.subj || '' : '', notesHere = here && (here.kind === 'notes' || uniHere) && here.id !== 'bandeja';
   const aqui = notesHere ? (c.sub && S.entries.get(c.sub) ? S.entries.get(c.sub).title : sj || here.name) : '';
@@ -1149,7 +1159,7 @@ function crear(){
   ${ofKind('list').length ? `<button type="button" class="rw qp" data-cr="rec"><img src="${im('iconos/campana')}" alt=""><span class="qg"><span class="qt15" style="display:block">Recordatorio</span><span class="qs13" style="display:block">Con día y hora</span></span>${ic('right')}</button>` : ''}
   ${ofKind('money').length ? `<button type="button" class="rw qp" data-cr="gasto"><img src="${im('iconos/cartera')}" alt=""><span class="qg"><span class="qt15" style="display:block">Gasto</span><span class="qs13" style="display:block">Importe y categoría</span></span>${ic('right')}</button>` : ''}
   <button type="button" class="nw qp" data-cr="seccion">${ic('plus')}Nueva sección del Inicio · notas, por ver, gastos…</button>`, 'qsheet qcr');
-  crearOn = true; drawNav(); drawSide();
+  crearOn = true; drawNav(); drawSide(); sale_de(el, crearBtn());
   el.addEventListener('click', ev => {
     const b = ev.target.closest('[data-cr]'); if (!b) return; vib(); const k = b.dataset.cr;
     crearOn = false; drawNav(); drawSide();
@@ -1571,9 +1581,9 @@ root.addEventListener('click', ev => {
   if (d.add) { vib(); oldAdd(d.add); return; }
   if (d.wday) { const w = b.closest('.qk'); if (w) { if (calPasa(w, d.wday)) vib(); return; } wzDay = d.wday; vib(); refresh(); return; }
   if (d.calf) { lsS(K_CAL, d.calf); wzDay = ''; vib(); refresh(); return; }
-  if (d.todo) { b.classList.toggle('qdn'); const was = !!(S.entries.get(d.todo) || {}).done; vib(was ? [10] : [14, 60, 24]); toggleTodo(d.todo); setTimeout(() => { refresh(); if (!was && !pend().filter(e => remDay(e) <= hoyS()).length) toast('¡Todo hecho por hoy!', 'check'); }, 650); return; }
-  if (d.hab) { const [id, k] = d.hab.split(':'); const on = !habitSet(S.entries.get(id) || {}).has(k); b.classList.toggle('on', on); b.classList.toggle('qdn', on); vib(on ? [14, 60, 24] : [10]); toggleHabitDay(id, k); setTimeout(refresh, 450); return; }
-  if (d.copy) { vib(); copySnip(d.copy); return; }
+  if (d.todo) { b.classList.toggle('qdn'); const was = !!(S.entries.get(d.todo) || {}).done; vib(was ? [10] : [14, 60, 24]); if (!was) aroHecho(b.querySelector('.qchk')); toggleTodo(d.todo); setTimeout(() => { refresh(); if (!was && !pend().filter(e => remDay(e) <= hoyS()).length) toast('¡Todo hecho por hoy!', 'check'); }, 720); return; }
+  if (d.hab) { const [id, k] = d.hab.split(':'); const on = !habitSet(S.entries.get(id) || {}).has(k); b.classList.toggle('on', on); b.classList.toggle('qdn', on); vib(on ? [14, 60, 24] : [10]); const q = b.querySelector('.qchk'); if (on) aroHecho(q); toggleHabitDay(id, k); setTimeout(refresh, q ? 720 : 450); return; }
+  if (d.copy) { vib(); copiado(b); copySnip(d.copy); return; }
   if (d.move) { const [e, to] = d.move.split(':'); mover(e, to); return; }
   if (d.ex) { vib(); const u = ofKind('uni')[0]; if (u) { sticky = S.folder = u.id; examSheet(u, +d.ex); } return; }
   if (d.mov) { vib(); S.folder = cur().id; openMoneyForm({ id: d.mov }); return; }

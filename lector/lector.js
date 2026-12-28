@@ -429,7 +429,15 @@ export function abrir({ en, datos, nombre = 'Documento', sub = '', guardado = tr
     else if (a === 'sig') mover(1); else if (a === 'ant') mover(-1);
     else if (a === 'noche') noche(!el.classList.contains('noche'));
     else if (a === 'mas') zoom(z * 1.25); else if (a === 'menos') zoom(z / 1.25); else if (a === 'ajustar') zoom(1);
-    else if (a === 'guardar') { const h = b.innerHTML, st = $('.lec-tt span'), s = st.textContent; b.disabled = true; let ok = false; try { ok = await alGuardar?.(t => { b.textContent = t; }); } catch {} b.disabled = false; b.innerHTML = h; if (ok) { b.hidden = true; st.textContent = 'Guardado'; } else st.textContent = s; }
+    else if (a === 'guardar') {
+      // el aro se llena según sube; al llegar, se cierra y se vuelve la marca de hecho
+      const h = b.innerHTML, st = $('.lec-tt span'), s = st.textContent; b.disabled = true; let ok = false;
+      b.innerHTML = '<svg class="li lec-aro" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle class="v" cx="12" cy="12" r="9" pathLength="1"/><path d="M7.8 12.3l2.9 2.9 5.6-6.1" pathLength="1"/></svg><span></span>';
+      const t = b.lastElementChild, v = b.querySelector('.v');
+      try { ok = await alGuardar?.((x, p) => { t.textContent = x; if (p != null) v.style.strokeDashoffset = 1 - Math.max(.04, p); }); } catch {}
+      if (ok) { v.style.strokeDashoffset = 0; b.classList.add('hecho'); t.textContent = 'Guardado'; st.textContent = 'Guardado'; await new Promise(r => setTimeout(r, 1300)); b.hidden = true; } else st.textContent = s;
+      b.classList.remove('hecho'); b.disabled = false; b.innerHTML = h;
+    }
   });
   function tecla(e){
     if (!vivo || !el.isConnected) return;
