@@ -10,7 +10,7 @@
  *   3. Conectar Google Calendar (da permiso para leer tu calendario —widget de hoy y exámenes— y para
  *      crear en él los exámenes que se apunten en la pestaña «añadir»)
  *   4. Preparar la pestaña «añadir»
- *   5. Conectar Google Drive (para guardar los PDF de las asignaturas; solo ve los archivos que sube la app).
+ *   5. Conectar Google Drive (para guardar PDF, fotos y otros archivos; solo ve los archivos que sube la app).
  *      Necesita el servicio «Drive API» y los permisos de appsscript.json: los pasos están en README.md.
  *
  * Pestaña «añadir»: la forma fácil de meter cosas desde fuera (a mano o con otra IA conectada a
@@ -443,7 +443,7 @@ function ordenEventos_(a, b) {
 }
 
 /* ================= archivos (Google Drive) ================= */
-// Los PDF de las asignaturas van a la carpeta «Mi espacio» del Drive. El permiso es drive.file: solo llega a lo que
+// Los PDF, las fotos y los demás archivos van a la carpeta «Mi espacio» del Drive. El permiso es drive.file: solo llega a lo que
 // ha creado esta app. Suben y bajan a trozos para que un archivo grande no se corte.
 
 const DRIVE_ = 'https://www.googleapis.com/drive/v3/files';
@@ -496,7 +496,7 @@ function archivo_(req) {
       return { ok: true, datos: Utilities.base64Encode(b) };
     }
     if (req.accion === 'nombre') {
-      const r = drive_(DRIVE_ + '/' + req.id + '?fields=id', json_('patch', { name: limpio_(req.nombre, 200) || 'Documento.pdf' }));
+      const r = drive_(DRIVE_ + '/' + req.id + '?fields=id', json_('patch', { name: limpio_(req.nombre, 200) || 'Documento' }));
       return r.getResponseCode() === 200 ? { ok: true } : driveMal_(r);
     }
     if (req.accion === 'borrar') {   // a la papelera de Drive, no para siempre
@@ -513,15 +513,16 @@ function archivo_(req) {
 function archivoEmpezar_(req) {
   const bytes = Math.floor(Number(req.bytes));
   if (!(bytes > 0 && bytes <= MAX_ARCHIVO)) return { ok: false, error: 'grande' };
+  const tipo = typeof req.tipo === 'string' && /^[\w.+-]{1,60}\/[\w.+-]{1,100}$/.test(req.tipo) ? req.tipo : 'application/pdf';   // sin tipo: PDF, como antes
   const c = carpetaDrive_();
   if (c.mal) return c.mal;
-  const o = json_('post', { name: limpio_(req.nombre, 200) || 'Documento.pdf', mimeType: 'application/pdf', parents: [c.id] });
-  o.headers = { 'X-Upload-Content-Type': 'application/pdf', 'X-Upload-Content-Length': String(bytes) };
+  const o = json_('post', { name: limpio_(req.nombre, 200) || 'Documento', mimeType: tipo, parents: [c.id] });
+  o.headers = { 'X-Upload-Content-Type': tipo, 'X-Upload-Content-Length': String(bytes) };
   const r = drive_('https://www.googleapis.com/upload/drive/v3/files?uploadType=resumable&fields=id', o);
   const h = r.getHeaders(), uri = h.Location || h.location;
   if (r.getResponseCode() !== 200 || !uri) return driveMal_(r);
   const sub = Utilities.getUuid();
-  CacheService.getScriptCache().put('sub_' + sub, JSON.stringify({ u: uri, n: bytes }), 21600);
+  CacheService.getScriptCache().put('sub_' + sub, JSON.stringify({ u: uri, n: bytes, t: tipo }), 21600);
   return { ok: true, sub: sub };
 }
 
@@ -529,14 +530,14 @@ function archivoEmpezar_(req) {
 function archivoTrozo_(req) {
   const cruda = typeof req.sub === 'string' && /^[\w-]{36}$/.test(req.sub) ? CacheService.getScriptCache().get('sub_' + req.sub) : null;
   if (!cruda) return { ok: false, error: 'caducada' };
-  const s = JSON.parse(cruda);
+  const s = JSON.parse(cruda); s.t = s.t || 'application/pdf';
   const o = { method: 'put', headers: {} };
   if (req.accion === 'sigue') o.headers['Content-Range'] = 'bytes */' + s.n;
   else {
     const de = Math.floor(Number(req.desde)), b = Utilities.base64Decode(String(req.datos || ''));
     if (!(de >= 0) || !b.length || b.length > MAX_TROZO || de + b.length > s.n) return { ok: false, error: 'datos' };
-    if (de === 0 && !(b[0] === 37 && b[1] === 80 && b[2] === 68 && b[3] === 70) && Utilities.newBlob(b.slice(0, 1024)).getDataAsString().indexOf('%PDF') < 0) return { ok: false, error: 'no_pdf' };
-    o.contentType = 'application/pdf';
+    if (s.t === 'application/pdf' && de === 0 && !(b[0] === 37 && b[1] === 80 && b[2] === 68 && b[3] === 70) && Utilities.newBlob(b.slice(0, 1024)).getDataAsString().indexOf('%PDF') < 0) return { ok: false, error: 'no_pdf' };
+    o.contentType = s.t;
     o.payload = b;
     o.headers['Content-Range'] = 'bytes ' + de + '-' + (de + b.length - 1) + '/' + s.n;
   }
@@ -556,7 +557,7 @@ function conectarDrive() {
   const ui = SpreadsheetApp.getUi(), c = carpetaDrive_();
   if (c.mal) { ui.alert('No se ha podido conectar', 'Revisa que en Apps Script esté añadido el servicio «Drive API» y que appsscript.json sea el nuevo. (' + (c.mal.msg || c.mal.error) + ')', ui.ButtonSet.OK); return; }
   ui.alert('Google Drive conectado',
-    'Los PDF se guardarán en la carpeta «Mi espacio» de tu Drive. La app solo puede ver los archivos que suba ella.\n\n' +
+    'Los PDF, las fotos y los demás archivos se guardarán en la carpeta «Mi espacio» de tu Drive. La app solo puede ver los archivos que suba ella.\n\n' +
     'Último paso: Implementar > Gestionar implementaciones > lápiz > Versión: Nueva versión > Implementar.',
     ui.ButtonSet.OK);
 }

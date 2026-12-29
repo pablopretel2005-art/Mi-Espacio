@@ -22,6 +22,7 @@ const QI = {
   arrow: '<path d="M5 12h14M12 5l7 7-7 7"/>', grid: '<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
   mic: '<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v1a7 7 0 0 1-14 0v-1M12 18v4"/>', trash: '<path d="M3 6h18M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2"/>',
   pin: '<path d="M12 17v5M9 10.8a2 2 0 0 1-1.1 1.8l-1.8.9A2 2 0 0 0 5 15.2V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.8a2 2 0 0 0-1.1-1.8l-1.8-.9A2 2 0 0 1 15 10.8V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/>',
+  foto: '<rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="8.5" cy="9.5" r="1.6"/><path d="m21 15.5-4.6-4.6L6.5 20"/>',
   enlace: '<path d="M10 13a5 5 0 0 0 7.5.5l3-3a5 5 0 0 0-7-7l-1.7 1.7M14 11a5 5 0 0 0-7.5-.5l-3 3a5 5 0 0 0 7 7l1.7-1.7"/>',
   edit: '<path d="M17 3a2.85 2.85 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"/>', ext: '<path d="M7 17 17 7M8 7h9v9"/>', x: '<path d="M18 6 6 18M6 6l12 12"/>', asa: '<path d="M5 9h14M5 15h14"/>',
 };
@@ -699,7 +700,7 @@ function mSec(id, sub, subj){
   // donde hay notas, «Nota nueva» va arriba, a mano, sin tener que bajar hasta el final
   const conNotas = id !== 'bandeja' && (it.kind === 'notes' || (it.kind === 'uni' && sub));
   const nueva = conNotas ? `<button type="button" class="qrb qrb-n qp" data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}" aria-label="Nota nueva">${ic('edit')}</button>` : '';
-  const mete = it.kind === 'uni' && (sub || subj) ? `<button type="button" class="qrb qrb-n qp" data-act="meter" ${conNotas ? '' : 'data-nota="1"'} data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}" aria-label="Añadir">${ic('plus')}</button>` : '';
+  const mete = conNotas || (it.kind === 'uni' && subj) ? `<button type="button" class="qrb qrb-n qp" data-act="meter" ${conNotas ? '' : 'data-nota="1"'} data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}" aria-label="Añadir">${ic('plus')}</button>` : '';
   const head = `${backBar(`<div class="qr">${nueva}${mete}</div><button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(it)}" alt=""><div style="min-width:0"><div class="k qell">${esc(subE || sj ? ruta(it, sub, subj) : it.desc || '')}</div><h2>${esc(subE ? subE.title : subj || it.name)}</h2></div></div>`;
   return head + secBody(it, sub, subj);
 }
@@ -707,11 +708,11 @@ const foldCard = (fid, x, i) => `<button type="button" class="qp" data-ord="${es
 // Carpetas y notas de un sitio (una sección, una carpeta o una asignatura)
 function carpetasNotas(id, sub, subj){
   const mine = e => !subj || sub || sk(e.subj) === sk(subj);
-  const subs = subsIn(id, sub || '').filter(mine), ns = cosasIn(id, sub || '').filter(mine), uniC = sub && (S.home.items[id] || {}).kind === 'uni';
+  const subs = subsIn(id, sub || '').filter(mine), ns = cosasIn(id, sub || '').filter(mine), mix = sub || (S.home.items[id] || {}).kind === 'notes';   // en la portada de una asignatura los archivos van en su tarjeta
   const at = `data-f="${esc(id)}" data-c="${esc(sub || '')}" data-p="${esc(sub || '')}" data-s="${esc(subj || '')}"`;
   return { subs, ns, h: `<div class="qfold qfn" style="margin-bottom:12px">${subs.map((x, i) => foldCard(id, x, i)).join('')}<button type="button" class="qadd qp" data-act="newfolder" ${at}>${ic('plus')}<span class="qs13" style="margin:0">Nueva carpeta</span></button></div>`
-    + archSubidas(subj, sub) + (ns.length ? porFecha(ns) : subs.length ? '' : `<div class="qempty" style="padding-top:8px"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Aún no hay nada</b>${uniC ? 'Aquí caben notas, PDF, enlaces y otras carpetas.' : 'Escribe la primera nota o crea una carpeta.'}</div>`)
-    + (ns.length || subs.length ? '' : `<div class="qcenter"><button type="button" class="qbtn qp" data-act="${uniC ? 'meter' : 'newnote'}" ${uniC ? 'data-nota="1"' : ''} ${at}>${ic('plus')}${uniC ? 'Añadir' : 'Nueva nota'}</button></div>`) };
+    + archSubidas(id, sub) + (ns.length ? porFecha(ns) : subs.length ? '' : `<div class="qempty" style="padding-top:8px"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Aún no hay nada</b>${mix ? 'Aquí caben notas, fotos, archivos, enlaces y otras carpetas.' : 'Escribe la primera nota o crea una carpeta.'}</div>`)
+    + (ns.length || subs.length ? '' : `<div class="qcenter"><button type="button" class="qbtn qp" data-act="${mix ? 'meter' : 'newnote'}" ${mix ? 'data-nota="1"' : ''} ${at}>${ic('plus')}${mix ? 'Añadir' : 'Nueva nota'}</button></div>`) };
 }
 // Las notas, por cuándo las tocaste (con pocas, una lista seguida)
 function porFecha(ns){
@@ -1022,7 +1023,7 @@ function fRow(fid, subs, lbl, parent, subj = ''){
 }
 function actividad(fid, n = 4, sub = ''){
   const l = [...S.entries.values()].filter(e => (!fid || e.folder === fid) && (!sub || (effSub(e) && subPath(effSub(e)).some(x => x.id === sub))) && !isSub(e) && S.home.items[e.folder]).sort((a, b) => b.updated - a.updated).slice(0, n);
-  const verb = e => { const k = S.home.items[e.folder].kind; return k === 'money' ? `${e.inc ? 'Ingreso de' : 'Gasto de'} ${money(e.amt)}:` : k === 'media' ? (e.dow === 2 ? 'Terminaste' : e.dow ? 'Empezaste' : 'Apuntaste') : k === 'split' ? `${e.inc ? 'Pago' : 'Gasto'} de ${money(e.amt)}:` : k === 'list' ? (e.done ? 'Hiciste' : 'Apuntaste') : e.folder === 'bandeja' ? 'Llegó a la Bandeja' : e.t === 'class' ? 'Clase' : e.t === 'prof' ? 'Profesor' : e.t === 'apunte' ? 'Apuntes' : archDe(e) ? 'PDF' : e.t === 'link' ? 'Enlace' : effSub(e) ? `En ${esc((S.entries.get(effSub(e)) || {}).title || '')}:` : 'Editaste'; };
+  const verb = e => { const k = S.home.items[e.folder].kind; return k === 'money' ? `${e.inc ? 'Ingreso de' : 'Gasto de'} ${money(e.amt)}:` : k === 'media' ? (e.dow === 2 ? 'Terminaste' : e.dow ? 'Empezaste' : 'Apuntaste') : k === 'split' ? `${e.inc ? 'Pago' : 'Gasto'} de ${money(e.amt)}:` : k === 'list' ? (e.done ? 'Hiciste' : 'Apuntaste') : e.folder === 'bandeja' ? 'Llegó a la Bandeja' : e.t === 'class' ? 'Clase' : e.t === 'prof' ? 'Profesor' : e.t === 'apunte' ? 'Apuntes' : archDe(e) ? archTipo(archDe(e)) : e.t === 'link' ? 'Enlace' : effSub(e) ? `En ${esc((S.entries.get(effSub(e)) || {}).title || '')}:` : 'Editaste'; };
   return `<div class="qgp qdp" style="gap:8px;padding:22px 18px"><div class="qtt2" style="padding:0 8px 4px">Actividad</div>${l.length ? l.map(e => { const it = S.home.items[e.folder]; return `<button type="button" class="qact qp" data-ent="${esc(e.id)}"><img src="${secImg(it)}" alt=""><span class="tx">${verb(e)} <b>${esc(e.title || firstLine(e.body))}</b></span><span class="wh">${cuando(ymd(new Date(e.updated)))}</span></button>`; }).join('') : '<div class="qs13" style="padding:0 8px">Aún nada.</div>'}</div>`;
 }
 function cuatriPanel(){
@@ -1066,11 +1067,11 @@ function dSec(id, sub, subj){
     ${sf.length ? fRow(id, sf, 'Carpetas sin asignatura', '') : ''}${sueltas.length ? `<div class="qgp qdp"><div class="qtt2">Notas sin asignatura</div><div class="qng">${sueltas.map(noteCard).join('')}</div></div>` : ''}</div>`;
   }
   if ((it.kind === 'notes' && id !== 'bandeja') || it.kind === 'uni') {
-    const subE = sub ? S.entries.get(sub) : null, subs = subsIn(id, sub || ''), ns = cosasIn(id, sub || ''), uniC = it.kind === 'uni';
+    const subE = sub ? S.entries.get(sub) : null, subs = subsIn(id, sub || ''), ns = cosasIn(id, sub || '');
     const title = subE ? subE.title : it.name, subt = subE ? ruta(it, sub, subj) : it.desc || '';
-    return `${backBar()}<div class="qdsec">${dHead(it, title, subt, [...(ns.length || !subs.length ? [['doc', cuantas(ns)]] : []), ...(subs.length ? [['grid', subs.length + (subs.length === 1 ? ' carpeta' : ' carpetas')]] : [])], btn('Nueva nota', `data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}"`) + (uniC ? meterBtn(id, sub, subj) : ''), subE ? carpeta(colSub(subE)) : '')}
+    return `${backBar()}<div class="qdsec">${dHead(it, title, subt, [...(ns.length || !subs.length ? [['doc', cuantas(ns)]] : []), ...(subs.length ? [['grid', subs.length + (subs.length === 1 ? ' carpeta' : ' carpetas')]] : [])], btn('Nueva nota', `data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}"`) + meterBtn(id, sub, subj), subE ? carpeta(colSub(subE)) : '')}
     ${fRow(id, subs, 'Carpetas', sub, subj)}
-    <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">${uniC ? 'En esta carpeta' : 'Notas'}</div>${archSubidas(subj, sub)}${ns.length ? `<div class="qng">${ns.map(cosaCard).join('')}</div>` : `<div class="qs13">${uniC ? 'Aquí caben notas, PDF, enlaces y otras carpetas. Empieza con los botones de arriba.' : subs.length ? 'Todo está dentro de carpetas. «Nueva nota», arriba, escribe una fuera de ellas.' : 'Pulsa «Nueva nota», arriba, para escribir la primera.'}</div>`}</div>${actividad(id, 4, sub || '')}</div></div>`;
+    <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">${subE ? 'En esta carpeta' : 'Notas y archivos'}</div>${archSubidas(id, sub)}${ns.length ? `<div class="qng">${ns.map(cosaCard).join('')}</div>` : `<div class="qs13">${subs.length ? 'Todo está dentro de carpetas.' : 'Aquí caben notas, fotos, archivos, enlaces y otras carpetas. Empieza con los botones de arriba.'}</div>`}</div>${actividad(id, 4, sub || '')}</div></div>`;
   }
   const chips = it.kind === 'money' ? (() => { const st = monthStats(id, curYM()); return [['doc', money(st.spent) + ' este mes']].concat(it.budget ? [['clock', 'Quedan ' + money(Math.max(0, it.budget - st.spent - st.soon))]] : []); })() : it.kind === 'list' ? [['bell', hoyN + ' hoy'], ['doc', ents(id).filter(e => !e.done).length + ' pendientes']] : it.kind === 'habits' ? [['doc', ents(id).filter(e => !e.t).length + ' hábitos']] : it.kind === 'media' ? [['clock', ents(id).filter(e => !e.dow).length + ' por empezar'], ['doc', ents(id).filter(e => e.dow === 1).length + ' en curso']] : it.kind === 'split' ? [['doc', splitMine(it)]] : [['doc', ents(id).length + (id === 'bandeja' ? ' sin ordenar' : it.kind === 'dir' ? ' sitios' : it.kind === 'copy' ? ' textos' : ' cosas')]];
   const b2 = it.kind === 'money' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : it.kind === 'list' ? btn('Recordatorio', `data-act="rec"`) : it.kind === 'habits' ? btn('Nuevo hábito', `data-add="${esc(id)}"`) : it.kind === 'copy' ? btn('Nuevo texto', `data-add="${esc(id)}"`) : it.kind === 'dir' ? btn('Nuevo sitio', `data-add="${esc(id)}"`) : it.kind === 'media' ? btn('Apuntar algo', `data-add="${esc(id)}"`) : it.kind === 'split' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : btn('Apuntar', `data-act="apuntar"`);
@@ -1157,7 +1158,7 @@ function crear(){
   <button type="button" class="qp" data-cr="carpeta"><img src="${im('carpetas/carpeta-azul')}" alt=""><b>Nueva carpeta</b><span>${notesHere ? 'Dentro de ' + esc(aqui) : noteDest ? `En ${esc(noteDest.name)} o donde elijas` : 'Para tus notas'}</span></button></div>
   ${noteDest ? `<button type="button" class="rw qp" data-cr="nota"><img src="${im('iconos/libreta')}" alt=""><span class="qg"><span class="qt15" style="display:block">Nota nueva</span><span class="qs13" style="display:block">En ${esc(aqui || noteDest.name)}</span></span>${ic('right')}</button>` : ''}
   ${uniHere ? `<button type="button" class="rw qp" data-cr="clase"><img src="${im('iconos/birrete')}" alt=""><span class="qg"><span class="qt15" style="display:block">${sj ? 'Clase de ' + esc(sj) : 'Asignatura o clase'}</span><span class="qs13" style="display:block">Días, horas y aula</span></span>${ic('right')}</button>` : ''}
-  ${uniHere && (sj || c.sub) ? `<button type="button" class="rw qp" data-cr="pdf"><img src="${im('iconos/bandeja')}" alt=""><span class="qg"><span class="qt15" style="display:block">PDF</span><span class="qs13" style="display:block">Lo ves y, si quieres, lo guardas en ${esc(aqui)}</span></span>${ic('right')}</button>` : ''}
+  ${notesHere && (!uniHere || sj || c.sub) ? [['fotos', 'Fotos', 'Hazlas ahora o elígelas'], ['pdf', 'PDF u otro archivo', 'Eliges y, si quieres, lo guardas']].map(([k, t, x]) => `<button type="button" class="rw qp" data-cr="${k}"><img src="${im('iconos/bandeja')}" alt=""><span class="qg"><span class="qt15" style="display:block">${t}</span><span class="qs13" style="display:block">${x} en ${esc(aqui)}</span></span>${ic('right')}</button>`).join('') : ''}
   ${ofKind('list').length ? `<button type="button" class="rw qp" data-cr="rec"><img src="${im('iconos/campana')}" alt=""><span class="qg"><span class="qt15" style="display:block">Recordatorio</span><span class="qs13" style="display:block">Con día y hora</span></span>${ic('right')}</button>` : ''}
   ${ofKind('money').length ? `<button type="button" class="rw qp" data-cr="gasto"><img src="${im('iconos/cartera')}" alt=""><span class="qg"><span class="qt15" style="display:block">Gasto</span><span class="qs13" style="display:block">Importe y categoría</span></span>${ic('right')}</button>` : ''}
   <button type="button" class="nw qp" data-cr="seccion">${ic('plus')}Nueva sección del Inicio · notas, por ver, gastos…</button>`, 'qsheet qcr');
@@ -1168,7 +1169,7 @@ function crear(){
     if (k === 'apuntar') { closeSheet(); capture(); }
     else if (k === 'carpeta') nuevaCarpeta(notesHere ? here.id : noteDest ? noteDest.id : 'inicio', notesHere ? (c.sub || '') : '', sj);
     else if (k === 'nota') { closeSheet(); newNoteIn(noteDest.id, notesHere ? (c.sub || '') : '', sj); }
-    else if (k === 'pdf') { closeSheet(); archElige(sj, c.sub || ''); }
+    else if (k === 'pdf' || k === 'fotos') { closeSheet(); archElige({ f: here.id, c: c.sub || '', n: sj }, k === 'fotos'); }
     else if (k === 'clase') { closeSheet(); nuevaClase(sj); }
     else if (k === 'rec') { closeSheet(); apuntaRec(); }
     else if (k === 'gasto') { closeSheet(); oldAdd(ofKind('money')[0].id); }
@@ -1176,7 +1177,7 @@ function crear(){
   });
 }
 // tipo, nombre, icono, para qué sirve, nombre si se deja vacío
-const KINDS_NEW = [['notes', 'Notas', 'notepad-pen', 'Notas y carpetas para lo que quieras.'], ['list', 'Lista', 'list-checks', 'Cosas por hacer, con día y hora si hace falta.'], ['media', 'Por ver', 'film', 'Películas, series, libros o cursos que quieres ver o leer.', 'Por ver'], ['split', 'Compartir gastos', 'users', 'Un piso, un viaje o una cena: quién paga y quién debe a quién.', 'Gastos compartidos'], ['money', 'Finanzas', 'wallet', 'Tus gastos, ingresos y presupuesto del mes.'], ['habits', 'Hábitos', 'flame', 'Rutinas que marcas cada día.'], ['copy', 'Textos', 'copy', 'Textos que copias con un toque.']];
+const KINDS_NEW = [['notes', 'Carpeta', 'folder', 'Notas, fotos, archivos, enlaces y más carpetas dentro.'], ['list', 'Lista', 'list-checks', 'Cosas por hacer, con día y hora si hace falta.'], ['media', 'Por ver', 'film', 'Películas, series, libros o cursos que quieres ver o leer.', 'Por ver'], ['split', 'Compartir gastos', 'users', 'Un piso, un viaje o una cena: quién paga y quién debe a quién.', 'Gastos compartidos'], ['money', 'Finanzas', 'wallet', 'Tus gastos, ingresos y presupuesto del mes.'], ['habits', 'Hábitos', 'flame', 'Rutinas que marcas cada día.'], ['copy', 'Textos', 'copy', 'Textos que copias con un toque.']];
 function nuevaCarpeta(f, parent = '', subj = ''){
   if (!canWrite()) { toast('Ahora no se puede guardar', 'cloud-off'); return; }
   const dests = items().filter(x => x.kind === 'notes' && x.id !== 'bandeja');
@@ -1235,7 +1236,7 @@ function sitios(eid){
     else if (it.kind === 'uni') { out.push({ f: it.id, p: '', s: '', n: it.name, i: secImg(it), lv: 0 }); subsOf(it.id, '', 1, x => !sk(x.subj), ''); for (const s of uniSubjects()) { out.push({ f: it.id, p: '', s: s.name, n: s.name, i: carpeta(s.col), lv: 1 }); subsOf(it.id, '', 2, x => sk(x.subj) === sk(s.name), s.name); } }
     else if (it.kind === 'list' && !folder) out.push({ f: it.id, p: '', s: '', n: it.name, i: secImg(it), lv: 0 });
   }
-  if (e.t === 'link') return out.filter(x => S.home.items[x.f].kind === 'uni' && (x.p || x.s)).map(x => ({ ...x, lv: x.lv - 1, aqui: x.p === effSub(e) && sk(x.s) === sk(e.subj) }));   // un archivo va siempre a una asignatura o a una carpeta
+  if (e.t === 'link') return out.filter(x => { const k = S.home.items[x.f].kind; return k === 'notes' || (k === 'uni' && (x.p || x.s)); }).map(x => ({ ...x, lv: S.home.items[x.f].kind === 'uni' ? x.lv - 1 : x.lv, aqui: x.p === effSub(e) && sk(x.s) === sk(e.subj) }));   // en la Universidad, un archivo va siempre a una asignatura o a una carpeta
   return out.map(x => ({ ...x, aqui: x.f === e.folder && x.p === effSub(e) && sk(x.s) === sk(e.subj) }));
 }
 function moverA(eid){
@@ -1888,6 +1889,7 @@ nMic.removeAttribute('data-ic'); nMic.innerHTML = ic('mic');   // sin data-ic, o
 /* ---------- enganches con el motor ---------- */
 mqDesk.addEventListener && mqDesk.addEventListener('change', () => { if (devPref() === 'auto') { side.__h = ''; nav.__h = ''; draw('fade'); } });
 V3 = {
+  archFuera, archOlvida,
   render(){ if (!oldOn) refresh(); else { drawNav(); drawSide(); pintaNota(); } },
   folderClosed(){ if (oldOn) closeOld(); },
   noteClosed(){ if (oldOn && oldNote) { if (oldBox.classList.contains('nota')) oldBox.classList.add('cerrando'); setTimeout(() => { if (Editor.id) return; closeFolder(); }, 10); } },

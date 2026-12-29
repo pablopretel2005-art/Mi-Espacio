@@ -6,7 +6,7 @@ import datetime
 js = open('build/v3.js').read().replace('/* FORMULARIOS */', open('build/formularios.js').read()).replace('IMGROOT', '..').replace('VERSIONTAG', datetime.datetime.utcnow().strftime('%d-%m %H:%M'))
 # el lector de PDF se carga aparte, solo al usarlo; la marca cambia con cada versión para que no se quede una copia vieja
 import hashlib
-lv = hashlib.sha1(open('lector/lector.js', 'rb').read() + open('lector/lector.css', 'rb').read()).hexdigest()[:8]
+lv = hashlib.sha1(open('lector/lector.js', 'rb').read() + open('lector/lector.css', 'rb').read() + open('lector/foto.js', 'rb').read()).hexdigest()[:8]
 assert all(x in js for x in ('/*ARCHIVOS*/', '/*LAMPARA*/', '/*FARO*/', '/*TRANSICIONES*/'))
 js = js.replace('/*TRANSICIONES*/', open('build/transiciones.js').read())
 js = js.replace('/*LAMPARA*/', open('build/lampara.js').read())
@@ -45,6 +45,11 @@ rep("this.lastOk = Number(c.at) || 0;", "this.lastOk = Math.max(Number(c.at) || 
 # los faros no cuelgan de ninguna sección: al restaurar una copia se conservan
 rep("|| !home.items[raw.folder]) continue;", "|| !(home.items[raw.folder] || raw.folder === 'faros')) continue;")
 rep("\nboot();\n})();", "\n" + js + "\nboot();\n})();")
+# archivos: al salir se borran también sus copias, y al eliminar una sección los suyos van a la papelera de Drive
+rep("  location.reload();\n}\n\n/* ================= vista del inicio", "  if (V3) await Promise.race([V3.archOlvida(), new Promise(r => setTimeout(r, 3000))]);\n  location.reload();\n}\n\n/* ================= vista del inicio")
+rep("  for (const e of folderEntries(id)) { S.entries.delete(e.id);", "  for (const e of folderEntries(id)) { if (V3) V3.archFuera(e); S.entries.delete(e.id);")
+rep("`También se borrará lo que tiene dentro (${n}). No se puede deshacer.`", "`También se borrará lo que tiene dentro (${n}). No se puede deshacer.${folderEntries(id).some(e => /^(pdf|img|doc):/.test(e.src || '')) ? ' Las fotos y los archivos van a la papelera de tu Drive, donde siguen 30 días.' : ''}`")
+rep("No se borra ninguna nota.`", "No se borra nada de lo de dentro.`")
 if '--prueba' in sys.argv: s = s.replace('const PRUEBA = false;', 'const PRUEBA = true;'); s = s.replace("  return { home: cleanHome(home), entries };", open('build/demo.js').read() + "  return { home: cleanHome(home), entries };", 1).replace("cals: [], uni: {} }; Cal.state", "cals: ['Universidad'], uni: { Universidad: { found: true, name: 'Universidad', ev: [['1cControl Auto', 21], ['Estructural', 28], ['Entrega Elasticidad', 2]].sort((a, b) => a[1] - b[1]).map(([t, n]) => ({ t, all: true, s: ymd(addDays(new Date(), n)), e: ymd(addDays(new Date(), n + 1)), loc: n === 21 ? 'Aula 1.3' : '' })) } } }; Cal.state", 1)
 out = sys.argv[1] if len(sys.argv) > 1 and not sys.argv[1].startswith('--') else 'nuevo/index.html'
 open(out, 'w').write(s)
