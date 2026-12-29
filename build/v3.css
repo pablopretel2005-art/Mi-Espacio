@@ -596,10 +596,3 @@ html.light .qlb.on .qlp{fill:#ffc04a;stroke:#d98a1c}
 .qcosa{display:flex;align-items:center;gap:12px;padding:13px 10px 13px 14px}
 .qcot{font-size:16px;font-weight:500;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .qcof{margin:0;flex:none;display:flex;align-items:center;gap:4px}
-/* fotos y archivos por guardar */
-.qfmin{display:flex;gap:10px;overflow-x:auto;scrollbar-width:none;padding:4px 2px 16px}
-.qfmin:has(:only-child){justify-content:center}
-.qfmi{position:relative;width:92px;height:92px;border-radius:22px;overflow:hidden;flex:none;display:grid;place-items:center;background:var(--qrow);box-shadow:inset 0 0 0 1px var(--qline);color:var(--qsub);font-size:15px}
-.qfmi:only-child{width:148px;height:112px}
-.qfmi .ni{width:24px;height:24px}
-.qfmi img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
