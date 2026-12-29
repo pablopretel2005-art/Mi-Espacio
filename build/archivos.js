@@ -70,42 +70,56 @@ async function archBajar(a, avance){
 }
 
 // pantalla
-const archLista = n => { const u = ofKind('uni')[0]; return u ? ents(u.id).filter(e => archDe(e) && sk(e.subj) === sk(n)).sort((a, b) => b.created - a.created) : []; };
-const archFila = e => `<div class="qrow qarow"><button type="button" class="qp qabtn" data-arch="${esc(e.id)}"><span class="qini">${ic('doc')}</span><span class="qg"><span class="qt15 qell" style="display:block">${esc(e.title || 'Documento')}</span><span class="qs13" style="display:block">${archPeso(archDe(e).bytes)} · ${esc(cuando(ymd(new Date(e.created))).toLowerCase())}</span></span></button><button type="button" class="qmore" data-archm="${esc(e.id)}" aria-label="Opciones de ${esc(e.title)}">${ic('more')}</button></div>`;
+// Lo suelto de una asignatura (sin carpeta). Sin asignatura solo salen los PDF y los enlaces hechos aquí, no los de la app antigua.
+const archLista = n => { const u = ofKind('uni')[0]; return u ? ents(u.id).filter(e => e.t === 'link' && !effSub(e) && sk(e.subj) === sk(n) && (n || archDe(e) || e.src === 'enlace')).sort((a, b) => b.created - a.created) : []; };
+// Lo que hay en una carpeta, todo junto: notas, PDF y enlaces
+const cosasIn = (fid, sub) => { const l = notesIn(fid, sub); return sub || (S.home.items[fid] || {}).kind === 'notes' ? [...l, ...ents(fid).filter(e => e.t === 'link' && effSub(e) === sub)].sort((a, b) => (b.rep || 0) - (a.rep || 0) || b.updated - a.updated) : l; };
+function cuantas(l){
+  const n = l.length; if (!n) return 'Vacía';
+  const uno = f => l.every(f), p = (a, b) => n + ' ' + (n === 1 ? a : b);
+  return uno(e => !e.t) ? p('nota', 'notas') : uno(archDe) ? n + ' PDF' : uno(e => e.t === 'link' && !archDe(e)) ? p('enlace', 'enlaces') : p('cosa', 'cosas');
+}
+const enlaceDe = e => { try { return new URL(e.url).hostname.replace(/^www\./, ''); } catch (x) { return e.url; } };
+const cosaCard = e => e.t !== 'link' ? noteCard(e) : `<button type="button" class="qnote qcosa qp" data-ent="${esc(e.id)}"><span class="qini">${ic(archDe(e) ? 'doc' : 'enlace')}</span><span class="qg"><span class="qcot">${esc(e.title || 'Documento')}</span><span class="qs13 qell" style="display:block">${archDe(e) ? 'PDF · ' + archPeso(archDe(e).bytes) : 'Enlace · ' + esc(enlaceDe(e))}</span></span><span class="qs13 qcof">${cuando(ymd(new Date(e.updated)))}${dots(e.id)}</span></button>`;
+const archFila = e => !archDe(e) ? `<div class="qrow qarow"><button type="button" class="qp qabtn" data-ent="${esc(e.id)}"><span class="qini">${ic('enlace')}</span><span class="qg"><span class="qt15 qell" style="display:block">${esc(e.title)}</span><span class="qs13 qell" style="display:block">${esc(enlaceDe(e))}</span></span></button><button type="button" class="qmore" data-more="${esc(e.id)}" aria-label="Opciones de ${esc(e.title)}">${ic('more')}</button></div>` : `<div class="qrow qarow"><button type="button" class="qp qabtn" data-arch="${esc(e.id)}"><span class="qini">${ic('doc')}</span><span class="qg"><span class="qt15 qell" style="display:block">${esc(e.title || 'Documento')}</span><span class="qs13" style="display:block">${archPeso(archDe(e).bytes)} · ${esc(cuando(ymd(new Date(e.created))).toLowerCase())}</span></span></button><button type="button" class="qmore" data-archm="${esc(e.id)}" aria-label="Opciones de ${esc(e.title)}">${ic('more')}</button></div>`;
+const archSubF = l => l.map(([k, x]) => `<div class="qrow"><span class="qini">${ic('up')}</span><span class="qg"><span class="qt15 qell" style="display:block">${esc(x.nombre)}</span><span class="qs13" style="display:block" data-archp="${k}">${archPor(x.p)}</span></span></div>`).join('');
+// Lo que se está guardando en una carpeta (en la asignatura sale en su tarjeta «Archivos»)
+const archSubidas = (n, c) => { const l = c ? [...archSube].filter(([, x]) => x.c === c) : []; return l.length ? `<div class="qrows" style="margin-bottom:8px">${archSubF(l)}</div>` : ''; };
 function archCard(n){
-  const l = archLista(n), s = [...archSube].filter(([, x]) => sk(x.n) === sk(n));
-  return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/bandeja')}" alt="">Archivos</span><span>${l.length || ''}</span></div><div class="qrows">${s.map(([k, x]) => `<div class="qrow"><span class="qini">${ic('up')}</span><span class="qg"><span class="qt15 qell" style="display:block">${esc(x.nombre)}</span><span class="qs13" style="display:block" data-archp="${k}">${archPor(x.p)}</span></span></div>`).join('')}${l.map(archFila).join('')}<button type="button" class="qrow qp qghost" data-archn="${esc(n)}">${ic('plus')}Abrir un PDF</button></div></div>`;
+  const l = archLista(n), s = [...archSube].filter(([, x]) => !x.c && sk(x.n) === sk(n));
+  return `<div class="qcard"><div class="qlbl"><span class="qwt"><img src="${im('iconos/bandeja')}" alt="">Archivos</span><span>${l.length || ''}</span></div><div class="qrows">${archSubF(s)}${l.map(archFila).join('')}${n ? `<button type="button" class="qrow qp qghost" data-archn="${esc(n)}">${ic('plus')}Abrir un PDF</button>` : ''}</div></div>`;
 }
 const archPor = p => p < 1 ? `Guardando… ${Math.floor(p * 100)} %` : 'Terminando…';
 const archIn = document.createElement('input'); archIn.type = 'file'; archIn.accept = 'application/pdf,.pdf'; archIn.hidden = true; root.append(archIn);
-archIn.addEventListener('change', () => { const f = archIn.files[0], n = archIn.dataset.n; archIn.value = ''; if (f) archVer(f, n); });
+archIn.addEventListener('change', () => { const f = archIn.files[0], { n, c } = archIn.dataset; archIn.value = ''; if (f) archVer(f, n, c || ''); });
+function archElige(n, c = ''){ archIn.dataset.n = n || ''; archIn.dataset.c = c; lector().catch(() => {}); archIn.click(); }
 async function archLector(o){
   if (lectorOn) return; lectorOn = {};
   try { lectorOn = (await lector()).abrir({ en: $q('#qf'), alCerrar: () => { lectorOn = null; }, ...o }); }
   catch (e) { lectorOn = null; toast('No se ha podido abrir el lector. Mira la conexión', 'x'); }
 }
 // Un PDF del aparato: solo se ve. Se guarda si Pablo pulsa «Guardar».
-function archVer(f, n){
+function archVer(f, n, c){
   const nombre = f.name.replace(/\.pdf$/i, '').replace(/\s+/g, ' ').trim().slice(0, 200) || 'Documento';
-  archLector({ datos: async () => new Uint8Array(await f.arrayBuffer()), nombre, sub: 'Sin guardar', guardado: false, alGuardar: pon => archGuarda(f, nombre, n, pon) });
+  archLector({ datos: async () => new Uint8Array(await f.arrayBuffer()), nombre, sub: 'Sin guardar', guardado: false, alGuardar: pon => archGuarda(f, nombre, n, c, pon) });
 }
-async function archGuarda(f, nombre, n, pon){
+async function archGuarda(f, nombre, n, c, pon){
   const u = ofKind('uni')[0]; if (!u || !canWrite()) return false;
   if (f.size > ARCH_MAX) { toast('Pesa demasiado: el máximo son 100 MB', 'x'); return false; }
-  const k = 'a' + ++archN, x = { nombre, n, p: 0 }; archSube.set(k, x); borde(k, true); refresh(); pon(archPor(0), 0);
+  const k = 'a' + ++archN, x = { nombre, n, c, p: 0 }; archSube.set(k, x); borde(k, true); refresh(); pon(archPor(0), 0);
   try {
     const id = await archSubir(f, nombre + '.pdf', p => { x.p = p; pon(archPor(p), p); const t = $q(`[data-archp="${k}"]`); if (t) t.textContent = archPor(p); });
-    const e = mkEntry({ folder: u.id, t: 'link', title: nombre, subj: n, url: `https://drive.google.com/file/d/${id}/view`, src: `pdf:${id}:${f.size}` });
+    const e = mkEntry({ folder: (S.entries.get(c) || u).folder || u.id, t: 'link', title: nombre, subj: n, cat: S.entries.has(c) ? c : '', url: `https://drive.google.com/file/d/${id}/view`, src: `pdf:${id}:${f.size}` });
     if (!e) { archPide('borrar', { id }).catch(() => {}); return false; }
     f.arrayBuffer().then(b => archPon(id, b)).catch(() => {});
-    vib([14, 60, 24]); toast('Guardado en ' + n, 'check'); return true;
+    vib([14, 60, 24]); toast('Guardado en ' + ((S.entries.get(c) || {}).title || n || u.name), 'check'); return true;
   } catch (e) { toast(archMsg(e), 'x'); return false; }
   finally { archSube.delete(k); borde(k, false); refresh(); }
 }
 window.addEventListener('beforeunload', ev => { if (archSube.size) ev.preventDefault(); });
 function archAbre(id){
   const e = S.entries.get(id), a = archDe(e); if (!a) return; vib();
-  archLector({ nombre: e.title || 'Documento', sub: e.subj, guardado: true, datos: async pon => {
+  archLector({ nombre: e.title || 'Documento', sub: (S.entries.get(effSub(e)) || {}).title || e.subj, guardado: true, datos: async pon => {
     const c = await archLee(a.id); if (c && c.byteLength === a.bytes) return new Uint8Array(c);
     pon('Descargando…'); borde('baja', true);
     try { const d = await archBajar(a, p => pon(`Descargando… ${Math.round(p * 100)} %`)); await archPon(a.id, d.slice().buffer); return d; }
@@ -115,7 +129,7 @@ function archAbre(id){
 }
 function archMenu(id, btn){
   const e = S.entries.get(id), a = archDe(e); if (!a) return; vib([22]);
-  popover(btn, [{ t: 'Abrir', i: 'right', run: () => archAbre(id) }, { t: 'Cambiar el nombre', i: 'edit', run: () => archNombre(id) }, { t: 'Ver en Drive', i: 'ext', run: () => window.open(e.url, '_blank', 'noopener') }, { t: 'Eliminar', i: 'trash', red: true, run: () => archBorra(id) }]);
+  popover(btn, [{ t: 'Abrir', i: 'right', run: () => archAbre(id) }, { t: 'Cambiar el nombre', i: 'edit', run: () => archNombre(id) }, { t: 'Mover a…', i: 'folder', run: () => moverA(id) }, { t: 'Ver en Drive', i: 'ext', run: () => window.open(e.url, '_blank', 'noopener') }, { t: 'Eliminar', i: 'trash', red: true, run: () => archBorra(id) }]);
 }
 function archNombre(id){
   const e = S.entries.get(id), a = archDe(e); if (!a || !canWrite()) return;
@@ -132,6 +146,37 @@ async function archBorra(id){
 }
 root.addEventListener('click', ev => {
   const b = ev.target.closest('[data-arch],[data-archm],[data-archn]'); if (!b) return; const d = b.dataset;
-  if (d.archm) archMenu(d.archm, b); else if (d.arch) archAbre(d.arch); else { vib(); archIn.dataset.n = d.archn; lector().catch(() => {}); archIn.click(); }
+  if (d.archm) archMenu(d.archm, b); else if (d.arch) archAbre(d.arch); else { vib(); archElige(d.archn); }
 });
 
+
+/* ---------- carpetas que lo mezclan todo ---------- */
+const meterBtn = (f, c, s) => `<button type="button" class="qbtn alt qp" data-act="meter" data-f="${esc(f)}" data-c="${esc(c || '')}" data-s="${esc(s || '')}" style="height:44px">${ic('plus')}Añadir</button>`;
+function meter(btn, f, c, s, nota){
+  vib();
+  popover(btn, [...(nota ? [{ t: 'Nota', i: 'edit', run: () => newNoteIn(f, c, s) }] : []), { t: 'PDF', i: 'doc', run: () => archElige(s, c) }, { t: 'Enlace', i: 'enlace', run: () => enlaceForm({ f, c, s }) }, { t: 'Carpeta', i: 'folder', run: () => nuevaCarpeta(f, c, s) }]);
+}
+function enlaceForm({ f, c = '', s = '', id = '' }){
+  if (!canWrite()) return; const e = id && S.entries.get(id);
+  const el = sheet(`<div class="qgrab"></div><div class="qshh"><button type="button" data-x="1">Cancelar</button><b>${e ? 'Editar enlace' : 'Nuevo enlace'}</b><button type="button" class="qgo" data-ok="1">Guardar</button></div><div class="qstack"><input class="qfield" id="qlU" type="url" inputmode="url" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" maxlength="2000" placeholder="Dirección de la página" aria-label="Dirección de la página" value="${esc(e ? e.url : '')}"><input class="qfield" id="qlN" maxlength="200" autocomplete="off" placeholder="Nombre (si quieres)" aria-label="Nombre" value="${esc(e ? e.title : '')}"></div><p class="qs13" id="qlE" role="alert" style="margin:10px 6px 0;color:var(--qdanger)" hidden>Esa dirección no parece una página web.</p>`);
+  const U = el.querySelector('#qlU'), N = el.querySelector('#qlN');
+  const ok = () => {
+    let u = U.value.trim(); if (u && !/^[a-z][\w+.-]*:/i.test(u)) u = 'https://' + u; u = safeUrl(u); let web = ''; try { const x = new URL(u); if (/^https?:$/.test(x.protocol) && x.hostname.includes('.')) web = x.href; } catch (x) {}
+    if (!web) { el.querySelector('#qlE').hidden = false; U.focus(); return; }
+    if (!canWrite()) return; const t = N.value.replace(/\s+/g, ' ').trim() || enlaceDe({ url: web });
+    closeSheet();
+    if (e) { e.url = web; e.title = t; e.updated = Date.now(); saveEntry(e); scheduleRender(); } else if (!mkEntry({ folder: f, t: 'link', title: t, url: web, src: 'enlace', cat: c, subj: s })) return;
+    refresh(); vib([22]); toast('Enlace guardado', 'check');
+  };
+  el.addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (b.dataset.x) closeSheet(); if (b.dataset.ok) ok(); });
+  el.addEventListener('input', () => { el.querySelector('#qlE').hidden = true; });
+  el.addEventListener('keydown', ev => { if (ev.key === 'Enter') { ev.preventDefault(); if (ev.target === U && !N.value) N.focus(); else ok(); } });
+  U.focus();
+}
+function enlaceMenu(id, btn){
+  const e = S.entries.get(id);
+  popover(btn, [{ t: 'Abrir', i: 'ext', run: () => openEnt(id) }, { t: 'Editar', i: 'edit', run: () => enlaceForm({ id }) }, { t: 'Mover a…', i: 'folder', run: () => moverA(id) }, { t: 'Copiar enlace', i: 'copy', run: () => copyAndTell(e.url, 'Enlace copiado') }, { t: 'Eliminar', i: 'trash', red: true, run: async () => {
+    if (!canWrite() || !await confirmDialog({ title: `¿Eliminar «${e.title.slice(0, 40)}»?`, message: 'Se quita el enlace; la página no cambia.' })) return;
+    if (!canWrite() || !S.entries.has(id)) return; S.entries.delete(id); removeEntryDoc(id); scheduleRender(); refresh(); toast('Eliminado', 'trash-2');
+  } }]);
+}
