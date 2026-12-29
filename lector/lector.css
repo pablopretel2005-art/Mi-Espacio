@@ -89,3 +89,8 @@ html.light .lec{--lbar:rgba(255,255,255,.96);--lbarb:rgba(0,0,0,.07)}
 .lec-msg input{width:100%;height:48px;border-radius:99px;border:0;background:var(--qrow,rgba(52,52,56,.82));color:inherit;font:inherit;font-size:16px;padding:0 20px;margin-top:6px}
 .lec-msg button{height:46px;padding:0 24px;border-radius:99px;background:var(--qsel,#f5f5f7);color:var(--qselt,#0b0b0c);font-weight:500;margin-top:4px}
 @media(prefers-reduced-motion:reduce){.lec,.lec *{transition-duration:.01ms!important}}
+/* fotos (foto.js) */
+.lec-fz{position:absolute;inset:0;touch-action:none;overflow:hidden;cursor:grab}
+.lec-fz img{width:100%;height:100%;object-fit:contain;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;will-change:transform}
+.lec-foto .lec-msg{pointer-events:none}
+.lec-foto .lec-bot button:disabled{opacity:.3}

@@ -41,7 +41,7 @@ App personal de notas, textos para copiar, listas, finanzas, hábitos, Universid
   - **No uses «Nueva implementación»**: cambia la dirección `/exec` y deja de funcionar la app y los atajos de Siri hasta que pongas la dirección nueva en todos sitios.
 - No edites la pestaña «datos» a mano. Para meter cosas desde la hoja, usa la pestaña «añadir».
 
-## Guardar los PDF en Google Drive (una sola vez)
+## Guardar PDF, fotos y otros archivos en Google Drive (una sola vez)
 
 La app solo puede ver los archivos que sube ella, no el resto del Drive.
 
@@ -52,7 +52,7 @@ La app solo puede ver los archivos que sube ella, no el resto del Drive.
 5. Recarga la hoja y pulsa **Mi espacio → 5. Conectar Google Drive**. Google pedirá permiso: marca **todas** las casillas, también la de Google Drive, y acepta. Luego pulsa el botón otra vez si no sale el aviso de que está conectado.
 6. Solo cuando salga ese aviso: en Apps Script, **Implementar → Gestionar implementaciones → lápiz → Versión: Nueva versión → Implementar**.
 
-Los PDF van a la carpeta «Mi espacio» de tu Drive. Puedes moverla o cambiarle el nombre.
+Los archivos van a la carpeta «Mi espacio» de tu Drive. Puedes moverla o cambiarle el nombre.
 
 ## Usarlo
 
