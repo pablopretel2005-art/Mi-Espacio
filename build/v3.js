@@ -690,7 +690,7 @@ function noteCard(e){
   const t = (e.title || '').trim(), shown = t || firstLine(e.body) || 'Nota sin título', pv = t ? (e.body || '').trim() : (e.body || '').trim().split('\n').slice(1).join(' ').trim();
   return `<button type="button" class="qnote qp" data-note="${esc(e.id)}"><div class="qnh"><span class="qell">${e.rep ? ic('pin', 'width:14px;height:14px;display:inline-block;margin-right:4px;vertical-align:-1px') : ''}${esc(shown)}</span><span class="qs13" style="margin:0;flex:none;display:flex;align-items:center;gap:4px">${cuando(ymd(new Date(e.updated)))}${dots(e.id)}</span></div>${pv ? `<div class="qpv">${esc(pv.slice(0, 220))}</div>` : ''}</button>`;
 }
-function subCount(fid, s){ const l = ents(fid).filter(e => e.id !== s.id && effSub(e) === s.id), c = l.filter(isSub).length, n = l.length - c; return [n || !c ? n + (n === 1 ? ' nota' : ' notas') : '', c ? c + (c === 1 ? ' carpeta' : ' carpetas') : ''].filter(Boolean).join(' · '); }
+function subCount(fid, s){ const l = ents(fid).filter(e => e.id !== s.id && effSub(e) === s.id), c = l.filter(isSub).length, n = l.length - c; return [n || !c ? cuantas(l.filter(e => !isSub(e))) : '', c ? c + (c === 1 ? ' carpeta' : ' carpetas') : ''].filter(Boolean).join(' · '); }
 // Dónde estás: Notas › Universidad › Control
 const ruta = (it, sub, subj) => [it.name, ...(sub && subj ? [subj] : []), ...(sub ? subPath(sub).slice(0, -1).map(x => x.title || 'Carpeta') : [])].join(' › ');
 function mSec(id, sub, subj){
@@ -698,23 +698,24 @@ function mSec(id, sub, subj){
   const subE = sub ? S.entries.get(sub) : null, sj = subj ? subjGet(subj) : null;
   // donde hay notas, «Nota nueva» va arriba, a mano, sin tener que bajar hasta el final
   const conNotas = id !== 'bandeja' && (it.kind === 'notes' || (it.kind === 'uni' && sub));
-  const nueva = conNotas ? `<button type="button" class="qrb qrb-n qp" data-act="newnote" data-f="${esc(id)}" data-p="${esc(sub || '')}" data-s="${esc(subj || '')}" aria-label="Nota nueva">${ic('edit')}</button>` : '';
-  const head = `${backBar(`${nueva}<button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(it)}" alt=""><div style="min-width:0"><div class="k qell">${esc(subE || sj ? ruta(it, sub, subj) : it.desc || '')}</div><h2>${esc(subE ? subE.title : subj || it.name)}</h2></div></div>`;
+  const nueva = conNotas ? `<button type="button" class="qrb qrb-n qp" data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}" aria-label="Nota nueva">${ic('edit')}</button>` : '';
+  const mete = it.kind === 'uni' && (sub || subj) ? `<button type="button" class="qrb qrb-n qp" data-act="meter" ${conNotas ? '' : 'data-nota="1"'} data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}" aria-label="Añadir">${ic('plus')}</button>` : '';
+  const head = `${backBar(`<div class="qr">${nueva}${mete}</div><button type="button" class="qrb qp" data-act="secmenu" aria-label="Más">${ic('more')}</button>`)}<div class="qsh"><img src="${subE ? carpeta(colSub(subE)) : sj ? carpeta(sj.col) : secImg(it)}" alt=""><div style="min-width:0"><div class="k qell">${esc(subE || sj ? ruta(it, sub, subj) : it.desc || '')}</div><h2>${esc(subE ? subE.title : subj || it.name)}</h2></div></div>`;
   return head + secBody(it, sub, subj);
 }
 const foldCard = (fid, x, i) => `<button type="button" class="qp" data-ord="${esc(x.id)}" data-ot="e" data-sub="${esc(fid)}:${esc(x.id)}">${dots(x.id, 'Opciones de la carpeta')}<img src="${carpeta(colSub(x))}" alt=""><div class="qt15" style="margin-top:6px">${esc(x.title || 'Carpeta')}</div><div class="qs13">${subCount(fid, x)}</div></button>`;
 // Carpetas y notas de un sitio (una sección, una carpeta o una asignatura)
 function carpetasNotas(id, sub, subj){
   const mine = e => !subj || sub || sk(e.subj) === sk(subj);
-  const subs = subsIn(id, sub || '').filter(mine), ns = notesIn(id, sub || '').filter(mine);
+  const subs = subsIn(id, sub || '').filter(mine), ns = cosasIn(id, sub || '').filter(mine), uniC = sub && (S.home.items[id] || {}).kind === 'uni';
   const at = `data-f="${esc(id)}" data-c="${esc(sub || '')}" data-p="${esc(sub || '')}" data-s="${esc(subj || '')}"`;
   return { subs, ns, h: `<div class="qfold qfn" style="margin-bottom:12px">${subs.map((x, i) => foldCard(id, x, i)).join('')}<button type="button" class="qadd qp" data-act="newfolder" ${at}>${ic('plus')}<span class="qs13" style="margin:0">Nueva carpeta</span></button></div>`
-    + (ns.length ? porFecha(ns) : subs.length ? '' : `<div class="qempty" style="padding-top:8px"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Aún no hay nada</b>Escribe la primera nota o crea una carpeta.</div>`)
-    + (ns.length || subs.length ? '' : `<div class="qcenter"><button type="button" class="qbtn qp" data-act="newnote" ${at}>${ic('plus')}Nueva nota</button></div>`) };
+    + archSubidas(subj, sub) + (ns.length ? porFecha(ns) : subs.length ? '' : `<div class="qempty" style="padding-top:8px"><img src="${im('estados/bandeja-vacia')}" alt=""><b>Aún no hay nada</b>${uniC ? 'Aquí caben notas, PDF, enlaces y otras carpetas.' : 'Escribe la primera nota o crea una carpeta.'}</div>`)
+    + (ns.length || subs.length ? '' : `<div class="qcenter"><button type="button" class="qbtn qp" data-act="${uniC ? 'meter' : 'newnote'}" ${uniC ? 'data-nota="1"' : ''} ${at}>${ic('plus')}${uniC ? 'Añadir' : 'Nueva nota'}</button></div>`) };
 }
 // Las notas, por cuándo las tocaste (con pocas, una lista seguida)
 function porFecha(ns){
-  const pila = l => `<div class="qstack">${l.map(noteCard).join('')}</div>`;
+  const pila = l => `<div class="qstack">${l.map(cosaCard).join('')}</div>`;
   if (ns.length < 4) return pila(ns);
   const g = [['Fijadas', []], ['Hoy', []], ['Últimos 7 días', []], ['Antes', []]];
   for (const e of ns) { const n = -dHasta(ymd(new Date(e.updated))); g[e.rep ? 0 : n <= 0 ? 1 : n < 7 ? 2 : 3][1].push(e); }
@@ -724,10 +725,10 @@ function porFecha(ns){
 // Buscar dentro de una sección o carpeta mira también en las carpetas de dentro
 function buscarEn(id, sub, t){
   const inside = e => { if (!sub) return true; let p = effSub(e), n = 0; while (p && n++ < 20) { if (p === sub) return true; p = effSub(S.entries.get(p)); } return false; };
-  const l = ents(id).filter(e => (!e.t || isSub(e)) && inside(e) && norm((e.title || '') + ' ' + (e.body || '')).includes(t));
+  const l = ents(id).filter(e => (!e.t || isSub(e) || e.t === 'link') && inside(e) && norm((e.title || '') + ' ' + (e.body || '')).includes(t));
   const fs = l.filter(isSub), ns = l.filter(e => !isSub(e)).sort((a, b) => b.updated - a.updated).slice(0, 60);
   if (!l.length) return `<div class="qempty"><img src="${im('iconos/piedra')}" alt=""><b>Nada por aquí</b>Prueba con otra palabra.</div>`;
-  return (fs.length ? `<div class="qfold" style="margin-bottom:12px">${fs.map((x, i) => foldCard(id, x, i)).join('')}</div>` : '') + `<div class="qstack">${ns.map(noteCard).join('')}</div>`;
+  return (fs.length ? `<div class="qfold" style="margin-bottom:12px">${fs.map((x, i) => foldCard(id, x, i)).join('')}</div>` : '') + `<div class="qstack">${ns.map(cosaCard).join('')}</div>`;
 }
 function secBody(it, sub, subj){
   const id = it.id;
@@ -908,7 +909,7 @@ function uniM(it){
   return `<div class="qstack">${examHero()}${examList(6, '', 1)}
   <div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Asignaturas</b><span>${subs.length || ''}</span></div>
   <div class="qfold">${subs.map((s, i) => `<button type="button" class="qp" data-subj="${esc(s.name)}"><img src="${carpeta(s.col || FOLD_KEYS[i % 8])}" alt=""><div class="qt15" style="margin-top:6px">${esc(s.name)}</div><div class="qs13">${esc(subjSub(s))}</div></button>`).join('')}<button type="button" class="qadd qp" data-act="uclass">${ic('plus')}<span class="qs13" style="margin:0">Añadir asignatura</span></button></div>
-  ${examenes() && examenes().list.length ? '' : examList()}${widget('clases')}<div class="qcard qk qcu">${cuatriCris()}</div>${apuntesCard(it)}${profsCard(it)}
+  ${examenes() && examenes().list.length ? '' : examList()}${widget('clases')}<div class="qcard qk qcu">${cuatriCris()}</div>${apuntesCard(it)}${profsCard(it)}${archLista('').length ? archCard('') : ''}
   ${sueltas.length || sf.length ? `<div class="qlbl" style="margin-top:4px;padding-bottom:0"><b>Sin asignatura</b><span>${sueltas.length + sf.length}</span></div>${sf.length ? `<div class="qfold">${sf.map((x, i) => foldCard(it.id, x, i)).join('')}</div>` : ''}${sueltas.map(noteCard).join('')}` : ''}</div>`;
 }
 /* ---------- asignaturas ---------- */
@@ -973,7 +974,7 @@ function asigM(it, n){
 function asigD(it, n){
   const d = subjData(n), s = subjGet(n), c = carpetasNotas(it.id, '', n), x = d.exs[0];
   const chips = [['doc', d.notas.length + (d.notas.length === 1 ? ' nota' : ' notas')], ...(x ? [['cal', exTipo(x.ev) + ' ' + exCuando(x.ev).toLowerCase()]] : [])];
-  return `${backBar()}<div class="qdsec">${dHead(it, n, it.name, chips, `<button type="button" class="qbtn qp" data-act="newnote" data-f="${esc(it.id)}" data-c="" data-s="${esc(n)}" style="height:44px">${ic('plus')}Nueva nota</button>`, carpeta(s.col))}
+  return `${backBar()}<div class="qdsec">${dHead(it, n, it.name, chips, `<button type="button" class="qbtn qp" data-act="newnote" data-f="${esc(it.id)}" data-c="" data-s="${esc(n)}" style="height:44px">${ic('edit')}Nueva nota</button>${meterBtn(it.id, '', n)}`, carpeta(s.col))}
   ${fRow(it.id, c.subs, 'Carpetas', '', n)}
   <div class="qdrow two"><div class="qstack">${examHero(n)}${d.exs.length > 1 ? examList(6, s.name) : ''}<div class="qgp qdp"><div class="qtt2">Notas</div>${c.ns.length ? `<div class="qng">${c.ns.map(noteCard).join('')}</div>` : `<div class="qs13">${c.subs.length ? 'Todo está dentro de carpetas.' : 'Aún no hay notas de esta asignatura.'}</div>`}</div></div><div class="qstack">${archCard(n)}${clasesCard(n, d)}${apCard(n, d)}${profsCard(it, d.profs, n)}</div></div></div>`;
 }
@@ -1021,7 +1022,7 @@ function fRow(fid, subs, lbl, parent, subj = ''){
 }
 function actividad(fid, n = 4, sub = ''){
   const l = [...S.entries.values()].filter(e => (!fid || e.folder === fid) && (!sub || (effSub(e) && subPath(effSub(e)).some(x => x.id === sub))) && !isSub(e) && S.home.items[e.folder]).sort((a, b) => b.updated - a.updated).slice(0, n);
-  const verb = e => { const k = S.home.items[e.folder].kind; return k === 'money' ? `${e.inc ? 'Ingreso de' : 'Gasto de'} ${money(e.amt)}:` : k === 'media' ? (e.dow === 2 ? 'Terminaste' : e.dow ? 'Empezaste' : 'Apuntaste') : k === 'split' ? `${e.inc ? 'Pago' : 'Gasto'} de ${money(e.amt)}:` : k === 'list' ? (e.done ? 'Hiciste' : 'Apuntaste') : e.folder === 'bandeja' ? 'Llegó a la Bandeja' : e.t === 'class' ? 'Clase' : e.t === 'prof' ? 'Profesor' : e.t === 'apunte' ? 'Apuntes' : archDe(e) ? 'PDF' : effSub(e) ? `En ${esc((S.entries.get(effSub(e)) || {}).title || '')}:` : 'Editaste'; };
+  const verb = e => { const k = S.home.items[e.folder].kind; return k === 'money' ? `${e.inc ? 'Ingreso de' : 'Gasto de'} ${money(e.amt)}:` : k === 'media' ? (e.dow === 2 ? 'Terminaste' : e.dow ? 'Empezaste' : 'Apuntaste') : k === 'split' ? `${e.inc ? 'Pago' : 'Gasto'} de ${money(e.amt)}:` : k === 'list' ? (e.done ? 'Hiciste' : 'Apuntaste') : e.folder === 'bandeja' ? 'Llegó a la Bandeja' : e.t === 'class' ? 'Clase' : e.t === 'prof' ? 'Profesor' : e.t === 'apunte' ? 'Apuntes' : archDe(e) ? 'PDF' : e.t === 'link' ? 'Enlace' : effSub(e) ? `En ${esc((S.entries.get(effSub(e)) || {}).title || '')}:` : 'Editaste'; };
   return `<div class="qgp qdp" style="gap:8px;padding:22px 18px"><div class="qtt2" style="padding:0 8px 4px">Actividad</div>${l.length ? l.map(e => { const it = S.home.items[e.folder]; return `<button type="button" class="qact qp" data-ent="${esc(e.id)}"><img src="${secImg(it)}" alt=""><span class="tx">${verb(e)} <b>${esc(e.title || firstLine(e.body))}</b></span><span class="wh">${cuando(ymd(new Date(e.updated)))}</span></button>`; }).join('') : '<div class="qs13" style="padding:0 8px">Aún nada.</div>'}</div>`;
 }
 function cuatriPanel(){
@@ -1061,15 +1062,15 @@ function dSec(id, sub, subj){
     return `${backBar()}<div class="qdsec">${dHead(it, it.name, it.desc || '', [['doc', notas + (notas === 1 ? ' nota' : ' notas')], ['clock', cl.length + (cl.length === 1 ? ' clase hoy' : ' clases hoy')]], `<button type="button" class="qbtn alt qp" data-act="hor" style="height:44px">${ic('cal')}Horario</button>`)}
     <div class="qhn"><span class="lb">Asignaturas · ${subs.length}</span>${subs.length > 3 ? `<span class="ar"><button type="button" data-hs="-1" aria-label="Anteriores">${ic('back')}</button><button type="button" data-hs="1" aria-label="Siguientes">${ic('right')}</button></span>` : ''}</div><div class="qhrow">${subjCards}<button type="button" class="qgp qfc qadd qp" data-act="uclass">${ic('plus')}<span class="nm">Añadir asignatura</span></button></div>
     <div class="qdrow">${cuatriPanel()}${examPanel(id)}${examList(6).replace('class="qcard"', 'class="qgp qdp" style="gap:8px;padding:22px 18px"')}</div>
-    <div class="qdrow"><div class="qstack">${widget('clases')}</div><div class="qstack">${apuntesCard(it)}</div><div class="qstack">${profsCard(it)}</div></div>
+    <div class="qdrow"><div class="qstack">${widget('clases')}</div><div class="qstack">${apuntesCard(it)}${archLista('').length ? archCard('') : ''}</div><div class="qstack">${profsCard(it)}</div></div>
     ${sf.length ? fRow(id, sf, 'Carpetas sin asignatura', '') : ''}${sueltas.length ? `<div class="qgp qdp"><div class="qtt2">Notas sin asignatura</div><div class="qng">${sueltas.map(noteCard).join('')}</div></div>` : ''}</div>`;
   }
   if ((it.kind === 'notes' && id !== 'bandeja') || it.kind === 'uni') {
-    const subE = sub ? S.entries.get(sub) : null, subs = subsIn(id, sub || ''), ns = notesIn(id, sub || '');
+    const subE = sub ? S.entries.get(sub) : null, subs = subsIn(id, sub || ''), ns = cosasIn(id, sub || ''), uniC = it.kind === 'uni';
     const title = subE ? subE.title : it.name, subt = subE ? ruta(it, sub, subj) : it.desc || '';
-    return `${backBar()}<div class="qdsec">${dHead(it, title, subt, [['doc', ns.length + (ns.length === 1 ? ' nota' : ' notas')], ['grid', subs.length + (subs.length === 1 ? ' carpeta' : ' carpetas')]], btn('Nueva nota', `data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}"`), subE ? carpeta(colSub(subE)) : '')}
+    return `${backBar()}<div class="qdsec">${dHead(it, title, subt, [...(ns.length || !subs.length ? [['doc', cuantas(ns)]] : []), ...(subs.length ? [['grid', subs.length + (subs.length === 1 ? ' carpeta' : ' carpetas')]] : [])], btn('Nueva nota', `data-act="newnote" data-f="${esc(id)}" data-c="${esc(sub || '')}" data-s="${esc(subj || '')}"`) + (uniC ? meterBtn(id, sub, subj) : ''), subE ? carpeta(colSub(subE)) : '')}
     ${fRow(id, subs, 'Carpetas', sub, subj)}
-    <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">Notas</div>${ns.length ? `<div class="qng">${ns.map(noteCard).join('')}</div>` : `<div class="qs13">${subs.length ? 'Todo está dentro de carpetas. «Nueva nota», arriba, escribe una fuera de ellas.' : 'Pulsa «Nueva nota», arriba, para escribir la primera.'}</div>`}</div>${actividad(id, 4, sub || '')}</div></div>`;
+    <div class="qdrow two"><div class="qgp qdp"><div class="qtt2">${uniC ? 'En esta carpeta' : 'Notas'}</div>${archSubidas(subj, sub)}${ns.length ? `<div class="qng">${ns.map(cosaCard).join('')}</div>` : `<div class="qs13">${uniC ? 'Aquí caben notas, PDF, enlaces y otras carpetas. Empieza con los botones de arriba.' : subs.length ? 'Todo está dentro de carpetas. «Nueva nota», arriba, escribe una fuera de ellas.' : 'Pulsa «Nueva nota», arriba, para escribir la primera.'}</div>`}</div>${actividad(id, 4, sub || '')}</div></div>`;
   }
   const chips = it.kind === 'money' ? (() => { const st = monthStats(id, curYM()); return [['doc', money(st.spent) + ' este mes']].concat(it.budget ? [['clock', 'Quedan ' + money(Math.max(0, it.budget - st.spent - st.soon))]] : []); })() : it.kind === 'list' ? [['bell', hoyN + ' hoy'], ['doc', ents(id).filter(e => !e.done).length + ' pendientes']] : it.kind === 'habits' ? [['doc', ents(id).filter(e => !e.t).length + ' hábitos']] : it.kind === 'media' ? [['clock', ents(id).filter(e => !e.dow).length + ' por empezar'], ['doc', ents(id).filter(e => e.dow === 1).length + ' en curso']] : it.kind === 'split' ? [['doc', splitMine(it)]] : [['doc', ents(id).length + (id === 'bandeja' ? ' sin ordenar' : it.kind === 'dir' ? ' sitios' : it.kind === 'copy' ? ' textos' : ' cosas')]];
   const b2 = it.kind === 'money' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : it.kind === 'list' ? btn('Recordatorio', `data-act="rec"`) : it.kind === 'habits' ? btn('Nuevo hábito', `data-add="${esc(id)}"`) : it.kind === 'copy' ? btn('Nuevo texto', `data-add="${esc(id)}"`) : it.kind === 'dir' ? btn('Nuevo sitio', `data-add="${esc(id)}"`) : it.kind === 'media' ? btn('Apuntar algo', `data-add="${esc(id)}"`) : it.kind === 'split' ? btn('Nuevo gasto', `data-add="${esc(id)}"`) : btn('Apuntar', `data-act="apuntar"`);
@@ -1156,6 +1157,7 @@ function crear(){
   <button type="button" class="qp" data-cr="carpeta"><img src="${im('carpetas/carpeta-azul')}" alt=""><b>Nueva carpeta</b><span>${notesHere ? 'Dentro de ' + esc(aqui) : noteDest ? `En ${esc(noteDest.name)} o donde elijas` : 'Para tus notas'}</span></button></div>
   ${noteDest ? `<button type="button" class="rw qp" data-cr="nota"><img src="${im('iconos/libreta')}" alt=""><span class="qg"><span class="qt15" style="display:block">Nota nueva</span><span class="qs13" style="display:block">En ${esc(aqui || noteDest.name)}</span></span>${ic('right')}</button>` : ''}
   ${uniHere ? `<button type="button" class="rw qp" data-cr="clase"><img src="${im('iconos/birrete')}" alt=""><span class="qg"><span class="qt15" style="display:block">${sj ? 'Clase de ' + esc(sj) : 'Asignatura o clase'}</span><span class="qs13" style="display:block">Días, horas y aula</span></span>${ic('right')}</button>` : ''}
+  ${uniHere && (sj || c.sub) ? `<button type="button" class="rw qp" data-cr="pdf"><img src="${im('iconos/bandeja')}" alt=""><span class="qg"><span class="qt15" style="display:block">PDF</span><span class="qs13" style="display:block">Lo ves y, si quieres, lo guardas en ${esc(aqui)}</span></span>${ic('right')}</button>` : ''}
   ${ofKind('list').length ? `<button type="button" class="rw qp" data-cr="rec"><img src="${im('iconos/campana')}" alt=""><span class="qg"><span class="qt15" style="display:block">Recordatorio</span><span class="qs13" style="display:block">Con día y hora</span></span>${ic('right')}</button>` : ''}
   ${ofKind('money').length ? `<button type="button" class="rw qp" data-cr="gasto"><img src="${im('iconos/cartera')}" alt=""><span class="qg"><span class="qt15" style="display:block">Gasto</span><span class="qs13" style="display:block">Importe y categoría</span></span>${ic('right')}</button>` : ''}
   <button type="button" class="nw qp" data-cr="seccion">${ic('plus')}Nueva sección del Inicio · notas, por ver, gastos…</button>`, 'qsheet qcr');
@@ -1166,6 +1168,7 @@ function crear(){
     if (k === 'apuntar') { closeSheet(); capture(); }
     else if (k === 'carpeta') nuevaCarpeta(notesHere ? here.id : noteDest ? noteDest.id : 'inicio', notesHere ? (c.sub || '') : '', sj);
     else if (k === 'nota') { closeSheet(); newNoteIn(noteDest.id, notesHere ? (c.sub || '') : '', sj); }
+    else if (k === 'pdf') { closeSheet(); archElige(sj, c.sub || ''); }
     else if (k === 'clase') { closeSheet(); nuevaClase(sj); }
     else if (k === 'rec') { closeSheet(); apuntaRec(); }
     else if (k === 'gasto') { closeSheet(); oldAdd(ofKind('money')[0].id); }
@@ -1232,6 +1235,7 @@ function sitios(eid){
     else if (it.kind === 'uni') { out.push({ f: it.id, p: '', s: '', n: it.name, i: secImg(it), lv: 0 }); subsOf(it.id, '', 1, x => !sk(x.subj), ''); for (const s of uniSubjects()) { out.push({ f: it.id, p: '', s: s.name, n: s.name, i: carpeta(s.col), lv: 1 }); subsOf(it.id, '', 2, x => sk(x.subj) === sk(s.name), s.name); } }
     else if (it.kind === 'list' && !folder) out.push({ f: it.id, p: '', s: '', n: it.name, i: secImg(it), lv: 0 });
   }
+  if (e.t === 'link') return out.filter(x => S.home.items[x.f].kind === 'uni' && (x.p || x.s)).map(x => ({ ...x, lv: x.lv - 1, aqui: x.p === effSub(e) && sk(x.s) === sk(e.subj) }));   // un archivo va siempre a una asignatura o a una carpeta
   return out.map(x => ({ ...x, aqui: x.f === e.folder && x.p === effSub(e) && sk(x.s) === sk(e.subj) }));
 }
 function moverA(eid){
@@ -1249,7 +1253,7 @@ function mover(eid, to, sub = '', subj = ''){
     scheduleRender(); refresh(); vib([22]); toast('Carpeta movida', 'check'); return;
   }
   if (it.kind === 'uni' && !subj && !sub && e.folder === 'bandeja') subj = subjMatch((e.title || '') + ' ' + e.body)[0] || '';   // desde la Bandeja: si nombra una asignatura, va a ella
-  e.folder = to; e.updated = now; e.cat = sub; e.t = ''; e.subj = it.kind === 'uni' ? subj : '';
+  e.folder = to; e.updated = now; e.cat = sub; if (e.t !== 'link') e.t = ''; e.subj = it.kind === 'uni' ? subj : '';
   if (it.kind === 'list') { const w = parseWhen(e.title || firstLine(e.body)); if (!e.title) { e.title = (w.title || firstLine(e.body)).slice(0, 300); e.body = e.body.split('\n').slice(1).join('\n'); } e.day = w.day || hoyS(); e.hs = w.hs || ''; }
   saveEntry(e); scheduleRender(); refresh(); vib([22]); toast('Movido a ' + ((sub && S.entries.get(sub) || {}).title || subj || it.name), 'check');
 }
@@ -1275,6 +1279,8 @@ function entMenu(id, btn){
   const e = S.entries.get(id), it = e && S.home.items[e.folder]; if (!it) return; vib([22]);
   if (isSub(e) && btn) { subMenuQ(e, btn); return; }
   if (e.t === 'apunte' || e.t === 'prof') { sticky = S.folder = e.folder; uniEntryActions(id); return; }
+  if (archDe(e) && btn) { archMenu(id, btn); return; }
+  if (e.t === 'link' && btn) { enlaceMenu(id, btn); return; }
   if ((it.kind === 'notes' || it.kind === 'uni') && btn) {
     popover(btn, [{ t: 'Abrir', i: 'right', run: () => openNote(id) }, { t: 'Mover a…', i: 'folder', run: () => moverA(id) }, { t: e.rep ? 'Quitar de arriba' : 'Fijar arriba', i: 'pin', run: () => { if (!canWrite()) return; e.rep = e.rep ? 0 : 1; saveEntry(e); scheduleRender(); refresh(); } }, { t: 'Copiar el texto', i: 'copy', run: () => copyAndTell(e.body || e.title) }, { t: 'Eliminar', i: 'trash', red: true, run: () => { sticky = S.folder = e.folder; askDeleteEntry(id); } }]);
     return;
@@ -1608,6 +1614,7 @@ root.addEventListener('click', ev => {
   else if (a === 'vib') { lsS(K_VIB, !vibOn()); vib(); refresh(); }
   else if (a === 'oldsettings') { vib(); openSettings(); }
   else if (a === 'newnote') { newNoteIn(d.f, d.c || '', d.s || ''); }
+  else if (a === 'meter') meter(b, d.f, d.c || '', d.s || '', !!d.nota);
   else if (a === 'newfolder') { vib(); nuevaCarpeta(d.f, d.p || '', d.s || ''); }
   else if (a === 'hor') openHor();
   else if (a === 'hoy') { vib(); tab('hoy'); }

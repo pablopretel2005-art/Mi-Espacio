@@ -591,3 +591,8 @@ html.qlampon.light{--qshadow:inset -1px 1px 0 rgba(255,250,238,.9),var(--lsx,-12
 html.light .qlb.on .qlp{fill:#ffc04a;stroke:#d98a1c}
 .qlbm{margin-left:auto;margin-right:-6px}
 .qside .me .qlb{margin-left:auto;margin-right:-8px}.qside .me .crear{margin-left:0}.qside .me b{white-space:nowrap}.qside .me{gap:10px}
+
+/* PDF y enlaces dentro de una carpeta, entre las notas */
+.qcosa{display:flex;align-items:center;gap:12px;padding:13px 10px 13px 14px}
+.qcot{font-size:16px;font-weight:500;line-height:1.3;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.qcof{margin:0;flex:none;display:flex;align-items:center;gap:4px}
