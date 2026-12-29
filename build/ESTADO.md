@@ -12,9 +12,8 @@ Web privada de Pablo (GitHub Pages). Los datos están en su hoja de Google y pas
 - Prueba con datos inventados: `python3 build/build.py /ruta/index.html --prueba` (usa `build/demo.js`). Nunca subir esa copia.
 - `build/faro.js` y `build/faro.css`: el Faro.
 - `build/transiciones.js` y `build/transiciones.css`: cifras que ruedan, menús que salen de su botón, lupa, aros y luz del borde.
-- `build/archivos.js`: PDF, fotos y otros archivos (`build.py` lo mete dentro de `v3.js`).
+- `build/archivos.js`: los PDF guardados (`build.py` lo mete dentro de `v3.js`).
 - `lector/`: lector de PDF con pdf.js 6.5.438. `lector/index.html` es una muestra suelta para probarlo. Se carga al usarlo y su dirección lleva una marca (`?v=`) que pone `build.py`.
-- `lector/foto.js`: visor de fotos (pellizcar, deslizar, enviar una copia). Se carga al abrir una.
 - `nuevo/index.html`: resultado publicado en https://pablopretel2005-art.github.io/Mi-Espacio/nuevo/ . No editar a mano.
 - `img/` y `fuentes/`: imágenes comprimidas (webp) e Inter.
 - `build/sw.js`: abre la app al momento y sin internet; `build.py` lo convierte en `nuevo/sw.js`, que se sube junto a `nuevo/index.html`. La app se abre con la copia guardada y, si hay versión nueva, avisa con «Actualizar». También evita que, en un navegador donde se instaló la app de siempre, `/nuevo/` enseñe la antigua.
@@ -32,7 +31,7 @@ Lámpara (`build/lampara.js`, que `build.py` mete en `v3.js`): botón junto al n
 - Barra: Inicio, Buscar, Crear (+), Hoy, Ajustes.
 - Hoy: clases, calendario, exámenes y recordatorios de 7 días, y «Más adelante».
 - Universidad: las asignaturas no se guardan como tales; salen del título de las clases y del campo `subj` de notas, carpetas (`t:'sub'`) y profesores. Los exámenes vienen de Google Calendar y se emparejan por el nombre (`subjMatch`).
-- Archivos: caben en las asignaturas, en sus carpetas y en cualquier sección de tipo `notes` («Carpeta» al crearla; menos la Bandeja). `src` es `pdf:<id>:<bytes>`, `img:<id>:<bytes>:<ext>` o `doc:<id>:<bytes>:<ext>` (`archDe`). Las fotos no se ven en la lista a propósito (pueden ser documentos). Los `doc` se abren en Drive y no dejan copia en el aparato. Al salir del dispositivo se borran las copias; al eliminar una sección, sus archivos van a la papelera de Drive (`archFuera`). El PDF va a la carpeta «Mi espacio» del Drive de Pablo (permiso `drive.file`, a trozos de 4 MB) y en la hoja queda un enlace normal (`t:'link'`, `src:'pdf:<id>:<bytes>'`), para que la versión antigua lo entienda. Abrir un PDF no lo guarda: se guarda solo con el botón «Guardar». Al abrir uno guardado queda copia en el aparato (IndexedDB, 300 MB como mucho).
+- Archivos: solo PDF (Pablo, 29-12-2026: nada de fotos ni otros tipos). Caben en las asignaturas, en sus carpetas y en cualquier sección de tipo `notes` («Carpeta» al crearla; menos la Bandeja). Al salir del dispositivo se borran las copias; al eliminar una sección, sus PDF van a la papelera de Drive (`archFuera`). El PDF va a la carpeta «Mi espacio» del Drive de Pablo (permiso `drive.file`, a trozos de 4 MB) y en la hoja queda un enlace normal (`t:'link'`, `src:'pdf:<id>:<bytes>'`), para que la versión antigua lo entienda. Abrir un PDF no lo guarda: se guarda solo con el botón «Guardar». Al abrir uno guardado queda copia en el aparato (IndexedDB, 300 MB como mucho).
 - Ruleta de los días (`ruleta()`): el cristal con una luz amarilla dentro, dibujada con CSS. Crece según se acerca la fecha: un punto a 60 días o más, el anillo entero el mismo día. Solo lleva el número; la asignatura y la fecha van al lado.
 - Disco de cristal: `disco-oscuro-g` y `disco-claro-g` (1000 px, para la ruleta y el Faro) están rehechos a partir de los pequeños, porque no se conserva el original de Gemini. Los pequeños se usan en los aros de menos de 50 px.
 - Calendario del Inicio (widget `semana`): cuatro formas que se eligen en Ajustes o en «Ordenar el Inicio» (`calElige()`), guardadas en cada aparato (`miespacio.calendario.v1`). «De siempre» es el de antes; Cápsula, Tubos y Abanico salen de `calCristal()` y enseñan también las clases. Al cambiar de día no se redibuja la pantalla: `calPasa()` retoca lo que hay para que se anime. La luz mide cuántas cosas hay (3 o más, llena).
@@ -56,7 +55,6 @@ Lámpara (`build/lampara.js`, que `build.py` mete en `v3.js`): botón junto al n
 - «Nueva sección» crea notas, lista, Por ver, gastos compartidos (con sus personas), finanzas, hábitos y textos (`KINDS_NEW`). Todavía no ofrece Dirigir ni Universidad.
 
 ## Pendiente
-- Fotos y otros archivos: exigen el `Codigo.gs` nuevo (`tipo` en `empezar`) publicado en su Apps Script. Con el de antes, la app avisa y los PDF siguen funcionando.
 - Archivos: servidor actualizado (versión 5, 27-12-2026) y probado con su Drive desde el ordenador con un PDF pequeño. Falta probarlo en su iPhone y con uno grande.
 - Confirmar con Pablo que ya no sale la franja negra de abajo en el iPhone.
 - Que Pablo pruebe el Faro en su iPhone (teclado al escribir temas y fluidez).
